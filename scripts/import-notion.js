@@ -216,11 +216,10 @@ async function telecharger(m, dossier, existants) {
     fs.writeFileSync(path.join(dossier, nom), Buffer.from(donnees[2], 'base64'));
     return nom;
   }
-  const route = m.type === 'image' ? 'image' : 'signed';
-  const url = !estFichierNotion(m.source) && m.type !== 'image' ? m.source
-    : `${SITE}/${route}/${encodeURIComponent(m.source)}?table=block&id=${m.notion_id}&spaceId=${ESPACE}&cache=v2`;
-  return essayer(async () => {
-    const res = await requete(url);
+  const adresse = (route) => (!estFichierNotion(m.source) && route === 'signed' ? m.source
+    : `${SITE}/${route}/${encodeURIComponent(m.source)}?table=block&id=${m.notion_id}&spaceId=${ESPACE}&cache=v2`);
+  const copier = (route) => essayer(async () => {
+    const res = await requete(adresse(route));
     const mime = (res.headers['content-type'] || '').split(';')[0];
     if (mime === 'text/html' && !/^\.html?$/.test(m.ext)) { res.destroy(); throw new Error('page HTML reçue au lieu du fichier'); }
     const nom = m.notion_id + (EXT_PAR_TYPE[mime] || m.ext || '.bin');
@@ -236,6 +235,8 @@ async function telecharger(m, dossier, existants) {
     }
     return nom;
   });
+  // Le convertisseur d'images de Notion refuse certains fichiers : on prend alors l'original.
+  return m.type === 'image' ? copier('image').catch(() => copier('signed')) : copier('signed');
 }
 
 async function importer(nom, pages) {
@@ -250,14 +251,27 @@ async function importer(nom, pages) {
     if (Object.keys(r.ignores).length) console.log(`  ${nom} : blocs ignorés`, r.ignores);
   }
 
-  const existants = new Map(fs.readdirSync(DOSSIER_MEDIAS).filter((f) => !f.endsWith('.partiel'))
+  if (!medias.length && !Theme.findByNom(nom)) {
+    console.log(`${nom} : page vide, ignorée`);
+    return 0;
+  }
+
+  const existants = new Map(fs.readdirSync(DOSSIER_MEDIAS).filter((f) => !f.endsWith('.partiel') && fs.statSync(path.join(DOSSIER_MEDIAS, f)).size)
     .map((f) => [path.parse(f).name, f]));
   const file = medias.filter((m) => m.source);
   const echecs = new Set();
+  const vides = new Set();
   let faits = 0;
   await Promise.all(Array.from({ length: PARALLELE }, async () => {
     for (let m = file.shift(); m; m = file.shift()) {
-      try { m.fichier = await telecharger(m, DOSSIER_MEDIAS, existants); } catch (e) {
+      try {
+        m.fichier = await telecharger(m, DOSSIER_MEDIAS, existants);
+        if (!fs.statSync(path.join(DOSSIER_MEDIAS, m.fichier)).size) {
+          fs.rmSync(path.join(DOSSIER_MEDIAS, m.fichier));
+          vides.add(m);
+          console.log(`  ignoré, vide dans Notion : ${m.titre || m.notion_id}`);
+        }
+      } catch (e) {
         echecs.add(m);
         console.error(`  échec : ${m.titre || m.notion_id} (${e.message})`);
       }
@@ -269,7 +283,7 @@ async function importer(nom, pages) {
   const existant = Theme.findByNom(nom);
   const id = existant ? existant.id : Theme.create({ nom, categorie });
   if (existant && !existant.categorie) Theme.classer(id, categorie);
-  const gardes = medias.filter((m) => !echecs.has(m));
+  const gardes = medias.filter((m) => !echecs.has(m) && !vides.has(m));
   Media.importer(id, gardes.map(({ source, ext, ...m }, ordre) => ({ ...m, ordre })));
 
   const bilan = {};
@@ -333,9 +347,15 @@ async function principal() {
 
   require('../app'); // crée la base et ses données de départ au besoin
   let echecs = 0;
-  for (const nom of noms) echecs += await importer(nom, themes.get(nom));
+  for (const [i, nom] of noms.entries()) {
+    if (noms.length > 1) console.log(`[${i + 1}/${noms.length}] ${nom}`);
+    try { echecs += await importer(nom, themes.get(nom)); } catch (e) {
+      echecs++;
+      console.error(`  échec de la page ${nom} : ${e.message}`);
+    }
+  }
   if (echecs) {
-    console.error(`${echecs} fichier(s) en échec : relancez la même commande pour réessayer.`);
+    console.error(`${echecs} échec(s) : relancez la même commande pour réessayer.`);
     process.exitCode = 1;
   }
 }
