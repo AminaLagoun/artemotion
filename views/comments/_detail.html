@@ -1,0 +1,14 @@
+<article>
+  <h2>Commentaire de <%= comment.pseudo %></h2>
+  <p class="texte"><%= comment.texte %></p>
+  <% if (parent) { %><p class="discret">À propos de <a href="/?ouvrir=<%= parent.type %>-<%= parent.element.id %>"><%= parent.element.titre %></a></p><% } %>
+  <% if (estProprietaire(user, comment)) { %>
+  <div class="actions">
+    <a href="/comments/<%= comment.id %>/update">Modifier</a>
+    <form method="post" action="/comments/<%= comment.id %>/delete" data-confirmer="Supprimer ce commentaire ?">
+      <input type="hidden" name="carte" value="1"><button class="lien danger">Supprimer</button>
+    </form>
+  </div>
+  <p class="discret">Faites-le glisser pour le déplacer, ou utilisez « Tracer un trait » pour le relier à un thème ou à une œuvre.</p>
+  <% } %>
+</article>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= titre %> · Artemotion</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/formulaires.js" defer></script>
+</head>
+<body class="<%= locals.classe || 'page' %>">
+<header class="entete">
+  <a class="marque" href="/">Artemotion</a>
+  <nav aria-label="Navigation principale">
+    <a href="/">Carte</a>
+    <a href="/oeuvres">Œuvres</a>
+    <a href="/posts">Posts</a>
+    <% if (user) { %>
+      <a href="/comments">Mes commentaires</a>
+      <% if (estAdmin(user)) { %><a href="/admin">Administration</a><% } %>
+      <form method="post" action="/deconnexion"><button class="lien">Se déconnecter (<%= user.pseudo %>)</button></form>
+    <% } else { %>
+      <a href="/connexion">Se connecter</a>
+      <a href="/inscription">Créer un compte</a>
+    <% } %>
+  </nav>
+</header>
+<main>

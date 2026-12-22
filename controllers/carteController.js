@@ -1,0 +1,98 @@
+const Theme = require('../models/Theme');
+const Oeuvre = require('../models/Oeuvre');
+const Post = require('../models/Post');
+const Comment = require('../models/Comment');
+const Link = require('../models/Link');
+const position = require('../models/position');
+const { erreur, estAdmin, estProprietaire } = require('../middleware/auth');
+const { lireContenu, enregistrerImage, effacerImages } = require('../middleware/contenu');
+
+// Traits autorisés, l'élément qui n'est pas un thème toujours en premier.
+const PAIRES = ['theme>theme', 'post>theme', 'comment>theme', 'comment>oeuvre'];
+
+function deplacable(user, type, ligne) {
+  if (type === 'theme') return estAdmin(user);
+  if (type === 'oeuvre') return estProprietaire(user, ligne) || estAdmin(user);
+  return estProprietaire(user, ligne);
+}
+
+function lireCle(cle) {
+  const [, type, id] = /^(theme|oeuvre|post|comment)-(\d+)$/.exec(String(cle)) || [];
+  const ligne = type && position.trouver(type, Number(id));
+  if (!ligne) throw erreur(404, 'Un des éléments à relier n’existe plus.');
+  return { type, id: ligne.id, ligne };
+}
+
+module.exports = {
+  accueil: (req, res) => res.render('home/index', { themes: Theme.all() }),
+
+  donnees(req, res) {
+    const noeud = (type, l, reste) => ({
+      cle: `${type}-${l.id}`, type, x: l.x, y: l.y, deplacable: deplacable(req.user, type, l), ...reste,
+    });
+    res.json({
+      noeuds: [
+        ...Theme.all().map((t) => noeud('theme', t, { titre: t.nom, couleur: t.couleur })),
+        ...Oeuvre.all().map((o) => noeud('oeuvre', o, {
+          titre: o.titre, auteur: o.auteur, date: o.date, support: o.support,
+          themes: o.themes.map((t) => `theme-${t.id}`),
+        })),
+        ...Post.all().map((p) => noeud('post', p, {
+          titre: p.titre, auteur: p.pseudo, contenu: p.type, texte: p.texte, url: p.url, image: p.image,
+        })),
+        ...Comment.all().map((c) => noeud('comment', c, {
+          texte: c.texte, auteur: c.pseudo,
+          parent: c.post_id ? `post-${c.post_id}` : c.oeuvre_id ? `oeuvre-${c.oeuvre_id}` : null,
+        })),
+      ],
+      traits: Link.all().map((l) => ({
+        id: l.id, source: `${l.source_type}-${l.source_id}`, cible: `${l.cible_type}-${l.cible_id}`,
+        type: l.type, texte: l.texte, url: l.url, image: l.image, auteur: l.pseudo,
+        supprimable: estProprietaire(req.user, l) || estAdmin(req.user),
+      })),
+    });
+  },
+
+  deplacer(req, res) {
+    const { type, id, ligne } = lireCle(req.body.cle);
+    const { x, y } = req.body;
+    if (!deplacable(req.user, type, ligne)) throw erreur(403, 'Vous ne pouvez déplacer que vos propres éléments.');
+    if (![x, y].every((v) => Number.isFinite(v) && Math.abs(v) <= 20000)) throw erreur(422, 'Position invalide.');
+    position.deplacer(type, id, x, y);
+    res.sendStatus(204);
+  },
+
+  creerTrait(req, res) {
+    let source = lireCle(req.body.source);
+    let cible = lireCle(req.body.cible);
+    if (!PAIRES.includes(`${source.type}>${cible.type}`)) [source, cible] = [cible, source];
+    if (!PAIRES.includes(`${source.type}>${cible.type}`)) {
+      throw erreur(422, 'Reliez deux thèmes, un post et un thème, ou un commentaire et un thème ou une œuvre.');
+    }
+    if (source.type === cible.type && source.id === cible.id) throw erreur(422, 'Choisissez deux éléments différents.');
+    if (source.type !== 'theme' && !estProprietaire(req.user, source.ligne)) {
+      throw erreur(403, 'Vous ne pouvez relier que vos propres posts et commentaires.');
+    }
+    const { contenu, erreurs } = lireContenu(req, { types: ['aucun', 'texte', 'lien', 'image'] });
+    if (erreurs.length) throw erreur(422, erreurs.join(' '));
+    const id = Link.create({
+      ...contenu,
+      image: enregistrerImage(req, contenu),
+      user_id: req.user.id,
+      source_type: source.type, source_id: source.id,
+      cible_type: cible.type, cible_id: cible.id,
+    });
+    res.status(201).json({ id });
+  },
+
+  supprimerTrait(req, res) {
+    const trait = Link.find(req.params.id);
+    if (!trait) throw erreur(404, 'Ce trait n’existe plus.');
+    if (!estProprietaire(req.user, trait) && !estAdmin(req.user)) {
+      throw erreur(403, 'Vous ne pouvez supprimer que vos propres traits.');
+    }
+    Link.delete(trait.id);
+    effacerImages([trait.image]);
+    res.sendStatus(204);
+  },
+};

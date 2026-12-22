@@ -1,0 +1,5 @@
+<%- include('../partials/header.html', { titre: 'Écrire un commentaire' }) %>
+<h1>Écrire un commentaire</h1>
+<% if (!parent) { %><p>Il sera posé librement sur la carte. Vous pourrez le déplacer et le relier à un thème ou à une œuvre.</p><% } %>
+<%- include('_form.html', { action: '/comments', bouton: 'Commenter' }) %>
+<%- include('../partials/footer.html') %>

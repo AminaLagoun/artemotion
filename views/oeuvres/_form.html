@@ -1,0 +1,21 @@
+<%- include('../partials/erreurs.html', { erreurs }) %>
+<form method="post" action="<%= action %>" class="fiche">
+  <label>Auteur<input name="auteur" value="<%= oeuvre.auteur %>" maxlength="200" required></label>
+  <label>Titre<input name="titre" value="<%= oeuvre.titre %>" maxlength="200" required></label>
+  <label>Édition <small>(facultatif, par exemple pour une peinture)</small><input name="edition" value="<%= oeuvre.edition %>" maxlength="200"></label>
+  <label>Date<input name="date" value="<%= oeuvre.date %>" maxlength="40" placeholder="1968 ou 1907-1908" required></label>
+  <label>Support
+    <select name="support" required>
+      <option value="">Choisir…</option>
+      <% supports.forEach((s) => { %><option <%= oeuvre.support === s ? 'selected' : '' %>><%= s %></option><% }) %>
+    </select>
+  </label>
+  <fieldset>
+    <legend>Thèmes</legend>
+    <p class="discret">Un trait reliera l’œuvre à chaque thème coché.</p>
+    <% themes.forEach((t) => { %>
+      <label class="puce"><input type="checkbox" name="themes" value="<%= t.id %>" <%= oeuvre.themes.includes(t.id) ? 'checked' : '' %>> <span><%= t.nom %></span></label>
+    <% }) %>
+  </fieldset>
+  <div class="actions"><button><%= bouton %></button><a href="/oeuvres">Annuler</a></div>
+</form>

@@ -1,0 +1,13 @@
+<%- include('../partials/header.html', { titre: 'Posts' }) %>
+<div class="titre-page"><h1>Posts</h1><a class="bouton" href="/posts/create">Publier un post</a></div>
+<% if (!posts.length) { %><p>Aucun post pour l’instant. Partagez un texte, un lien ou une image.</p><% } %>
+<ul class="liste">
+  <% posts.forEach((p) => { %>
+  <li>
+    <h2><a href="/posts/<%= p.id %>"><%= p.titre %></a></h2>
+    <p class="discret"><%= p.pseudo %>, <%= p.type %></p>
+    <% if (p.texte) { %><p class="texte"><%= p.texte.length > 200 ? p.texte.slice(0, 200) + '…' : p.texte %></p><% } %>
+  </li>
+  <% }) %>
+</ul>
+<%- include('../partials/footer.html') %>

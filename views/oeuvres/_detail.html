@@ -1,0 +1,17 @@
+<article>
+  <h2><%= oeuvre.titre %></h2>
+  <dl>
+    <dt>Auteur</dt><dd><%= oeuvre.auteur %></dd>
+    <dt>Date</dt><dd><%= oeuvre.date %></dd>
+    <% if (oeuvre.edition) { %><dt>Édition</dt><dd><%= oeuvre.edition %></dd><% } %>
+    <dt>Support</dt><dd><%= oeuvre.support %></dd>
+    <dt>Thèmes</dt><dd><%= oeuvre.themes.map((t) => t.nom).join(', ') || 'Aucun' %></dd>
+  </dl>
+  <% if (estProprietaire(user, oeuvre) || estAdmin(user)) { %>
+  <div class="actions">
+    <a href="/oeuvres/<%= oeuvre.id %>/update">Modifier l’œuvre</a>
+    <form method="post" action="/oeuvres/<%= oeuvre.id %>/delete" data-confirmer="Supprimer cette œuvre et ses commentaires ?"><button class="lien danger">Supprimer l’œuvre</button></form>
+  </div>
+  <% } %>
+</article>
+<%- include('../partials/commentaires.html', { champ: 'oeuvre_id', id: oeuvre.id }) %>

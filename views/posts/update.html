@@ -1,0 +1,4 @@
+<%- include('../partials/header.html', { titre: 'Modifier un post' }) %>
+<h1>Modifier le post</h1>
+<%- include('_form.html', { action: `/posts/${post.id}/update`, bouton: 'Enregistrer' }) %>
+<%- include('../partials/footer.html') %>

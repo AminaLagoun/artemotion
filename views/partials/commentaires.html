@@ -1,0 +1,30 @@
+<%# Commentaires sous un post ou une œuvre : liste, puis formulaire. %>
+<section class="commentaires">
+  <h3>Commentaires</h3>
+  <% if (!comments.length) { %><p class="discret">Aucun commentaire pour l’instant.</p><% } %>
+  <ul>
+    <% comments.forEach((c) => { %>
+    <li>
+      <p class="texte"><%= c.texte %></p>
+      <div class="actions">
+        <span class="discret"><%= c.pseudo %></span>
+        <% if (estProprietaire(user, c)) { %>
+          <a href="/comments/<%= c.id %>/update">Modifier</a>
+          <form method="post" action="/comments/<%= c.id %>/delete" data-confirmer="Supprimer ce commentaire ?">
+            <% if (carte) { %><input type="hidden" name="carte" value="1"><% } %>
+            <button class="lien danger">Supprimer</button>
+          </form>
+        <% } %>
+      </div>
+    </li>
+    <% }) %>
+  </ul>
+  <% if (user) { %>
+  <form method="post" action="/comments">
+    <input type="hidden" name="<%= champ %>" value="<%= id %>">
+    <% if (carte) { %><input type="hidden" name="carte" value="1"><% } %>
+    <label>Votre commentaire<textarea name="texte" rows="3" maxlength="1000" required></textarea></label>
+    <button>Commenter</button>
+  </form>
+  <% } else { %><p><a href="/connexion">Connectez-vous</a> pour commenter.</p><% } %>
+</section>

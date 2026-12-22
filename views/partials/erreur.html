@@ -1,0 +1,5 @@
+<%- include('header.html', { titre: 'Erreur' }) %>
+<h1><%= status === 404 ? 'Introuvable' : status === 403 ? 'Accès refusé' : 'Action impossible' %></h1>
+<p><%= message %></p>
+<p><a class="bouton" href="/">Retour à la carte</a></p>
+<%- include('footer.html') %>

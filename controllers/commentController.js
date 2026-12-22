@@ -1,0 +1,90 @@
+const Comment = require('../models/Comment');
+const Oeuvre = require('../models/Oeuvre');
+const Post = require('../models/Post');
+const Link = require('../models/Link');
+const { erreur, estProprietaire } = require('../middleware/auth');
+const { texte, effacerImages } = require('../middleware/contenu');
+
+function charger(req) {
+  const comment = Comment.find(req.params.id);
+  if (!comment) throw erreur(404, 'Ce commentaire n’existe pas ou a été supprimé.');
+  return comment;
+}
+
+function chargerLeMien(req) {
+  const comment = charger(req);
+  if (!estProprietaire(req.user, comment)) {
+    throw erreur(403, 'Vous ne pouvez modifier que vos propres commentaires.');
+  }
+  return comment;
+}
+
+function parentDe({ post_id, oeuvre_id }) {
+  if (post_id) return { type: 'post', element: Post.find(post_id) };
+  if (oeuvre_id) return { type: 'oeuvre', element: Oeuvre.find(oeuvre_id) };
+  return null;
+}
+
+/** Retour là où l'on était : le panneau de la carte, ou la page du post / de l'œuvre. */
+function retour(req, cle) {
+  if (req.body.carte === '1' || cle.startsWith('comment-')) return `/?ouvrir=${cle}`;
+  const [type, id] = cle.split('-');
+  return `/${type}s/${id}`;
+}
+
+const formulaire = (res, vue, donnees, erreurs = []) =>
+  res.status(erreurs.length ? 422 : 200).render(`comments/${vue}`, { erreurs, ...donnees });
+
+module.exports = {
+  index: (req, res) => res.render('comments/index', {
+    comments: Comment.all().filter((c) => estProprietaire(req.user, c)),
+  }),
+
+  panneau(req, res) {
+    const comment = charger(req);
+    res.render('comments/_detail', { comment, parent: parentDe(comment) });
+  },
+
+  create: (req, res) => formulaire(res, 'create',
+    { comment: { texte: '', post_id: '', oeuvre_id: '' }, parent: null, carte: '1' }),
+
+  store(req, res) {
+    const comment = {
+      texte: texte(req.body.texte, 1000),
+      post_id: Number(req.body.post_id) || null,
+      oeuvre_id: Number(req.body.oeuvre_id) || null,
+    };
+    if (comment.post_id && comment.oeuvre_id) throw erreur(400, 'Commentez un seul élément à la fois.');
+    const parent = parentDe(comment);
+    if (parent && !parent.element) throw erreur(404, 'L’élément commenté n’existe plus.');
+    if (!comment.texte) {
+      return formulaire(res, 'create', { comment, parent, carte: req.body.carte }, ['Écrivez votre commentaire.']);
+    }
+    const id = Comment.create({ ...comment, user_id: req.user.id }, parent && parent.element);
+    res.redirect(retour(req, parent ? `${parent.type}-${parent.element.id}` : `comment-${id}`));
+  },
+
+  edit(req, res) {
+    const comment = chargerLeMien(req);
+    formulaire(res, 'update', { comment, parent: parentDe(comment) });
+  },
+
+  update(req, res) {
+    const ancien = chargerLeMien(req);
+    const comment = { ...ancien, texte: texte(req.body.texte, 1000) };
+    if (!comment.texte) {
+      return formulaire(res, 'update', { comment, parent: parentDe(ancien) }, ['Écrivez votre commentaire.']);
+    }
+    Comment.update(ancien.id, comment.texte);
+    res.redirect(`/?ouvrir=comment-${ancien.id}`);
+  },
+
+  destroy(req, res) {
+    const comment = chargerLeMien(req);
+    const parent = parentDe(comment);
+    const images = Link.imagesDe('comment', comment.id);
+    Comment.delete(comment.id);
+    effacerImages(images);
+    res.redirect(parent ? retour(req, `${parent.type}-${parent.element.id}`) : '/');
+  },
+};

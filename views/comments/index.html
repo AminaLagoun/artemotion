@@ -1,0 +1,16 @@
+<%- include('../partials/header.html', { titre: 'Mes commentaires' }) %>
+<div class="titre-page"><h1>Mes commentaires</h1><a class="bouton" href="/comments/create">Écrire un commentaire</a></div>
+<% if (!comments.length) { %><p>Vous n’avez encore rien commenté.</p><% } %>
+<ul class="liste">
+  <% comments.forEach((c) => { %>
+  <li>
+    <p class="texte"><%= c.texte %></p>
+    <div class="actions">
+      <a href="/?ouvrir=comment-<%= c.id %>">Voir sur la carte</a>
+      <a href="/comments/<%= c.id %>/update">Modifier</a>
+      <form method="post" action="/comments/<%= c.id %>/delete" data-confirmer="Supprimer ce commentaire ?"><button class="lien danger">Supprimer</button></form>
+    </div>
+  </li>
+  <% }) %>
+</ul>
+<%- include('../partials/footer.html') %>
