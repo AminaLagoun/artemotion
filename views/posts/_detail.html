@@ -1,0 +1,14 @@
+<article>
+  <h2><%= post.titre %></h2>
+  <p class="discret">Publié par <%= post.pseudo %></p>
+  <% if (post.image) { %><img class="apercu" src="/uploads/<%= post.image %>" alt="<%= post.titre %>"><% } %>
+  <% if (post.texte) { %><p class="texte"><%= post.texte %></p><% } %>
+  <% if (post.url) { %><p><a href="<%= post.url %>" target="_blank" rel="noopener nofollow"><%= post.url %></a></p><% } %>
+  <% if (estProprietaire(user, post) || estAdmin(user)) { %>
+  <div class="actions">
+    <% if (estProprietaire(user, post)) { %><a href="/posts/<%= post.id %>/update">Modifier le post</a><% } %>
+    <form method="post" action="/posts/<%= post.id %>/delete" data-confirmer="Supprimer ce post et ses commentaires ?"><button class="lien danger">Supprimer le post</button></form>
+  </div>
+  <% } %>
+</article>
+<%- include('../partials/commentaires.html', { champ: 'post_id', id: post.id }) %>

@@ -1,0 +1,52 @@
+<%- include('../partials/header.html', { titre: 'Carte des œuvres', classe: 'accueil' }) %>
+<h1 class="invisible">Carte des œuvres par thème</h1>
+<form class="filtres" id="filtres" aria-label="Filtrer la carte par thème">
+  <% themes.forEach((t) => { %>
+    <label class="puce"><input type="checkbox" value="theme-<%= t.id %>"> <span><%= t.nom %></span></label>
+  <% }) %>
+  <button type="button" class="lien" id="tout" hidden>Tout afficher</button>
+</form>
+
+<div class="scene" id="scene" data-connecte="<%= user ? '1' : '' %>"></div>
+<p class="message" id="message" role="status" hidden></p>
+
+<div class="outils">
+  <% if (user) { %>
+    <a class="bouton" href="/oeuvres/create">Ajouter une œuvre</a>
+    <a class="bouton" href="/posts/create">Publier un post</a>
+    <a class="bouton" href="/comments/create">Commenter</a>
+    <button type="button" id="tracer" aria-pressed="false">Tracer un trait</button>
+  <% } else { %>
+    <a class="bouton" href="/connexion">Se connecter pour participer</a>
+  <% } %>
+  <span class="zoom">
+    <button type="button" id="moins" aria-label="Dézoomer">−</button>
+    <button type="button" id="ajuster">Tout voir</button>
+    <button type="button" id="plus" aria-label="Zoomer">+</button>
+  </span>
+</div>
+
+<aside class="panneau" id="panneau" aria-label="Détail" hidden>
+  <button type="button" class="lien fermer" id="fermer">Fermer</button>
+  <div id="panneau-contenu"></div>
+</aside>
+
+<% if (user) { %>
+<dialog id="dialogue-trait" aria-labelledby="titre-trait">
+  <form id="form-trait">
+    <h2 id="titre-trait">Tracer un trait</h2>
+    <p id="resume-trait"></p>
+    <ul class="erreurs" id="erreur-trait" role="alert" hidden></ul>
+    <%- include('../partials/contenu.html', {
+      types: [['aucun', 'Trait simple'], ['texte', 'Texte'], ['lien', 'Lien'], ['image', 'Image']],
+      contenu: { type: 'aucun', texte: '', url: '', image: '' } }) %>
+    <div class="actions"><button>Tracer le trait</button><button type="button" class="lien" id="annuler-trait">Annuler</button></div>
+  </form>
+</dialog>
+<% } %>
+
+<script src="/vendor/pixi/pixi.min.js" defer></script>
+<script src="/vendor/pixi/packages/unsafe-eval.min.js" defer></script>
+<script src="/js/noeuds.js" defer></script>
+<script src="/js/carte.js" defer></script>
+<%- include('../partials/footer.html') %>

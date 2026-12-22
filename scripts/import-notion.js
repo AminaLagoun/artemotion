@@ -1,0 +1,365 @@
+// Copie des pages de la base Notion publique vers le site : une page devient un thème, ses blocs des médias.
+// Usage : npm run import-notion                          (liste les pages)
+//         npm run import-notion -- visage melancolie     (importe ces pages)
+//         npm run import-notion -- --tout                (importe tout)
+//         npm run import-notion -- --carte               (œuvres des tableaux de toutes les pages, sans fichiers,
+//                                                         puis redispose toute la carte)
+// Relançable : les fichiers déjà copiés ne sont pas retéléchargés, rien n'est dupliqué.
+// Un média retiré de Notion reste sur le site.
+const fs = require('fs');
+const https = require('https');
+const path = require('path');
+const { pipeline } = require('stream/promises');
+
+const SITE = 'https://mina-collaboration.notion.site';
+const ESPACE = 'f6bac6ac-9eed-4e76-a6d7-b08623ebce80';
+const COLLECTION = '4d579219-35cf-4a30-a51e-d053affaf0b2';
+const VUE = '9b0b0eae-5c7f-46df-bafa-280b9afb9740';
+const PROP_TAGS = 'aA]v';
+const PARALLELE = 6;
+
+const brut = (riche) => (riche || []).map((m) => m[0]).join('');
+const normaliser = (nom) => nom.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+const pause = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+const deplier = (e) => (e && e.value && e.value.value) || (e && e.value);
+
+function requete(url, { corps, redirections = 5 } = {}) {
+  return new Promise((ok, ko) => {
+    const req = https.request(url, {
+      method: corps ? 'POST' : 'GET', headers: corps ? { 'Content-Type': 'application/json' } : {},
+    }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirections) {
+        res.resume();
+        return ok(requete(new URL(res.headers.location, url).href, { redirections: redirections - 1 }));
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return ko(new Error(`réponse ${res.statusCode}`));
+      }
+      ok(res);
+    });
+    req.setTimeout(60000, () => req.destroy(new Error('délai dépassé')));
+    req.on('error', ko);
+    req.end(corps && JSON.stringify(corps));
+  });
+}
+
+async function essayer(action) {
+  for (let essai = 1; ; essai++) {
+    try { return await action(); } catch (e) {
+      if (essai === 3) throw e;
+      await pause(essai * 2000);
+    }
+  }
+}
+
+const api = (nom, corps) => essayer(async () => {
+  const res = await requete(`${SITE}/api/v3/${nom}`, { corps });
+  const morceaux = [];
+  for await (const m of res) morceaux.push(m);
+  const json = JSON.parse(Buffer.concat(morceaux).toString('utf8'));
+  if (!json.recordMap) throw new Error(`réponse Notion inattendue (${nom})`);
+  return json;
+});
+
+async function listerPages() {
+  const rep = await api('queryCollection', {
+    source: { type: 'collection', id: COLLECTION, spaceId: ESPACE },
+    collectionView: { id: VUE, spaceId: ESPACE },
+    loader: {
+      type: 'reducer', reducers: { r: { type: 'results', limit: 1000 } },
+      sort: [], searchQuery: '', userTimeZone: 'Europe/Paris',
+    },
+  });
+  return rep.result.reducerResults.r.blockIds.map((id) => deplier(rep.recordMap.block[id])).filter(Boolean)
+    .map((b) => ({
+      id: b.id,
+      nom: normaliser(brut((b.properties || {}).title)),
+      categorie: brut((b.properties || {})[PROP_TAGS]).split(',')[0].trim(),
+    }))
+    .filter((p) => p.nom);
+}
+
+/** Charge tous les blocs d'une page, y compris ceux de ses sous-pages. */
+async function chargerPage(id, blocs = {}) {
+  let cursor = { stack: [] };
+  for (let n = 0; n === 0 || cursor.stack.length; n++) {
+    const rep = await api('loadPageChunk', { pageId: id, limit: 100, cursor, chunkNumber: n, verticalColumns: false });
+    for (const [cle, b] of Object.entries(rep.recordMap.block || {})) blocs[cle] = deplier(b);
+    cursor = rep.cursor;
+  }
+  const vus = new Set();
+  const sousPages = [];
+  (function chercher(cle) {
+    const b = blocs[cle];
+    if (!b || vus.has(cle)) return;
+    vus.add(cle);
+    for (const enfant of b.content || []) {
+      const e = blocs[enfant];
+      if (e && e.type === 'page' && (e.content || []).some((c) => !blocs[c])) sousPages.push(enfant);
+      else chercher(enfant);
+    }
+  }(id));
+  for (const s of sousPages) await chargerPage(s, blocs);
+  return blocs;
+}
+
+const estHttp = (s) => /^https?:\/\//i.test(s);
+const estFichierNotion = (s) => /^attachment:/.test(s) || /secure\.notion-static|prod-files-secure/.test(s);
+const nomDe = (source) => decodeURIComponent(source.split('?')[0].split(/[/:]/).pop().replace(/%(?![\da-f]{2})/gi, '%25'));
+
+/** Titre lisible, vide pour les noms sans intérêt (« Untitled », « image.png »). */
+function titreFichier(nom) {
+  const t = nom.replace(/\.[a-z\d]{1,5}$/i, '').trim();
+  return /^(untitled|image|sans titre)?$/i.test(t) ? '' : t.slice(0, 200);
+}
+
+/** Texte d'un bloc ; l'adresse d'un lien est ajoutée quand le texte ne la montre pas. */
+const texteRiche = (riche) => (riche || []).map(([t, styles]) => {
+  const lien = (styles || []).find((s) => s[0] === 'a' && estHttp(s[1] || ''));
+  return lien && !estHttp(t.trim()) ? `${t} (${lien[1]})` : t;
+}).join('');
+
+/** Transforme les blocs d'une page en médias, dans l'ordre de la page. */
+function convertir(pageId, blocs) {
+  const medias = [];
+  const ignores = {};
+  const liens = new Set();
+  const vus = new Set();
+  let bloc = null; // texte en cours : les paragraphes qui se suivent forment un seul média
+
+  const ajouter = (m) => { bloc = null; medias.push(m); };
+  const ecrire = (id, ligne) => {
+    if (!bloc) { bloc = { notion_id: id, type: 'texte', titre: '', texte: '' }; medias.push(bloc); }
+    bloc.texte += (bloc.texte && '\n') + ligne;
+  };
+  const lien = (id, url, titre = '', texte = '') => {
+    if (!estHttp(url) || liens.has(url)) return;
+    liens.add(url);
+    ajouter({ notion_id: id, type: 'lien', url, titre: titre.slice(0, 200), texte: texte.slice(0, 500) });
+  };
+
+  function visiter(id, retrait = '') {
+    const b = blocs[id];
+    if (vus.has(id)) return;
+    vus.add(id);
+    if (!b) { ignores.introuvable = (ignores.introuvable || 0) + 1; return; }
+    if (b.alive === false) return;
+    const p = b.properties || {};
+    const f = b.format || {};
+    const source = brut(p.source);
+    const texte = texteRiche(p.title);
+    let suite = retrait;
+
+    if (['image', 'audio', 'video', 'file', 'pdf'].includes(b.type)) {
+      const type = { image: 'image', audio: 'son', video: 'video' }[b.type] || 'document';
+      if (b.type === 'video' && estHttp(source) && !estFichierNotion(source)) {
+        if (require('../models/Media').lecteur(source)) ajouter({ notion_id: id, type, url: source });
+        else lien(id, source, f.link_title || 'Vidéo');
+      } else if (source) {
+        const nom = brut(p.title) || nomDe(source);
+        const ext = (/\.([a-z\d]{1,5})$/i.exec(nomDe(source)) || /\.([a-z\d]{1,5})$/i.exec(nom) || [])[1];
+        ajouter({
+          notion_id: id, type, titre: type === 'document' ? nom.slice(0, 200) : titreFichier(nom),
+          source, ext: ext ? `.${ext.toLowerCase()}` : '',
+        });
+      }
+    } else if (['embed', 'bookmark', 'external_object_instance', 'drive', 'tweet', 'figma', 'maps'].includes(b.type)) {
+      const url = brut(p.link) || source || f.original_url || f.uri || '';
+      if (require('../models/Media').lecteur(url)) ajouter({ notion_id: id, type: 'video', url });
+      else if (url) lien(id, url, brut(p.title) || f.link_title || '', brut(p.description));
+    } else if (/header$/.test(b.type) || (b.type === 'page' && id !== pageId)) {
+      if (texte.trim()) {
+        bloc = { notion_id: id, type: 'texte', titre: texte.trim().slice(0, 200), texte: '' };
+        medias.push(bloc);
+      }
+    } else if (b.type === 'table') {
+      const colonnes = f.table_block_column_order || [];
+      for (const ligne of b.content || []) {
+        vus.add(ligne);
+        const cellules = colonnes.map((c) => brut(((blocs[ligne] || {}).properties || {})[c]).trim());
+        if (cellules.some(Boolean)) ecrire(id, cellules.map((c) => c || '–').join(' | '));
+      }
+    } else if (['bulleted_list', 'numbered_list', 'to_do'].includes(b.type)) {
+      if (texte.trim()) ecrire(id, `${retrait}• ${texte.trim()}`);
+      suite = `${retrait}   `;
+    } else if (id !== pageId && texte.trim()) {
+      if (/^https?:\/\/\S+$/i.test(texte.trim())) lien(id, texte.trim());
+      else ecrire(id, retrait + texte.trim());
+    } else if (!b.content && !['text', 'divider', 'page'].includes(b.type)) {
+      ignores[b.type] = (ignores[b.type] || 0) + 1;
+    }
+    for (const enfant of b.content || []) visiter(enfant, suite);
+  }
+
+  visiter(pageId);
+  for (const [cle, valeur] of Object.entries((blocs[pageId] || {}).properties || {})) {
+    const url = brut(valeur).trim();
+    if (cle !== 'title' && estHttp(url)) {
+      lien(`${pageId}:${cle}`, url, /drive\.google\.com/.test(url) ? 'Dossier Google Drive' : '');
+    }
+  }
+  return { medias: medias.filter((m) => m.type !== 'texte' || m.texte || m.titre), ignores };
+}
+
+const EXT_PAR_TYPE = {
+  'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp', 'image/avif': '.avif',
+  'audio/mpeg': '.mp3', 'audio/mp4': '.m4a', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'application/pdf': '.pdf',
+};
+
+/** Copie un fichier dans data/medias. Renvoie son nom ; un fichier partiel n'est jamais conservé. */
+async function telecharger(m, dossier, existants) {
+  if (existants.has(m.notion_id)) return existants.get(m.notion_id);
+  const donnees = /^data:(image\/[a-z]+);base64,(.+)$/s.exec(m.source);
+  if (donnees) {
+    const nom = m.notion_id + (EXT_PAR_TYPE[donnees[1]] || '.bin');
+    fs.writeFileSync(path.join(dossier, nom), Buffer.from(donnees[2], 'base64'));
+    return nom;
+  }
+  const adresse = (route) => (!estFichierNotion(m.source) && route === 'signed' ? m.source
+    : `${SITE}/${route}/${encodeURIComponent(m.source)}?table=block&id=${m.notion_id}&spaceId=${ESPACE}&cache=v2`);
+  const copier = (route) => essayer(async () => {
+    const res = await requete(adresse(route));
+    const mime = (res.headers['content-type'] || '').split(';')[0];
+    if (mime === 'text/html' && !/^\.html?$/.test(m.ext)) { res.destroy(); throw new Error('page HTML reçue au lieu du fichier'); }
+    const nom = m.notion_id + (EXT_PAR_TYPE[mime] || m.ext || '.bin');
+    const partiel = path.join(dossier, `${nom}.partiel`);
+    try {
+      await pipeline(res, fs.createWriteStream(partiel));
+      const attendu = Number(res.headers['content-length']);
+      if (attendu && fs.statSync(partiel).size !== attendu) throw new Error('fichier incomplet');
+      fs.renameSync(partiel, path.join(dossier, nom));
+    } catch (e) {
+      fs.rmSync(partiel, { force: true });
+      throw e;
+    }
+    return nom;
+  });
+  // Le convertisseur d'images de Notion refuse certains fichiers : on prend alors l'original.
+  return m.type === 'image' ? copier('image').catch(() => copier('signed')) : copier('signed');
+}
+
+async function importer(nom, pages) {
+  const { DOSSIER_MEDIAS } = require('../config/database');
+  const Theme = require('../models/Theme');
+  const Media = require('../models/Media');
+
+  const medias = [];
+  for (const page of pages) {
+    const r = convertir(page.id, await chargerPage(page.id));
+    medias.push(...r.medias);
+    if (Object.keys(r.ignores).length) console.log(`  ${nom} : blocs ignorés`, r.ignores);
+  }
+
+  if (!medias.length && !Theme.findByNom(nom)) {
+    console.log(`${nom} : page vide, ignorée`);
+    return 0;
+  }
+
+  const existants = new Map(fs.readdirSync(DOSSIER_MEDIAS).filter((f) => !f.endsWith('.partiel') && fs.statSync(path.join(DOSSIER_MEDIAS, f)).size)
+    .map((f) => [path.parse(f).name, f]));
+  const file = medias.filter((m) => m.source);
+  const echecs = new Set();
+  const vides = new Set();
+  let faits = 0;
+  await Promise.all(Array.from({ length: PARALLELE }, async () => {
+    for (let m = file.shift(); m; m = file.shift()) {
+      try {
+        m.fichier = await telecharger(m, DOSSIER_MEDIAS, existants);
+        if (!fs.statSync(path.join(DOSSIER_MEDIAS, m.fichier)).size) {
+          fs.rmSync(path.join(DOSSIER_MEDIAS, m.fichier));
+          vides.add(m);
+          console.log(`  ignoré, vide dans Notion : ${m.titre || m.notion_id}`);
+        }
+      } catch (e) {
+        echecs.add(m);
+        console.error(`  échec : ${m.titre || m.notion_id} (${e.message})`);
+      }
+      if (++faits % 25 === 0) console.log(`  ${nom} : ${faits} fichiers traités, ${file.length} en attente`);
+    }
+  }));
+
+  const { categorie } = pages[0];
+  const existant = Theme.findByNom(nom);
+  const id = existant ? existant.id : Theme.create({ nom, categorie });
+  if (existant && !existant.categorie) Theme.classer(id, categorie);
+  const gardes = medias.filter((m) => !echecs.has(m) && !vides.has(m));
+  Media.importer(id, gardes.map(({ source, ext, ...m }, ordre) => ({ ...m, ordre })));
+
+  const bilan = {};
+  for (const m of gardes) bilan[m.type] = (bilan[m.type] || 0) + 1;
+  console.log(`${nom} (/themes/${id}) :`, bilan, echecs.size ? `${echecs.size} échec(s)` : 'aucun échec');
+  return echecs.size;
+}
+
+/** Crée les œuvres des tableaux Notion, reliées à leurs thèmes, puis redispose la carte. */
+async function regenererCarte(themes) {
+  const { lireOeuvres, memeOeuvre } = require('./oeuvres-notion');
+  const pages = [...themes].flatMap(([nom, liste]) => liste.map((p) => ({ ...p, nom })));
+  const file = [...pages];
+  await Promise.all(Array.from({ length: PARALLELE }, async () => {
+    for (let p = file.shift(); p; p = file.shift()) Object.assign(p, lireOeuvres(p.id, await chargerPage(p.id)));
+  }));
+
+  require('../app');
+  const { db } = require('../config/database');
+  const Theme = require('../models/Theme');
+  const Oeuvre = require('../models/Oeuvre');
+  const bilan = { lignes: 0, ecartees: 0, creees: 0, themes: 0 };
+  db.transaction(() => {
+    const connues = Oeuvre.all();
+    for (const page of pages) {
+      bilan.ecartees += page.ecartees;
+      if (!page.oeuvres.length) continue;
+      let theme = Theme.findByNom(page.nom);
+      if (!theme) {
+        theme = { id: Theme.create({ nom: page.nom, categorie: page.categorie }) };
+        bilan.themes++;
+      } else if (!theme.categorie) Theme.classer(theme.id, page.categorie);
+      for (const o of page.oeuvres) {
+        bilan.lignes++;
+        const connue = connues.find((c) => memeOeuvre(c, o));
+        if (connue) Oeuvre.ajouterThemes(connue.id, [theme.id]);
+        else {
+          connues.push({ ...o, id: Oeuvre.create({ ...o, themes: [theme.id], user_id: null }) });
+          bilan.creees++;
+        }
+      }
+    }
+    require('../models/disposition')();
+  })();
+  console.log(`${bilan.creees} œuvres et ${bilan.themes} thèmes créés, à partir de ${bilan.lignes} lignes ; ${bilan.ecartees} lignes écartées (sans titre ou sans auteur).`);
+}
+
+async function principal() {
+  const demandes = process.argv.slice(2);
+  const themes = new Map();
+  for (const p of await listerPages()) themes.set(p.nom, [...(themes.get(p.nom) || []), p]);
+
+  if (!demandes.length) {
+    for (const [nom, [p]] of themes) console.log(`${nom}  [${p.categorie}]`);
+    return;
+  }
+  if (demandes.includes('--carte')) return regenererCarte(themes);
+  const noms = demandes.includes('--tout') ? [...themes.keys()] : [...new Set(demandes.map(normaliser))];
+  const inconnus = noms.filter((n) => !themes.has(n));
+  if (inconnus.length) throw new Error(`Pages introuvables dans Notion : ${inconnus.join(', ')}`);
+
+  require('../app'); // crée la base et ses données de départ au besoin
+  let echecs = 0;
+  for (const [i, nom] of noms.entries()) {
+    if (noms.length > 1) console.log(`[${i + 1}/${noms.length}] ${nom}`);
+    try { echecs += await importer(nom, themes.get(nom)); } catch (e) {
+      echecs++;
+      console.error(`  échec de la page ${nom} : ${e.message}`);
+    }
+  }
+  if (echecs) {
+    console.error(`${echecs} échec(s) : relancez la même commande pour réessayer.`);
+    process.exitCode = 1;
+  }
+}
+
+if (require.main === module) principal().catch((e) => { console.error(e.message); process.exitCode = 1; });
+
+module.exports = { convertir };

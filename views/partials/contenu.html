@@ -1,0 +1,19 @@
+<%# Champs « texte, lien ou image », partagés par les posts et les traits. %>
+<fieldset class="types" data-types>
+  <legend>Type de contenu</legend>
+  <% types.forEach(([valeur, nom]) => { %>
+    <label class="puce"><input type="radio" name="type" value="<%= valeur %>" <%= contenu.type === valeur ? 'checked' : '' %>> <span><%= nom %></span></label>
+  <% }) %>
+</fieldset>
+<label data-pour="lien">Adresse du lien
+  <input type="url" name="url" value="<%= contenu.url %>" placeholder="https://" maxlength="1000">
+</label>
+<label data-pour="texte lien image">Texte <small data-pour="lien image">(facultatif)</small>
+  <textarea name="texte" rows="4" maxlength="2000"><%= contenu.texte %></textarea>
+</label>
+<div data-pour="image">
+  <% if (contenu.image) { %><img class="apercu" src="/uploads/<%= contenu.image %>" alt="Image actuelle"><% } %>
+  <label><%= contenu.image ? 'Remplacer l’image' : 'Image' %> <small>(PNG, JPEG, GIF ou WebP, 5 Mo au plus)</small>
+    <input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/webp">
+  </label>
+</div>

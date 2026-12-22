@@ -1,0 +1,15 @@
+[workspace]
+name = "artemotion"
+version = "1.0.0"
+description = "Mindmap WebGL d'œuvres reliées par thèmes"
+channels = ["conda-forge"]
+platforms = ["win-64", "linux-64", "osx-64", "osx-arm64"]
+
+[dependencies]
+nodejs = "20.*"
+
+[tasks]
+install = "npm ci"
+start = "node server.js"
+test = "npm test"
+admin = "node scripts/admin.js"

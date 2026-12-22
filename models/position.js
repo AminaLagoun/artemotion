@@ -1,0 +1,39 @@
+const { db } = require('../config/database');
+
+// Tables dont les lignes sont posées sur la carte, avec leur encombrement [largeur, hauteur].
+const TABLES = { theme: 'themes', oeuvre: 'oeuvres', post: 'posts', comment: 'comments' };
+const TAILLES = { theme: [340, 130], oeuvre: [240, 120], post: [240, 170], comment: [220, 110] };
+
+function tousLesNoeuds() {
+  return Object.entries(TABLES).flatMap(([type, table]) =>
+    db.prepare(`SELECT x, y FROM ${table}`).all().map((n) => ({ ...n, type })));
+}
+
+/** Première place libre en spirale autour d'un point, sans recouvrir un autre élément. */
+function placeLibre(type, centre = { x: 0, y: 0 }) {
+  const noeuds = tousLesNoeuds();
+  const [l, h] = TAILLES[type];
+  const libre = (x, y) => noeuds.every((n) => {
+    const [nl, nh] = TAILLES[n.type];
+    return Math.abs(n.x - x) >= (l + nl) / 2 || Math.abs(n.y - y) >= (h + nh) / 2;
+  });
+  for (let i = 0; i < 6000; i++) {
+    const angle = i * 0.5;
+    const rayon = i * 2;
+    const x = Math.round(centre.x + Math.cos(angle) * rayon);
+    const y = Math.round(centre.y + Math.sin(angle) * rayon * 0.7);
+    if (libre(x, y)) return { x, y };
+  }
+  return centre;
+}
+
+function deplacer(type, id, x, y) {
+  db.prepare(`UPDATE ${TABLES[type]} SET x = ?, y = ? WHERE id = ?`).run(x, y, id);
+}
+
+function trouver(type, id) {
+  if (!Object.prototype.hasOwnProperty.call(TABLES, type)) return undefined;
+  return db.prepare(`SELECT * FROM ${TABLES[type]} WHERE id = ?`).get(id);
+}
+
+module.exports = { placeLibre, deplacer, trouver };

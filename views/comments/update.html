@@ -1,0 +1,4 @@
+<%- include('../partials/header.html', { titre: 'Modifier un commentaire' }) %>
+<h1>Modifier le commentaire</h1>
+<%- include('_form.html', { action: `/comments/${comment.id}/update`, bouton: 'Enregistrer' }) %>
+<%- include('../partials/footer.html') %>

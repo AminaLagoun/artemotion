@@ -1,0 +1,297 @@
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'artemotion-'));
+process.env.DATA_DIR = dossier;
+const request = require('supertest');
+const app = require('../app');
+const User = require('../models/User');
+const { db } = require('../config/database');
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const images = () => fs.readdirSync(path.join(dossier, 'uploads')).length;
+const carte = async (agent) => (await agent.get('/api/carte').expect(200)).body;
+const dernier = (d, type) => d.noeuds.filter((n) => n.type === type).pop();
+const theme = (d, nom) => d.noeuds.find((n) => n.type === 'theme' && n.titre === nom);
+
+async function membre(pseudo) {
+  const agent = request.agent(app);
+  await agent.post('/inscription').type('form').send({ pseudo, motDePasse: 'motdepasse1' }).expect(302);
+  return agent;
+}
+
+describe('Artemotion', () => {
+  let alice; let bob; let admin;
+  const visiteur = request(app);
+
+  before(async () => {
+    alice = await membre('alice');
+    bob = await membre('bob');
+    User.create({ pseudo: 'chef', motDePasse: 'motdepasse1', role: 'admin' });
+    admin = request.agent(app);
+    await admin.post('/connexion').type('form').send({ pseudo: 'chef', motDePasse: 'motdepasse1' }).expect(302);
+  });
+  after(() => { db.close(); fs.rmSync(dossier, { recursive: true, force: true }); });
+
+  it('affiche les sept thèmes et toutes les pages', async () => {
+    const d = await carte(visiteur);
+    assert.deepStrictEqual(d.noeuds.filter((n) => n.type === 'theme').map((n) => n.titre),
+      ['amour', 'joie', 'corps', 'pieds', 'mains', 'western', 'policier']);
+    for (const url of ['/', '/oeuvres', '/posts', '/oeuvres/1', '/oeuvres/1/panneau', '/themes/1/panneau', '/connexion', '/inscription']) {
+      await visiteur.get(url).expect(200);
+    }
+    for (const url of ['/oeuvres/create', '/posts/create', '/comments', '/comments/create']) await alice.get(url).expect(200);
+    await visiteur.get('/rien').expect(404);
+    await visiteur.get('/oeuvres/999').expect(404);
+  });
+
+  it('refuse les visiteurs, les mauvais mots de passe et les autres sites', async () => {
+    await visiteur.post('/posts').expect(302).expect('Location', '/connexion');
+    await visiteur.post('/api/positions').send({}).expect(401);
+    await visiteur.post('/connexion').type('form').send({ pseudo: 'alice', motDePasse: 'non' }).expect(422);
+    await alice.post('/deconnexion').set('Origin', 'https://ailleurs.example').expect(403);
+  });
+
+  it('gère une œuvre et la relie à ses thèmes', async () => {
+    const amour = theme(await carte(alice), 'amour');
+    const id = amour.cle.split('-')[1];
+    const fiche = { auteur: 'Stendhal', titre: 'De l’amour', edition: 'Mongie', date: '1822', support: 'Livre', themes: id };
+    await alice.post('/oeuvres').type('form').send({ ...fiche, themes: [] }).expect(422);
+    await alice.post('/oeuvres').type('form').send(fiche).expect(302);
+    const o = dernier({ noeuds: (await carte(alice)).noeuds.filter((n) => n.titre === 'De l’amour') }, 'oeuvre');
+    assert.deepStrictEqual(o.themes, [amour.cle]);
+    const url = `/oeuvres/${o.cle.split('-')[1]}`;
+    await bob.post(`${url}/update`).type('form').send(fiche).expect(403);
+    await alice.get(`${url}/update`).expect(200);
+    await alice.post(`${url}/update`).type('form').send({ ...fiche, date: '1853' }).expect(302);
+    await visiteur.get(url).expect(/1853/);
+    await bob.post(`${url}/delete`).expect(403);
+    await alice.post(`${url}/delete`).expect(302);
+    await visiteur.get(url).expect(404);
+  });
+
+  it('gère les posts texte, lien et image', async () => {
+    await alice.post('/posts').field({ titre: 'T', type: 'lien', url: 'javascript:alert(1)' }).expect(422);
+    await alice.post('/posts').field({ titre: 'T', type: 'image' }).attach('image', Buffer.from('<svg onload=alert(1)>'), 'x.png').expect(422);
+    await alice.post('/posts').field({ titre: 'T', type: 'image' }).attach('image', Buffer.alloc(6e6), 'x.png').expect(422, /5 Mo/);
+    await alice.post('/posts').field({ titre: '<b>Photo</b>', type: 'image' }).attach('image', PNG, 'x.png').expect(302);
+    assert.strictEqual(images(), 1);
+    const id = dernier(await carte(alice), 'post').cle.split('-')[1];
+    await visiteur.get(`/posts/${id}`).expect(200, /&lt;b&gt;Photo/);
+    await bob.get(`/posts/${id}/update`).expect(403);
+    await alice.get(`/posts/${id}/update`).expect(200);
+    await alice.post(`/posts/${id}/update`).field({ titre: 'Lien', type: 'lien', url: 'https://example.org' }).expect(302);
+    assert.strictEqual(images(), 0);
+    await bob.post(`/posts/${id}/delete`).expect(403);
+    await alice.post(`/posts/${id}/delete`).expect(302);
+  });
+
+  it('gère, déplace et relie un commentaire', async () => {
+    await alice.post('/comments').type('form').send({ texte: '', oeuvre_id: 1 }).expect(422);
+    await alice.post('/comments').type('form').send({ texte: 'Superbe', oeuvre_id: 1 }).expect('Location', '/oeuvres/1');
+    let d = await carte(alice);
+    const c = dernier(d, 'comment');
+    const url = `/comments/${c.cle.split('-')[1]}`;
+    assert.strictEqual(c.parent, 'oeuvre-1');
+    await bob.post(`${url}/update`).type('form').send({ texte: 'non' }).expect(403);
+    await bob.post(`${url}/delete`).expect(403);
+    await alice.get(`${url}/update`).expect(200);
+    await alice.post(`${url}/update`).type('form').send({ texte: 'Sublime' }).expect(302);
+    await visiteur.get(`${url}/panneau`).expect(/Sublime/);
+
+    await bob.post('/api/positions').send({ cle: c.cle, x: 5, y: 5 }).expect(403);
+    await alice.post('/api/positions').send({ cle: c.cle, x: 'a', y: 5 }).expect(422);
+    await alice.post('/api/positions').send({ cle: c.cle, x: 1234, y: -50 }).expect(204);
+    assert.strictEqual(dernier(await carte(bob), 'comment').x, 1234);
+
+    // Le sens du tracé n'a pas d'importance ; seul l'auteur du commentaire peut le relier.
+    await alice.post('/api/traits').field({ source: 'theme-1', cible: c.cle, type: 'aucun' }).expect(201);
+    await alice.post('/api/traits').field({ source: c.cle, cible: 'oeuvre-2', type: 'aucun' }).expect(201);
+    await bob.post('/api/traits').field({ source: c.cle, cible: 'theme-2', type: 'aucun' }).expect(403);
+    d = await carte(alice);
+    assert.strictEqual(d.traits.length, 2);
+    await alice.post(`${url}/delete`).expect(302);
+    assert.strictEqual((await carte(alice)).traits.length, 0);
+  });
+
+  it('relie deux thèmes avec un texte, un lien ou une image', async () => {
+    const base = { source: 'theme-1', cible: 'theme-2' };
+    await alice.post('/api/traits').field({ ...base, type: 'texte', texte: 'Proches' }).expect(201);
+    await alice.post('/api/traits').field({ ...base, type: 'lien', url: 'https://example.org' }).expect(201);
+    await alice.post('/api/traits').field({ ...base, type: 'image' }).attach('image', PNG, 'x.png').expect(201);
+    await alice.post('/api/traits').field({ ...base, cible: 'theme-1', type: 'aucun' }).expect(422);
+    await alice.post('/api/traits').field({ source: 'oeuvre-1', cible: 'oeuvre-2', type: 'aucun' }).expect(422);
+    const { traits } = await carte(alice);
+    assert.strictEqual(traits.length, 3);
+    await bob.delete(`/api/traits/${traits[2].id}`).expect(403);
+    await alice.delete(`/api/traits/${traits[2].id}`).expect(204);
+    assert.strictEqual(images(), 0);
+  });
+
+  it('laisse l’administrateur supprimer un commentaire, sans pouvoir le modifier', async () => {
+    const commenter = async () => {
+      await alice.post('/comments').type('form').send({ texte: 'Mot', oeuvre_id: 1 }).expect(302);
+      return `/comments/${dernier(await carte(alice), 'comment').cle.split('-')[1]}`;
+    };
+    let url = await commenter();
+    await visiteur.post(`${url}/delete`).expect('Location', '/connexion');
+    await bob.post(`${url}/delete`).expect(403);
+    await admin.post(`${url}/update`).type('form').send({ texte: 'non' }).expect(403);
+    const vue = (await admin.get(`${url}/panneau`).expect(200)).text;
+    assert.ok(vue.includes(`${url}/delete`) && !vue.includes(`${url}/update`));
+    assert.ok((await admin.get('/oeuvres/1')).text.includes(`${url}/delete`));
+    assert.ok(!(await bob.get('/oeuvres/1')).text.includes(`${url}/delete`));
+    await admin.post(`${url}/delete`).expect(302);
+    await visiteur.get(`${url}/panneau`).expect(404);
+    url = await commenter();
+    await alice.post(`${url}/delete`).expect(302);
+    await visiteur.get(`${url}/panneau`).expect(404);
+  });
+
+  it('laisse un membre ajouter image, texte, lien, vidéo et son à un thème', async () => {
+    const fichiers = () => fs.readdirSync(path.join(dossier, 'medias')).length;
+    const url = '/themes/2/medias';
+    const MP3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(200)]);
+    const envoyer = (agent, champs, fichier, nom = 'f') => {
+      const r = agent.post(url).field(champs);
+      return fichier ? r.attach('fichier', fichier, nom) : r;
+    };
+    await visiteur.get(`${url}/create`).expect('Location', '/connexion');
+    await visiteur.post(url).expect('Location', '/connexion');
+    await alice.get(`${url}/create`).expect(200, /Vidéo/);
+    await alice.get('/themes/999/medias/create').expect(404);
+
+    await envoyer(alice, { type: 'document' }).expect(422);
+    await envoyer(alice, { type: 'texte' }).expect(422);
+    await envoyer(alice, { type: 'lien', url: 'javascript:alert(1)' }).expect(422);
+    await envoyer(alice, { type: 'video', url: 'https://example.org/v' }).expect(422, /YouTube/);
+    await envoyer(alice, { type: 'image' }).expect(422);
+    await envoyer(alice, { type: 'image' }, MP3, 'x.png').expect(422);
+    await envoyer(alice, { type: 'image' }, Buffer.concat([PNG, Buffer.alloc(6e6)])).expect(422, /5 Mo/);
+    await envoyer(alice, { type: 'son' }, Buffer.from('<script>alert(1)</script>'), 'x.mp3').expect(422);
+    await envoyer(alice, { type: 'son' }, Buffer.alloc(21 * 1024 * 1024)).expect(422, /20 Mo/);
+    assert.strictEqual(fichiers(), 0);
+
+    await envoyer(alice, { type: 'image', titre: '<b>Main</b>' }, PNG).expect('Location', '/themes/2#image');
+    await envoyer(alice, { type: 'son', titre: 'Voix' }, MP3).expect(302);
+    await envoyer(alice, { type: 'texte', texte: 'Un poème' }).expect(302);
+    await envoyer(alice, { type: 'lien', url: 'https://example.org/a' }).expect(302);
+    await envoyer(bob, { type: 'video', url: 'https://youtu.be/txbA58f6YQs' }).expect(302);
+    assert.strictEqual(fichiers(), 2);
+
+    const page = (await visiteur.get('/themes/2').expect(200)).text;
+    for (const attendu of ['&lt;b&gt;Main', 'Voix', 'Un poème', 'https://example.org/a', 'embed/txbA58f6YQs', 'Ajouté par alice']) {
+      assert.ok(page.includes(attendu), attendu);
+    }
+    assert.ok(!page.includes('/delete'));
+    const { db: base } = require('../config/database');
+    const id = (type) => base.prepare('SELECT id FROM medias WHERE theme_id = 2 AND type = ?').get(type).id;
+    await bob.post(`/medias/${id('image')}/delete`).expect(403);
+    await alice.post(`/medias/${id('image')}/delete`).expect(302);
+    await admin.post(`/medias/${id('texte')}/delete`).expect(302);
+    assert.strictEqual(fichiers(), 1);
+
+    // Un import ne touche pas aux médias des membres ; supprimer un compte efface les siens.
+    require('../models/Media').importer(2, [{ notion_id: 'n', type: 'texte', texte: 'Notion', ordre: 0 }]);
+    assert.strictEqual(require('../models/Media').compter(2), 4);
+    const carole = await membre('carole');
+    await envoyer(carole, { type: 'son' }, MP3).expect(302);
+    await admin.post(`/admin/users/${User.findByPseudo('carole').id}/delete`).expect(302);
+    assert.strictEqual(fichiers(), 1);
+    assert.strictEqual(require('../models/Media').compter(2), 4);
+  });
+
+  it('laisse l’administrateur supprimer post, thème et compte', async () => {
+    await bob.get('/admin').expect(403);
+    await bob.post('/admin/themes/1/delete').expect(403);
+    await bob.post('/admin/users/1/delete').expect(403);
+    await admin.get('/admin').expect(200);
+
+    await bob.post('/posts').field({ titre: 'A', type: 'texte', texte: 'a' }).expect(302);
+    await admin.post(`/posts/${dernier(await carte(bob), 'post').cle.split('-')[1]}/delete`).expect(302);
+    await bob.post('/posts').field({ titre: 'B', type: 'image' }).attach('image', PNG, 'x.png').expect(302);
+    const post = dernier(await carte(bob), 'post').cle;
+    await bob.post('/api/traits').field({ source: post, cible: 'theme-3', type: 'image' }).attach('image', PNG, 'x.png').expect(201);
+
+    await admin.post('/admin/themes').type('form').send({ nom: 'Rêve' }).expect(302);
+    await admin.post('/admin/themes').type('form').send({ nom: 'rêve' }).expect(422);
+    await admin.post('/admin/themes/1/delete').expect(302);
+    let d = await carte(admin);
+    assert.ok(!theme(d, 'amour') && theme(d, 'rêve'));
+    assert.strictEqual(d.traits.length, 1);
+
+    await admin.post(`/admin/users/${User.findByPseudo('chef').id}/delete`).expect(422);
+    await admin.post(`/admin/users/${User.findByPseudo('bob').id}/delete`).expect(302);
+    d = await carte(admin);
+    assert.ok(!d.noeuds.some((n) => n.type === 'post'));
+    assert.strictEqual(d.traits.length, 0);
+    assert.strictEqual(images(), 0);
+    await bob.get('/posts/create').expect('Location', '/connexion');
+  });
+
+  it('lit les tableaux d’œuvres de Notion et redispose la carte', async () => {
+    const { lireOeuvres, memeOeuvre } = require('../scripts/oeuvres-notion');
+    const lignes = [['AUTEUR', 'TITRE', 'Edition', 'Année', 'Support'], ['PUCCINI , ', 'Tosca  . ', 'Rome , ', '1900.', 'Opera'],
+      [', ', '. ', ', ', '.', ''], ['X', 'https://a.fr', '', '', 'livre'], ['Proust', 'Swann', '', '1.', 'Roman']];
+    const blocs = { p: { type: 'page', content: ['t'] }, t: { type: 'table', format: { table_block_column_order: [0, 1, 2, 3, 4] }, content: lignes.map((_, i) => `l${i}`) } };
+    lignes.forEach((l, i) => { blocs[`l${i}`] = { type: 'table_row', properties: Object.fromEntries(l.map((c, j) => [j, [[c]]])) }; });
+    const { oeuvres, ecartees } = lireOeuvres('p', blocs);
+    assert.deepStrictEqual(oeuvres, [
+      { titre: 'Tosca', auteur: 'PUCCINI', edition: 'Rome', date: '1900', support: 'Musique' },
+      { titre: 'Swann', auteur: 'Proust', edition: '', date: 'date inconnue', support: 'Livre' },
+    ]);
+    assert.strictEqual(ecartees, 1);
+    assert.ok(memeOeuvre({ titre: 'La Flûte  enchantée', auteur: 'MOZART' }, { titre: 'la flute enchantee', auteur: 'MOZARRT' }));
+    assert.ok(!memeOeuvre({ titre: 'Mémoire', auteur: 'A' }, { titre: 'Mémoire', auteur: 'B' }));
+
+    require('../models/disposition')();
+    const { noeuds } = await carte(visiteur);
+    const o = noeuds.filter((n) => n.type === 'oeuvre');
+    assert.ok(o.every((a, i) => o.slice(i + 1).every((b) => Math.abs(a.x - b.x) >= 238 || Math.abs(a.y - b.y) >= 128)));
+  });
+
+  it('importe des blocs Notion et affiche les médias d’un thème', async () => {
+    const Media = require('../models/Media');
+    const Theme = require('../models/Theme');
+    const { convertir } = require('../scripts/import-notion');
+    const t = (texte) => ({ title: [[texte]] });
+    const blocs = {
+      p: { id: 'p', type: 'page', properties: { ...t('essai'), u: [['https://drive.google.com/x']] }, content: ['a', 'b', 'v', 'i', 'l', 'h', 'c', 'm'] },
+      a: { type: 'text', properties: t('Un <script>') },
+      b: { type: 'text', properties: t('Deux') },
+      v: { type: 'video', properties: { source: [['https://youtu.be/txbA58f6YQs?si=x']] } },
+      i: { type: 'image', properties: { ...t('Untitled'), source: [['attachment:1:Untitled.png']] } },
+      l: { type: 'text', properties: t('https://example.org/') },
+      h: { type: 'sub_header', properties: t('Titre') },
+      c: { type: 'bulleted_list', properties: t('Point') },
+      m: { type: 'embed', properties: { source: [['javascript:alert(1)']] } },
+    };
+    const { medias } = convertir('p', blocs);
+    assert.deepStrictEqual(medias.map((m) => m.type), ['texte', 'video', 'image', 'lien', 'texte', 'lien']);
+    assert.strictEqual(medias[0].texte, 'Un <script>\nDeux');
+    assert.strictEqual(medias[2].titre, '');
+
+    const id = Theme.create({ nom: 'essai', categorie: 'corps' });
+    const dossierMedias = path.join(dossier, 'medias');
+    fs.writeFileSync(path.join(dossierMedias, 'i.png'), PNG);
+    fs.writeFileSync(path.join(dossierMedias, 'x.html'), '<script>1</script>');
+    const lignes = medias.map(({ source, ext, ...m }, ordre) => ({ ...m, ordre, fichier: source ? 'i.png' : '' }));
+    Media.importer(id, lignes);
+    Media.importer(id, lignes);
+    assert.strictEqual(Media.compter(id), 6);
+
+    const page = await visiteur.get(`/themes/${id}`).expect(200, /youtube-nocookie\.com\/embed\/txbA58f6YQs/);
+    assert.ok(page.text.includes('Un &lt;script&gt;') && page.text.includes('/medias/i.png'));
+    await visiteur.get('/themes').expect(200, /corps/);
+    await visiteur.get(`/themes/${id}/panneau`).expect(200, /6 médias/);
+    await visiteur.get('/themes/999').expect(404);
+    await visiteur.get('/medias/i.png').expect(200).expect('Content-Type', /png/);
+    await visiteur.get('/medias/x.html').expect('Content-Disposition', /attachment/);
+
+    await admin.post(`/admin/themes/${id}/delete`).expect(302);
+    assert.ok(!fs.existsSync(path.join(dossierMedias, 'i.png')));
+    assert.strictEqual(Media.compter(id), 0);
+  });
+});

@@ -1,0 +1,6 @@
+<%- include('../partials/erreurs.html', { erreurs }) %>
+<form method="post" action="<%= action %>" enctype="multipart/form-data" class="fiche">
+  <label>Titre<input name="titre" value="<%= post.titre %>" maxlength="200" required></label>
+  <%- include('../partials/contenu.html', { types: [['texte', 'Texte'], ['lien', 'Lien'], ['image', 'Image']], contenu: post }) %>
+  <div class="actions"><button><%= bouton %></button><a href="/posts">Annuler</a></div>
+</form>

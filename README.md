@@ -1,1 +1,64 @@
-test 
+# Artemotion
+
+Une mindmap d'œuvres (livres, BD, peintures…) reliées par des traits à de grands thèmes : amour, joie, corps, pieds, mains, western, policier.
+
+Les spécifications complètes sont dans [docs/](docs/README.md).
+
+## Démarrer
+
+Avec [pixi](https://pixi.sh), qui fournit Node.js :
+
+```sh
+pixi run install
+pixi run start
+```
+
+Ou avec Node.js 16.14 à 20 déjà installé : `npm ci` puis `npm start`.
+
+Le site est sur http://localhost:3000. Au premier démarrage, la base est créée dans `data/` avec les sept thèmes et dix œuvres d'exemple.
+
+Si vous passez d'un Node.js à l'autre, relancez l'installation : le module SQLite dépend de la version.
+
+### Compte administrateur
+
+```sh
+pixi run admin monpseudo      # ou : npm run admin -- monpseudo
+```
+
+La commande crée le compte et affiche son mot de passe, ou promeut un compte existant.
+
+### Tests
+
+`pixi run test` ou `npm test`
+
+## Qui peut faire quoi
+
+| | Visiteur | Membre | Administrateur |
+|---|---|---|---|
+| Voir et filtrer la carte | oui | oui | oui |
+| Ajouter une œuvre, un post, un commentaire | | oui | oui |
+| Modifier ou supprimer une œuvre | | les siennes | toutes |
+| Modifier un post | | les siens | les siens |
+| Supprimer un post | | les siens | tous |
+| Modifier, déplacer un commentaire | | les siens | les siens |
+| Supprimer un commentaire | | les siens | tous |
+| Ajouter un média à un thème | | oui | oui |
+| Supprimer un média | | les siens | tous |
+| Tracer un trait | | oui | oui |
+| Supprimer un trait | | les siens | tous |
+| Ajouter ou supprimer un thème, supprimer un compte | | | oui |
+
+Traits possibles : thème et thème, post et thème, commentaire et thème, commentaire et œuvre. Un trait peut porter un texte, un lien ou une image.
+
+## Organisation
+
+- `models/` : accès à la base SQLite
+- `controllers/` : validation, droits, réponses
+- `views/` : pages `.html` (syntaxe EJS), dont `create.html` et `update.html` pour les œuvres, posts et commentaires
+- `routes/index.js` : toutes les adresses du site
+- `public/js/` : la carte WebGL, dessinée avec PixiJS
+- `config/` : schéma et données de départ
+
+## Réglages
+
+`PORT` (3000), `DATA_DIR` (`data/`), `TRUST_PROXY=1` derrière un proxy HTTPS.

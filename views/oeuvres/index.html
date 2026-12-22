@@ -1,0 +1,13 @@
+<%- include('../partials/header.html', { titre: 'Œuvres' }) %>
+<div class="titre-page"><h1>Œuvres</h1><a class="bouton" href="/oeuvres/create">Ajouter une œuvre</a></div>
+<% if (!oeuvres.length) { %><p>Aucune œuvre pour l’instant. Ajoutez la première.</p><% } else { %>
+<div class="defile"><table>
+  <thead><tr><th>Titre</th><th>Auteur</th><th>Date</th><th>Édition</th><th>Support</th><th>Thèmes</th></tr></thead>
+  <tbody>
+  <% oeuvres.forEach((o) => { %>
+    <tr><td><a href="/oeuvres/<%= o.id %>"><%= o.titre %></a></td><td><%= o.auteur %></td><td><%= o.date %></td><td><%= o.edition || '–' %></td><td><%= o.support %></td><td><%= o.themes.map((t) => t.nom).join(', ') || '–' %></td></tr>
+  <% }) %>
+  </tbody>
+</table></div>
+<% } %>
+<%- include('../partials/footer.html') %>

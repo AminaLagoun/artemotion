@@ -1,0 +1,125 @@
+# Spécifications techniques
+
+## Technologies
+
+| Rôle | Choix |
+|---|---|
+| Serveur | Node.js 16.14 à 20, Express 4 |
+| Base de données | SQLite (`better-sqlite3`), un seul fichier |
+| Pages | HTML rendu par le serveur avec EJS (fichiers `.html`) |
+| Carte | PixiJS 8, WebGL |
+| Envoi d'images | `multer` |
+| Tests | Mocha et Supertest |
+
+Il n'y a ni framework côté navigateur, ni étape de compilation.
+
+## Organisation du code
+
+| Dossier | Rôle |
+|---|---|
+| `routes/index.js` | Toutes les adresses du site |
+| `controllers/` | Validation, droits, réponses |
+| `models/` | Accès à la base ; `position.js` et `disposition.js` placent les éléments sur la carte |
+| `middleware/` | Session et droits (`auth.js`), contenus et fichiers envoyés (`contenu.js`) |
+| `views/` | Pages et panneaux |
+| `public/` | Styles, carte (`carte.js`), dessin des éléments (`noeuds.js`) |
+| `config/` | Schéma, migration, données de départ |
+| `scripts/` | Compte administrateur, import Notion |
+| `data/` | Base et fichiers ; **exclu de git** |
+
+## Base de données
+
+```mermaid
+erDiagram
+  users ||--o{ sessions : ouvre
+  users |o--o{ oeuvres : ajoute
+  users ||--o{ posts : publie
+  users ||--o{ comments : ecrit
+  users ||--o{ links : trace
+  oeuvres ||--o{ oeuvre_themes : ""
+  themes ||--o{ oeuvre_themes : ""
+  themes ||--o{ medias : contient
+  users |o--o{ medias : ajoute
+  posts |o--o{ comments : recoit
+  oeuvres |o--o{ comments : recoit
+```
+
+| Table | Colonnes principales |
+|---|---|
+| `users` | `pseudo` (unique), `mot_de_passe` (haché), `role` (`user` ou `admin`) |
+| `sessions` | `jeton` (empreinte), `user_id`, `expire_le` |
+| `themes` | `nom` (unique), `couleur`, `categorie`, `x`, `y` |
+| `oeuvres` | `user_id` (facultatif), `titre`, `auteur`, `edition`, `date`, `support`, `x`, `y` |
+| `oeuvre_themes` | `oeuvre_id`, `theme_id` |
+| `medias` | `theme_id`, `user_id` (membre) ou `notion_id` (import), `type`, `titre`, `texte`, `url`, `fichier`, `ordre` |
+| `posts` | `user_id`, `titre`, `type`, `texte`, `url`, `image`, `x`, `y` |
+| `comments` | `user_id`, `post_id` ou `oeuvre_id` (ou aucun), `texte`, `x`, `y` |
+| `links` | `user_id`, source et cible (type et identifiant), `type`, `texte`, `url`, `image` |
+
+- `medias.type` vaut `image`, `video`, `son`, `document`, `texte` ou `lien`.
+- Le couple `theme_id` et `notion_id` est unique : c'est ce qui évite les doublons à l'import.
+- Les extrémités d'un trait peuvent être de plusieurs types ; des déclencheurs SQL suppriment donc les traits avec leurs éléments.
+
+### Versions du schéma
+
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2) et `medias-membres.sql` (version 3) si nécessaire. Pour une version 4, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 4` et son test dans `database.js`.
+
+## Adresses
+
+« Connecté » : compte requis. « Auteur » : la personne qui a créé l'élément.
+
+| Méthode et adresse | Accès |
+|---|---|
+| `GET /` , `GET /api/carte` | tous |
+| `POST /api/positions` | connecté, selon les droits de déplacement |
+| `POST /api/traits` | connecté |
+| `DELETE /api/traits/:id` | auteur ou administrateur |
+| `GET` et `POST` `/inscription`, `/connexion` | tous |
+| `POST /deconnexion` | tous |
+| `GET /themes`, `/themes/:id`, `/themes/:id/panneau` | tous |
+| `GET /themes/:id/medias/create`, `POST /themes/:id/medias` | connecté |
+| `POST /medias/:id/delete` | auteur ou administrateur |
+| `GET /oeuvres`, `/oeuvres/:id`, `/oeuvres/:id/panneau` | tous |
+| `GET /oeuvres/create`, `POST /oeuvres` | connecté |
+| `GET` et `POST` `/oeuvres/:id/update`, `POST /oeuvres/:id/delete` | auteur ou administrateur |
+| `GET /posts`, `/posts/:id`, `/posts/:id/panneau` | tous |
+| `GET /posts/create`, `POST /posts` | connecté |
+| `GET` et `POST` `/posts/:id/update` | auteur |
+| `POST /posts/:id/delete` | auteur ou administrateur |
+| `GET /comments`, `/comments/create`, `POST /comments` | connecté |
+| `GET /comments/:id/panneau` | tous |
+| `GET` et `POST` `/comments/:id/update` | auteur |
+| `POST /comments/:id/delete` | auteur ou administrateur |
+| `GET /admin`, `POST /admin/themes`, `/admin/themes/:id/delete`, `/admin/users/:id/delete` | administrateur |
+| `GET /uploads/*`, `GET /medias/*` | tous |
+
+Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de la carte.
+
+## Disposition de la carte
+
+- **Ajout d'un élément** : il prend la première place libre, en spirale autour de ses thèmes ou de ce qu'il commente.
+- **Redisposition complète** (`models/disposition.js`) : les thèmes qui partagent des œuvres se rapprochent, puis chaque œuvre se place près du centre de ses thèmes, sans recouvrement. Elle remplace les positions choisies à la main et n'est lancée que par `import-notion -- --carte`.
+
+## Sécurité
+
+- **Mots de passe** hachés avec `scrypt` et un sel propre à chaque compte.
+- **Sessions** de 30 jours, dans un cookie `HttpOnly` et `SameSite=Lax`, `Secure` en HTTPS. La base ne garde que l'empreinte du jeton.
+- **Connexion et inscription** limitées à 30 essais par 15 minutes.
+- **Requêtes d'autres sites** : une écriture dont l'origine n'est pas le site est refusée.
+- **Politique de contenu (CSP)** : seuls les scripts du site s'exécutent ; seuls les lecteurs `youtube-nocookie.com` et `player.vimeo.com` peuvent être intégrés.
+- **Images et sons envoyés** : type vérifié sur le contenu du fichier, nom remplacé par un identifiant aléatoire.
+- **Fichiers importés** : seuls les images, sons, vidéos et PDF s'ouvrent dans le navigateur ; HTML, tableurs et autres se téléchargent.
+- **Contenus affichés** échappés par EJS.
+
+## Réglages
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PORT` | `3000` | Port du site |
+| `DATA_DIR` | `data/` | Dossier de la base et des fichiers |
+| `TRUST_PROXY` | aucun | `1` derrière un proxy HTTPS |
+| `ADMIN_PASSWORD` | généré | Mot de passe du compte créé par `npm run admin` |
+
+## Données et sauvegarde
+
+`data/` contient `artemotion.db`, `uploads/` (images des membres) et `medias/` (fichiers de Notion et des membres). Une sauvegarde complète comprend ces trois éléments, copiés site arrêté. Le dossier n'est pas dans git : il faut le transférer à part vers un serveur, ou relancer l'import sur place.

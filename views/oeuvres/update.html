@@ -1,0 +1,4 @@
+<%- include('../partials/header.html', { titre: 'Modifier une œuvre' }) %>
+<h1>Modifier l’œuvre</h1>
+<%- include('_form.html', { action: `/oeuvres/${oeuvre.id}/update`, bouton: 'Enregistrer' }) %>
+<%- include('../partials/footer.html') %>

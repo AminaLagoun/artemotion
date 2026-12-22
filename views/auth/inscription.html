@@ -1,0 +1,10 @@
+<%- include('../partials/header.html', { titre: 'Créer un compte' }) %>
+<h1>Créer un compte</h1>
+<%- include('../partials/erreurs.html', { erreurs }) %>
+<form method="post" action="/inscription" class="fiche">
+  <label>Pseudo<input name="pseudo" value="<%= pseudo %>" autocomplete="username" maxlength="24" required></label>
+  <label>Mot de passe <small>(8 caractères au moins)</small><input type="password" name="motDePasse" autocomplete="new-password" maxlength="200" required></label>
+  <div class="actions"><button>Créer un compte</button></div>
+</form>
+<p>Déjà inscrit ? <a href="/connexion">Se connecter</a></p>
+<%- include('../partials/footer.html') %>
