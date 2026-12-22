@@ -12,7 +12,7 @@ Artemotion rassemble des images, vidéos, sons, textes, PDF et liens sur la repr
 | **Œuvre** | Une fiche : titre, auteur, date, support, édition facultative. Elle est reliée à un ou plusieurs thèmes. |
 | **Média** | Une image, une vidéo, un son, un document, un texte ou un lien rattaché à un seul thème. Il vient de Notion ou d'un membre. |
 | **Post** | Une publication libre d'un membre : texte, lien ou image. |
-| **Commentaire** | Un texte sous une œuvre, sous un post, ou posé librement sur la carte. |
+| **Commentaire** | Un texte sous une œuvre, un thème ou un post, ou posé librement sur la carte. |
 | **Trait** | Un lien tracé à la main entre deux éléments de la carte. Il peut porter un texte, un lien ou une image. |
 
 Une œuvre et un média sont distincts : l'œuvre est une fiche de catalogue, sans fichier ; le média est un contenu à voir ou à écouter.
@@ -69,7 +69,7 @@ Un sommaire, puis les œuvres et les médias par sections. Les sections vides so
 | Documents | Les PDF s'ouvrent dans un onglet ; les autres formats se téléchargent |
 | Liens | Ouverture dans un nouvel onglet |
 
-Un membre peut y ajouter une image, un texte, un lien, une vidéo ou un son. Ses ajouts s'affichent après ceux de Notion, avec son pseudo.
+Un membre peut y ajouter une image, un texte, un lien, une vidéo ou un son. Ses ajouts s'affichent après ceux de Notion, avec son pseudo. Les commentaires du thème sont en bas de la page, et dans son panneau sur la carte.
 
 ### Œuvres, posts, commentaires
 
@@ -103,7 +103,7 @@ Toute suppression demande une confirmation et est définitive.
 
 | On supprime… | Disparaissent aussi | Restent |
 |---|---|---|
-| un thème | ses médias et leurs fichiers, ses traits | ses œuvres |
+| un thème | ses médias et leurs fichiers, ses commentaires, ses traits | ses œuvres |
 | une œuvre | ses commentaires, ses traits | ses thèmes |
 | un post | son image, ses commentaires, ses traits | |
 | un compte | ses posts, médias, commentaires et traits | ses œuvres, qui restent au catalogue |

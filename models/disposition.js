@@ -84,8 +84,9 @@ module.exports = db.transaction(() => {
     const { x, y } = placeLibre('post');
     deplacer('post', id, x, y);
   }
-  for (const c of db.prepare(`SELECT c.id, COALESCE(p.x, o.x, 0) x, COALESCE(p.y, o.y, 0) y FROM comments c
-    LEFT JOIN posts p ON p.id = c.post_id LEFT JOIN oeuvres o ON o.id = c.oeuvre_id ORDER BY c.id`).all()) {
+  for (const c of db.prepare(`SELECT c.id, COALESCE(p.x, o.x, t.x, 0) x, COALESCE(p.y, o.y, t.y, 0) y FROM comments c
+    LEFT JOIN posts p ON p.id = c.post_id LEFT JOIN oeuvres o ON o.id = c.oeuvre_id
+    LEFT JOIN themes t ON t.id = c.theme_id ORDER BY c.id`).all()) {
     const { x, y } = placeLibre('comment', c);
     deplacer('comment', c.id, x, y);
   }

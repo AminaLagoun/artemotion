@@ -6,7 +6,7 @@
   <h2>Thèmes</h2>
   <ul class="gestion">
     <% themes.forEach((t) => { %>
-    <li><span><%= t.nom %></span><form method="post" action="/admin/themes/<%= t.id %>/delete" data-confirmer="Supprimer le thème « <%= t.nom %> », tous ses traits et ses médias ?"><button class="lien danger">Supprimer</button></form></li>
+    <li><span><%= t.nom %></span><form method="post" action="/admin/themes/<%= t.id %>/delete" data-confirmer="Supprimer le thème « <%= t.nom %> », tous ses traits, ses médias et ses commentaires ?"><button class="lien danger">Supprimer</button></form></li>
     <% }) %>
   </ul>
   <form method="post" action="/admin/themes" class="en-ligne">

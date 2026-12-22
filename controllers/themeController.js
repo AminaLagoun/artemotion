@@ -1,5 +1,6 @@
 const Theme = require('../models/Theme');
 const Media = require('../models/Media');
+const Comment = require('../models/Comment');
 const { erreur } = require('../middleware/auth');
 
 const SECTIONS = [
@@ -30,11 +31,15 @@ module.exports = {
     const sections = SECTIONS
       .map(([type, nom]) => ({ type, nom, medias: medias.filter((m) => m.type === type) }))
       .filter((s) => s.medias.length);
-    res.render('themes/show', { theme, sections, oeuvres: Theme.oeuvres(theme.id), classe: 'page large' });
+    res.render('themes/show', {
+      theme, sections, oeuvres: Theme.oeuvres(theme.id), comments: Comment.duTheme(theme.id), carte: false, classe: 'page large',
+    });
   },
 
   panneau(req, res) {
     const theme = charger(req);
-    res.render('themes/_detail', { theme, oeuvres: Theme.oeuvres(theme.id), medias: Media.compter(theme.id) });
+    res.render('themes/_detail', {
+      theme, oeuvres: Theme.oeuvres(theme.id), medias: Media.compter(theme.id), comments: Comment.duTheme(theme.id), carte: true,
+    });
   },
 };

@@ -130,6 +130,32 @@ describe('Artemotion', () => {
     assert.strictEqual(images(), 0);
   });
 
+  it('laisse un membre commenter un thème', async () => {
+    const id = Number((await carte(alice)).noeuds.find((n) => n.titre === 'mains').cle.split('-')[1]);
+    await visiteur.post('/comments').type('form').send({ texte: 'Non', theme_id: id }).expect('Location', '/connexion');
+    await alice.post('/comments').type('form').send({ texte: '', theme_id: id }).expect(422, /name="theme_id"/);
+    await alice.post('/comments').type('form').send({ texte: 'Deux', theme_id: id, oeuvre_id: 1 }).expect(400);
+    await alice.post('/comments').type('form').send({ texte: 'Rien', theme_id: 999 }).expect(404);
+    await alice.post('/comments').type('form').send({ texte: 'Belles <mains>', theme_id: id }).expect('Location', `/themes/${id}`);
+    const c = dernier(await carte(alice), 'comment');
+    const url = `/comments/${c.cle.split('-')[1]}`;
+    assert.strictEqual(c.parent, `theme-${id}`);
+    await visiteur.get(`/themes/${id}`).expect(200, /Belles &lt;mains&gt;/);
+    await visiteur.get(`/themes/${id}/panneau`).expect(200, /Belles &lt;mains&gt;/);
+    await visiteur.get(`${url}/panneau`).expect(200, /À propos de .*mains/);
+    await bob.post(`${url}/update`).type('form').send({ texte: 'non' }).expect(403);
+    await alice.post(`${url}/update`).type('form').send({ texte: 'Modifié' }).expect(302);
+    await visiteur.get(`/themes/${id}`).expect(200, /Modifié/);
+    await bob.post(`${url}/delete`).expect(403);
+    await alice.post(`${url}/delete`).expect('Location', `/themes/${id}`);
+
+    await admin.post('/admin/themes').type('form').send({ nom: 'bref' }).expect(302);
+    const bref = theme(await carte(alice), 'bref').cle.split('-')[1];
+    await alice.post('/comments').type('form').send({ texte: 'Adieu', theme_id: bref }).expect(302);
+    await admin.post(`/admin/themes/${bref}/delete`).expect(302);
+    assert.ok(!(await carte(alice)).noeuds.some((n) => n.texte === 'Adieu'));
+  });
+
   it('laisse l’administrateur supprimer un commentaire, sans pouvoir le modifier', async () => {
     const commenter = async () => {
       await alice.post('/comments').type('form').send({ texte: 'Mot', oeuvre_id: 1 }).expect(302);

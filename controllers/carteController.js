@@ -42,7 +42,7 @@ module.exports = {
         })),
         ...Comment.all().map((c) => noeud('comment', c, {
           texte: c.texte, auteur: c.pseudo,
-          parent: c.post_id ? `post-${c.post_id}` : c.oeuvre_id ? `oeuvre-${c.oeuvre_id}` : null,
+          parent: c.post_id ? `post-${c.post_id}` : c.oeuvre_id ? `oeuvre-${c.oeuvre_id}` : c.theme_id ? `theme-${c.theme_id}` : null,
         })),
       ],
       traits: Link.all().map((l) => ({

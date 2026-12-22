@@ -7,7 +7,8 @@
 | Naviguer entre les thèmes, voir les vidéos et les images, lire les textes | fait |
 | Un administrateur crée et supprime un thème | fait |
 | **Un administrateur modifie un thème** | **à faire** : ni le nom, ni la couleur, ni la catégorie ne sont modifiables sur le site |
-| Un utilisateur ajoute une œuvre et commente | fait |
+| Un utilisateur ajoute une œuvre | fait |
+| Un utilisateur commente une œuvre ou un thème | fait |
 | Un utilisateur modifie son commentaire | fait |
 | Un utilisateur supprime son commentaire, un administrateur les supprime tous | fait |
 | Un membre ajoute une image, un texte, un lien, une vidéo ou un son à un thème | fait |

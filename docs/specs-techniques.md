@@ -42,6 +42,7 @@ erDiagram
   users |o--o{ medias : ajoute
   posts |o--o{ comments : recoit
   oeuvres |o--o{ comments : recoit
+  themes |o--o{ comments : recoit
 ```
 
 | Table | Colonnes principales |
@@ -53,7 +54,7 @@ erDiagram
 | `oeuvre_themes` | `oeuvre_id`, `theme_id` |
 | `medias` | `theme_id`, `user_id` (membre) ou `notion_id` (import), `type`, `titre`, `texte`, `url`, `fichier`, `ordre` |
 | `posts` | `user_id`, `titre`, `type`, `texte`, `url`, `image`, `x`, `y` |
-| `comments` | `user_id`, `post_id` ou `oeuvre_id` (ou aucun), `texte`, `x`, `y` |
+| `comments` | `user_id`, `post_id`, `oeuvre_id` ou `theme_id` (un seul, ou aucun), `texte`, `x`, `y` |
 | `links` | `user_id`, source et cible (type et identifiant), `type`, `texte`, `url`, `image` |
 
 - `medias.type` vaut `image`, `video`, `son`, `document`, `texte` ou `lien`.
@@ -62,7 +63,7 @@ erDiagram
 
 ### Versions du schéma
 
-`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2) et `medias-membres.sql` (version 3) si nécessaire. Pour une version 4, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 4` et son test dans `database.js`.
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3) et `commentaires-themes.sql` (version 4) si nécessaire. Pour une version 5, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 5` et son test dans `database.js`.
 
 ## Adresses
 
