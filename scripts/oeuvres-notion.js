@@ -1,0 +1,102 @@
+// Lecture des tableaux « Auteur / Titre / Édition / Année / Support » des pages Notion.
+const brut = (riche) => (riche || []).map((m) => m[0]).join('');
+
+const INCONNU = /^(n\/?a|auteur|titre|site|reddit|forum|youtube|inconnu|tv series)$/i;
+
+/** Retire la ponctuation d'habillage des cellules (« , Rome , »). */
+function nettoyer(valeur) {
+  const v = (valeur || '').replace(/<br\s*\/?>/gi, ', ').replace(/\s+/g, ' ')
+    .replace(/^[\s,.;:|–-]+/, '').replace(/[\s,;:|]+$/, '').replace(/\s+\.$/, '')
+    .replace(/([^.\s]{2,})\.$/, '$1').trim();
+  return INCONNU.test(v) ? '' : v;
+}
+
+const FAMILLES = [
+  ['Jeu vidéo', /\bjeu/], ['Série', /s[ée]rie(?! de romans)|\btv\b/], ['BD', /^bd\b|bande dessin|manga/],
+  ['Théâtre', /th[ée][âa]tre/], ['Musique', /op[ée]ra|oratorio|musi[cq]|chanson/], ['Danse', /danse|ballet/],
+  ['Film', /film|cin[ée]ma|^animation|^court|docu|^doc$/], ['Peinture', /peint|^paint|canvas/], ['Photographie', /photo/],
+  ['Livre', /livre|roman|po[ée]sie|article|lettre|essai|conte|nouvelle|journal|dictionnaire|revue|science-fiction|^publi|compte|comte/],
+];
+function support(valeur) {
+  const v = (valeur || '').toLowerCase().trim();
+  const trouve = /https?:/.test(v) ? null : FAMILLES.find(([, motif]) => motif.test(v));
+  return trouve ? trouve[0] : null;
+}
+
+const DATE = /\d{3,4}/;
+const url = (v) => /https?:|www\./i.test(v);
+
+/** Renvoie l'œuvre d'une ligne, ou null si le titre ou l'auteur manque. */
+function lireLigne(cellules, colonnes) {
+  const c = (i) => (i >= 0 ? cellules[i] || '' : '');
+  const [titreBrut, auteurBrut] = [c(colonnes.titre), c(colonnes.auteur)];
+  if (url(titreBrut) || url(auteurBrut) || (titreBrut.trim().match(/\n/g) || []).length > 1) return null;
+  const titre = nettoyer(titreBrut);
+  const auteur = nettoyer(auteurBrut);
+  if (titre.length < 2 || auteur.length < 2) return null;
+
+  const reste = cellules.filter((_, i) => i !== colonnes.titre && i !== colonnes.auteur).filter((v) => !url(v));
+  let date = '';
+  if (colonnes.date >= 0) date = url(c(colonnes.date)) ? '' : nettoyer(c(colonnes.date));
+  else date = (reste.map((v) => /\b(1\d{3}|20\d{2})\b/.exec(v)).find(Boolean) || [''])[0];
+  const genre = support(c(colonnes.support)) || reste.map(support).find(Boolean) || null;
+  if (colonnes.devine && !date && !genre) return null;
+  let edition = url(c(colonnes.edition)) ? '' : nettoyer(c(colonnes.edition));
+  if (colonnes.devine) edition = edition.replace(/,?\s*\b(1\d{3}|20\d{2})$/, '');
+  if (support(edition) && edition.split(' ').length === 1) edition = '';
+  return {
+    titre: titre.slice(0, 200), auteur: auteur.slice(0, 200), edition: edition.slice(0, 200),
+    date: DATE.test(date) ? date.slice(0, 40) : 'date inconnue', support: genre || 'Autre',
+  };
+}
+
+function lireTableau(lignes) {
+  const entetes = (lignes[0] || []).map((e) => e.trim().toLowerCase());
+  const cherche = (motif) => entetes.findIndex((e) => motif.test(e));
+  if (cherche(/^auteur/) >= 0) {
+    const titre = cherche(/^titre/);
+    const colonnes = {
+      auteur: cherche(/^auteur/), titre: titre < 0 ? 1 : titre, edition: cherche(/^[ée]dition/),
+      date: cherche(/^ann[ée]e/), support: cherche(/^support/),
+    };
+    return lignes.slice(1).map((l) => [l, lireLigne(l, colonnes)]);
+  }
+  // Tableau sans en-tête : même ordre de colonnes, à condition de reconnaître une année ou un support.
+  if (entetes.length < 4 || entetes[0] === 'concept') return [];
+  const colonnes = { auteur: 0, titre: 1, edition: 2, date: -1, support: -1, devine: true };
+  return lignes.map((l) => [l, lireLigne(l, colonnes)]);
+}
+
+/** Toutes les œuvres d'une page, et le nombre de lignes remplies mais inutilisables. */
+function lireOeuvres(pageId, blocs) {
+  const oeuvres = [];
+  let ecartees = 0;
+  const vus = new Set();
+  (function visiter(id) {
+    const b = blocs[id];
+    if (!b || vus.has(id) || b.alive === false) return;
+    vus.add(id);
+    if (b.type === 'table') {
+      const colonnes = (b.format || {}).table_block_column_order || [];
+      const lignes = (b.content || []).map((l) => colonnes.map((c) => brut(((blocs[l] || {}).properties || {})[c])));
+      for (const [ligne, oeuvre] of lireTableau(lignes)) {
+        if (oeuvre) oeuvres.push(oeuvre);
+        else if (ligne.some((v) => nettoyer(v))) ecartees++;
+      }
+    }
+    (b.content || []).forEach(visiter);
+  }(pageId));
+  return { oeuvres, ecartees };
+}
+
+const cle = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim();
+
+/** Même œuvre : même titre, et auteur compatible (« Dolan », « Xavier Dolan ») ou titre assez long. */
+function memeOeuvre(a, b) {
+  const titre = cle(a.titre);
+  if (!titre || titre !== cle(b.titre)) return false;
+  const [court, long] = [cle(a.auteur).split(' '), cle(b.auteur).split(' ')].sort((x, y) => x.length - y.length);
+  return titre.length >= 12 || court.every((mot) => long.includes(mot));
+}
+
+module.exports = { lireOeuvres, memeOeuvre };

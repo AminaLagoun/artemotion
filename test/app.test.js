@@ -157,4 +157,68 @@ describe('Artemotion', () => {
     assert.strictEqual(images(), 0);
     await bob.get('/posts/create').expect('Location', '/connexion');
   });
+
+  it('lit les tableaux d’œuvres de Notion et redispose la carte', async () => {
+    const { lireOeuvres, memeOeuvre } = require('../scripts/oeuvres-notion');
+    const lignes = [['AUTEUR', 'TITRE', 'Edition', 'Année', 'Support'], ['PUCCINI , ', 'Tosca  . ', 'Rome , ', '1900.', 'Opera'],
+      [', ', '. ', ', ', '.', ''], ['X', 'https://a.fr', '', '', 'livre'], ['Proust', 'Swann', '', '1.', 'Roman']];
+    const blocs = { p: { type: 'page', content: ['t'] }, t: { type: 'table', format: { table_block_column_order: [0, 1, 2, 3, 4] }, content: lignes.map((_, i) => `l${i}`) } };
+    lignes.forEach((l, i) => { blocs[`l${i}`] = { type: 'table_row', properties: Object.fromEntries(l.map((c, j) => [j, [[c]]])) }; });
+    const { oeuvres, ecartees } = lireOeuvres('p', blocs);
+    assert.deepStrictEqual(oeuvres, [
+      { titre: 'Tosca', auteur: 'PUCCINI', edition: 'Rome', date: '1900', support: 'Musique' },
+      { titre: 'Swann', auteur: 'Proust', edition: '', date: 'date inconnue', support: 'Livre' },
+    ]);
+    assert.strictEqual(ecartees, 1);
+    assert.ok(memeOeuvre({ titre: 'La Flûte  enchantée', auteur: 'MOZART' }, { titre: 'la flute enchantee', auteur: 'MOZARRT' }));
+    assert.ok(!memeOeuvre({ titre: 'Mémoire', auteur: 'A' }, { titre: 'Mémoire', auteur: 'B' }));
+
+    require('../models/disposition')();
+    const { noeuds } = await carte(visiteur);
+    const o = noeuds.filter((n) => n.type === 'oeuvre');
+    assert.ok(o.every((a, i) => o.slice(i + 1).every((b) => Math.abs(a.x - b.x) >= 238 || Math.abs(a.y - b.y) >= 128)));
+  });
+
+  it('importe des blocs Notion et affiche les médias d’un thème', async () => {
+    const Media = require('../models/Media');
+    const Theme = require('../models/Theme');
+    const { convertir } = require('../scripts/import-notion');
+    const t = (texte) => ({ title: [[texte]] });
+    const blocs = {
+      p: { id: 'p', type: 'page', properties: { ...t('essai'), u: [['https://drive.google.com/x']] }, content: ['a', 'b', 'v', 'i', 'l', 'h', 'c', 'm'] },
+      a: { type: 'text', properties: t('Un <script>') },
+      b: { type: 'text', properties: t('Deux') },
+      v: { type: 'video', properties: { source: [['https://youtu.be/txbA58f6YQs?si=x']] } },
+      i: { type: 'image', properties: { ...t('Untitled'), source: [['attachment:1:Untitled.png']] } },
+      l: { type: 'text', properties: t('https://example.org/') },
+      h: { type: 'sub_header', properties: t('Titre') },
+      c: { type: 'bulleted_list', properties: t('Point') },
+      m: { type: 'embed', properties: { source: [['javascript:alert(1)']] } },
+    };
+    const { medias } = convertir('p', blocs);
+    assert.deepStrictEqual(medias.map((m) => m.type), ['texte', 'video', 'image', 'lien', 'texte', 'lien']);
+    assert.strictEqual(medias[0].texte, 'Un <script>\nDeux');
+    assert.strictEqual(medias[2].titre, '');
+
+    const id = Theme.create({ nom: 'essai', categorie: 'corps' });
+    const dossierMedias = path.join(dossier, 'medias');
+    fs.writeFileSync(path.join(dossierMedias, 'i.png'), PNG);
+    fs.writeFileSync(path.join(dossierMedias, 'x.html'), '<script>1</script>');
+    const lignes = medias.map(({ source, ext, ...m }, ordre) => ({ ...m, ordre, fichier: source ? 'i.png' : '' }));
+    Media.importer(id, lignes);
+    Media.importer(id, lignes);
+    assert.strictEqual(Media.compter(id), 6);
+
+    const page = await visiteur.get(`/themes/${id}`).expect(200, /youtube-nocookie\.com\/embed\/txbA58f6YQs/);
+    assert.ok(page.text.includes('Un &lt;script&gt;') && page.text.includes('/medias/i.png'));
+    await visiteur.get('/themes').expect(200, /corps/);
+    await visiteur.get(`/themes/${id}/panneau`).expect(200, /6 médias/);
+    await visiteur.get('/themes/999').expect(404);
+    await visiteur.get('/medias/i.png').expect(200).expect('Content-Type', /png/);
+    await visiteur.get('/medias/x.html').expect('Content-Disposition', /attachment/);
+
+    await admin.post(`/admin/themes/${id}/delete`).expect(302);
+    assert.ok(!fs.existsSync(path.join(dossierMedias, 'i.png')));
+    assert.strictEqual(Media.compter(id), 0);
+  });
 });

@@ -1,0 +1,42 @@
+<%- include('../partials/header.html', { titre: theme.nom }) %>
+<h1><%= theme.nom %></h1>
+<p><a href="/themes">Tous les thèmes</a></p>
+<% if (!sections.length && !oeuvres.length) { %><p>Ce thème est encore vide.</p><% } %>
+<% if (sections.length > 1) { %>
+<nav class="sommaire" aria-label="Contenu du thème">
+  <% sections.forEach((s) => { %><a href="#<%= s.type %>"><%= s.nom %> (<%= s.medias.length %>)</a><% }) %>
+</nav>
+<% } %>
+<% if (oeuvres.length) { %>
+<section>
+  <h2>Œuvres</h2>
+  <ul class="liste">
+    <% oeuvres.forEach((o) => { %><li><a href="/oeuvres/<%= o.id %>"><%= o.titre %></a><br><span class="discret"><%= o.auteur %>, <%= o.date %></span></li><% }) %>
+  </ul>
+</section>
+<% } %>
+<% sections.forEach((s) => { %>
+<section id="<%= s.type %>">
+  <h2><%= s.nom %></h2>
+  <div class="medias medias-<%= s.type %>">
+  <% s.medias.forEach((m, i) => { %>
+    <% if (m.type === 'image') { %>
+    <a href="/medias/<%= m.fichier %>" target="_blank" rel="noopener"><img src="/medias/<%= m.fichier %>" alt="<%= m.titre || `${theme.nom}, image ${i + 1}` %>" loading="lazy" decoding="async"></a>
+    <% } else if (m.type === 'video' && m.lecteur) { %>
+    <iframe src="<%= m.lecteur %>" title="<%= m.titre || `${theme.nom}, vidéo ${i + 1}` %>" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <% } else if (m.type === 'video' && m.fichier) { %>
+    <video src="/medias/<%= m.fichier %>" controls preload="metadata"></video>
+    <% } else if (m.type === 'son') { %>
+    <figure><figcaption><%= m.titre || `Son ${i + 1}` %></figcaption><audio src="/medias/<%= m.fichier %>" controls preload="none"></audio></figure>
+    <% } else if (m.type === 'texte') { %>
+    <article><% if (m.titre) { %><h3><%= m.titre %></h3><% } %><p class="texte"><%= m.texte %></p></article>
+    <% } else if (m.fichier) { %>
+    <p><a href="/medias/<%= m.fichier %>" target="_blank" rel="noopener"><%= m.titre || m.fichier %></a></p>
+    <% } else { %>
+    <p><a href="<%= m.url %>" target="_blank" rel="noopener noreferrer"><%= m.titre || m.url %></a><% if (m.texte) { %><br><span class="discret"><%= m.texte %></span><% } %></p>
+    <% } %>
+  <% }) %>
+  </div>
+</section>
+<% }) %>
+<%- include('../partials/footer.html') %>

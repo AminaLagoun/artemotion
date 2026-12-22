@@ -1,0 +1,3 @@
+# Description du projet
+
+j'ai des liens , j'ai des fichiers pdf , j'ai des mp3 son , j'ai des liens vidéo , j'ai des images , j'ai des textes  sur la représentation du corps et des émotions dans les arts le but estd e faire un site afin d'afficher les éléments afin que l'utilisateur navigue entre les thèmes voit les vidéos , lit les texte , voit les images ,  un admin peut créer un theme un admin peut mofifier un theme un admin peut supprimer , un utilisateur peut ajouter une oeuvre  un utilisateur peut commenter un utilisateur peut mofifier son commentaire une oeuvre a un auteur  une oeuvre a une date une oeuvre a un theme un theme a plusieurs oeuvres une oeuvre a un support ( musique littérature cinéma )

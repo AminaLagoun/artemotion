@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
-const { DOSSIER_IMAGES } = require('../config/database');
+const { DOSSIER_IMAGES, DOSSIER_MEDIAS } = require('../config/database');
 
 const TAILLE_MAX = 5 * 1024 * 1024;
 const recevoir = multer({ storage: multer.memoryStorage(), limits: { fileSize: TAILLE_MAX, files: 1 } })
@@ -77,10 +77,13 @@ function enregistrerImage(req, contenu) {
   return nom;
 }
 
-function effacerImages(noms) {
+function effacer(dossier, noms) {
   for (const nom of noms.filter(Boolean)) {
-    fs.rmSync(path.join(DOSSIER_IMAGES, path.basename(nom)), { force: true });
+    fs.rmSync(path.join(dossier, path.basename(nom)), { force: true });
   }
 }
 
-module.exports = { formulaire, texte, lireContenu, enregistrerImage, effacerImages };
+const effacerImages = (noms) => effacer(DOSSIER_IMAGES, noms);
+const effacerMedias = (noms) => effacer(DOSSIER_MEDIAS, noms);
+
+module.exports = { formulaire, texte, lireContenu, enregistrerImage, effacerImages, effacerMedias };

@@ -166,7 +166,7 @@
     const h = Math.min(...v.map((n) => n.vue.y - n.vue.taille.h / 2));
     const b = Math.max(...v.map((n) => n.vue.y + n.vue.taille.h / 2));
     const { width: L, height: H } = app.screen;
-    const [haut, bas] = [70, 80];
+    const [haut, bas] = [90, 80];
     const echelle = Math.min(1.1, (L - 40) / (d - g), (H - haut - bas) / (b - h));
     monde.scale.set(echelle);
     monde.position.set(L / 2 - ((g + d) / 2) * echelle, haut + (H - haut - bas) / 2 - ((h + b) / 2) * echelle);

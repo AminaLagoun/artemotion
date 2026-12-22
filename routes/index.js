@@ -5,6 +5,7 @@ const carte = require('../controllers/carteController');
 const oeuvres = require('../controllers/oeuvreController');
 const posts = require('../controllers/postController');
 const comments = require('../controllers/commentController');
+const themes = require('../controllers/themeController');
 const administration = require('../controllers/adminController');
 const { connecte, admin } = require('../middleware/auth');
 const { formulaire } = require('../middleware/contenu');
@@ -28,6 +29,11 @@ router.post('/inscription', essais, auth.inscription);
 router.get('/connexion', auth.formConnexion);
 router.post('/connexion', essais, auth.connexion);
 router.post('/deconnexion', auth.deconnexion);
+
+// Thèmes
+router.get('/themes', themes.index);
+router.get('/themes/:id', themes.show);
+router.get('/themes/:id/panneau', themes.panneau);
 
 // Œuvres
 router.get('/oeuvres', oeuvres.index);
@@ -63,6 +69,5 @@ router.get('/admin', admin, administration.index);
 router.post('/admin/themes', admin, administration.creerTheme);
 router.post('/admin/themes/:id/delete', admin, administration.supprimerTheme);
 router.post('/admin/users/:id/delete', admin, administration.supprimerUser);
-router.get('/themes/:id/panneau', administration.panneauTheme);
 
 module.exports = router;

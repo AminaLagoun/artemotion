@@ -2,8 +2,9 @@ const User = require('../models/User');
 const Theme = require('../models/Theme');
 const Post = require('../models/Post');
 const Link = require('../models/Link');
+const Media = require('../models/Media');
 const { erreur } = require('../middleware/auth');
-const { texte, effacerImages } = require('../middleware/contenu');
+const { texte, effacerImages, effacerMedias } = require('../middleware/contenu');
 
 const page = (res, erreurs = []) => res.status(erreurs.length ? 422 : 200)
   .render('admin/index', { users: User.all(), themes: Theme.all(), posts: Post.all(), erreurs });
@@ -23,8 +24,10 @@ module.exports = {
     const theme = Theme.find(req.params.id);
     if (!theme) throw erreur(404, 'Ce thème n’existe plus.');
     const images = Link.imagesDe('theme', theme.id);
+    const medias = Media.fichiersDe(theme.id);
     Theme.delete(theme.id);
     effacerImages(images);
+    effacerMedias(medias);
     res.redirect('/admin');
   },
 
@@ -36,11 +39,5 @@ module.exports = {
     const images = Post.all().filter((p) => p.user_id === user.id).flatMap((p) => Link.imagesDe('post', p.id));
     effacerImages([...images, ...User.delete(user.id)]);
     res.redirect('/admin');
-  },
-
-  panneauTheme(req, res) {
-    const theme = Theme.find(req.params.id);
-    if (!theme) throw erreur(404, 'Ce thème n’existe plus.');
-    res.render('themes/_detail', { theme, oeuvres: Theme.oeuvres(theme.id) });
   },
 };

@@ -39,9 +39,9 @@
 
   const dessins = {
     theme(n) {
-      const t = texte(n.titre, 72, { fontWeight: '800', letterSpacing: -2, fill: n.couleur, padding: 8 });
+      const t = texte(n.titre, 72, { fontWeight: '800', letterSpacing: -2, fill: n.couleur, padding: 8, wordWrap: true, wordWrapWidth: 560, align: 'center' });
       const l = t.width + 24;
-      const h = 84;
+      const h = Math.max(84, t.height);
       t.anchor.set(0.5);
       t.position.set(l / 2, h / 2);
       const noeud = new PIXI.Container();

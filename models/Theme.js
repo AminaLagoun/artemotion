@@ -8,12 +8,14 @@ module.exports = {
   find: (id) => db.prepare('SELECT * FROM themes WHERE id = ?').get(id),
   findByNom: (nom) => db.prepare('SELECT * FROM themes WHERE nom = ?').get(nom),
 
-  create({ nom, couleur, x, y }) {
+  create({ nom, couleur, x, y, categorie = '' }) {
     const total = db.prepare('SELECT COUNT(*) n FROM themes').get().n;
     const place = x === undefined ? placeLibre('theme') : { x, y };
-    return db.prepare('INSERT INTO themes (nom, couleur, x, y) VALUES (?, ?, ?, ?)')
-      .run(nom, couleur || COULEURS[total % COULEURS.length], place.x, place.y).lastInsertRowid;
+    return db.prepare('INSERT INTO themes (nom, couleur, x, y, categorie) VALUES (?, ?, ?, ?, ?)')
+      .run(nom, couleur || COULEURS[total % COULEURS.length], place.x, place.y, categorie).lastInsertRowid;
   },
+
+  classer: (id, categorie) => db.prepare('UPDATE themes SET categorie = ? WHERE id = ?').run(categorie, id),
 
   delete: (id) => db.prepare('DELETE FROM themes WHERE id = ?').run(id),
   oeuvres: (id) => db.prepare(`

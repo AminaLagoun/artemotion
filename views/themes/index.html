@@ -1,0 +1,11 @@
+<%- include('../partials/header.html', { titre: 'Thèmes' }) %>
+<h1>Thèmes</h1>
+<% groupes.forEach(([nom, themes]) => { %>
+<section>
+  <h2><%= nom %></h2>
+  <ul class="liste">
+    <% themes.forEach((t) => { %><li><a href="/themes/<%= t.id %>"><%= t.nom %></a> <span class="discret"><%= t.medias %> média<%= t.medias > 1 ? 's' : '' %>, <%= t.oeuvres %> œuvre<%= t.oeuvres > 1 ? 's' : '' %></span></li><% }) %>
+  </ul>
+</section>
+<% }) %>
+<%- include('../partials/footer.html') %>

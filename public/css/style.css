@@ -84,7 +84,7 @@ td:first-child { min-width: 200px; }
 .invisible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .scene { position: absolute; inset: 0; touch-action: none; }
 .scene canvas { display: block; }
-.filtres { position: absolute; z-index: 2; top: 0; left: 0; right: 0; padding: 14px 20px 8px; display: flex; align-items: center; overflow-x: auto; pointer-events: none; }
+.filtres { position: absolute; z-index: 2; top: 0; left: 0; right: 0; padding: 14px 20px 8px; display: flex; align-items: center; overflow-x: auto; pointer-events: none; scrollbar-width: thin; scrollbar-color: #858a96 transparent; }
 .filtres > * { pointer-events: auto; flex: none; }
 .filtres button { margin: 0 8px 6px; }
 .outils { position: absolute; z-index: 2; left: 20px; right: 20px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
@@ -111,3 +111,19 @@ dialog form > * { margin: 0; }
   .outils { left: 12px; right: 12px; bottom: 12px; gap: 6px; }
   .outils .bouton, .outils button { padding: 7px 11px; font-size: .9rem; }
 }
+
+/* Page d'un thème */
+.large main { max-width: 1200px; }
+.sommaire { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 12px 0; border-block: 1px solid var(--filet); }
+.medias-image { columns: 260px; column-gap: 12px; }
+.medias-image a { display: block; margin-bottom: 12px; break-inside: avoid; }
+.medias-image img { display: block; width: 100%; min-height: 80px; background: var(--filet); }
+.medias-video { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.medias-video iframe, .medias-video video { width: 100%; aspect-ratio: 16 / 9; border: 0; background: var(--encre); }
+.medias-son { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.medias-son figure { margin: 0; }
+.medias-son figcaption { overflow-wrap: anywhere; margin-bottom: 4px; }
+.medias-son audio { width: 100%; }
+.medias-texte { max-width: 70ch; }
+.medias-texte article { margin-bottom: 28px; }
+.medias-document p, .medias-lien p { margin: 0 0 10px; overflow-wrap: anywhere; }

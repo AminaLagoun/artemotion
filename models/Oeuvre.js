@@ -12,7 +12,7 @@ const themesDe = (id) => db.prepare(`
   WHERE ot.oeuvre_id = ? ORDER BY t.id`).all(id);
 
 module.exports = {
-  SUPPORTS: ['Livre', 'BD', 'Peinture', 'Film', 'Photographie', 'Autre'],
+  SUPPORTS: ['Livre', 'BD', 'Peinture', 'Film', 'Série', 'Théâtre', 'Musique', 'Danse', 'Photographie', 'Jeu vidéo', 'Autre'],
 
   all: () => db.prepare('SELECT * FROM oeuvres ORDER BY titre').all()
     .map((o) => ({ ...o, themes: themesDe(o.id) })),
@@ -40,6 +40,11 @@ module.exports = {
       date = @date, support = @support WHERE id = @id`).run({ ...o, id });
     enregistrerThemes(id, o.themes);
   }),
+
+  ajouterThemes(id, themes) {
+    const ajout = db.prepare('INSERT OR IGNORE INTO oeuvre_themes (oeuvre_id, theme_id) VALUES (?, ?)');
+    for (const theme of themes) ajout.run(id, theme);
+  },
 
   delete: (id) => db.prepare('DELETE FROM oeuvres WHERE id = ?').run(id),
 };

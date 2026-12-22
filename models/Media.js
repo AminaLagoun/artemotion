@@ -1,0 +1,46 @@
+const { db } = require('../config/database');
+
+/** Adresse du lecteur intégré pour YouTube et Vimeo, sinon null. */
+function lecteur(adresse) {
+  let u;
+  try { u = new URL(adresse); } catch { return null; }
+  const hote = u.hostname.replace(/^(www|m)\./, '');
+  if (hote === 'vimeo.com') {
+    const id = /^\/(\d+)/.exec(u.pathname);
+    return id && `https://player.vimeo.com/video/${id[1]}`;
+  }
+  let id = null;
+  if (hote === 'youtu.be') id = u.pathname.slice(1);
+  else if (hote === 'youtube.com' || hote === 'youtube-nocookie.com') {
+    id = u.searchParams.get('v') || (/^\/(?:embed|shorts|live)\/([^/]+)/.exec(u.pathname) || [])[1];
+  }
+  if (!/^[\w-]{11}$/.test(id || '')) return null;
+  const debut = parseInt(u.searchParams.get('t') || u.searchParams.get('start'), 10);
+  return `https://www.youtube-nocookie.com/embed/${id}${debut ? `?start=${debut}` : ''}`;
+}
+
+module.exports = {
+  lecteur,
+
+  duTheme: (id) => db.prepare('SELECT * FROM medias WHERE theme_id = ? ORDER BY ordre, id').all(id)
+    .map((m) => ({ ...m, lecteur: m.type === 'video' ? lecteur(m.url) : null })),
+
+  compter: (id) => db.prepare('SELECT COUNT(*) n FROM medias WHERE theme_id = ?').get(id).n,
+
+  fichiersDe: (id) => db.prepare("SELECT fichier FROM medias WHERE theme_id = ? AND fichier <> ''")
+    .all(id).map((m) => m.fichier),
+
+  /** Ajoute les médias importés, ou met à jour ceux déjà présents. */
+  importer: db.transaction((themeId, medias) => {
+    const ajout = db.prepare(`
+      INSERT INTO medias (theme_id, notion_id, type, titre, texte, url, fichier, ordre)
+      VALUES (@theme_id, @notion_id, @type, @titre, @texte, @url, @fichier, @ordre)
+      ON CONFLICT (theme_id, notion_id) DO UPDATE SET type = excluded.type, titre = excluded.titre,
+        texte = excluded.texte, url = excluded.url, fichier = excluded.fichier, ordre = excluded.ordre`);
+    // Les textes sont regroupés à l'import : on les remplace en bloc pour ne pas garder d'anciens morceaux.
+    db.prepare("DELETE FROM medias WHERE theme_id = ? AND type = 'texte' AND notion_id IS NOT NULL").run(themeId);
+    for (const m of medias) {
+      ajout.run({ titre: '', texte: '', url: '', fichier: '', ...m, theme_id: themeId });
+    }
+  }),
+};
