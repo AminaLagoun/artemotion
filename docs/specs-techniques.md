@@ -39,6 +39,7 @@ erDiagram
   oeuvres ||--o{ oeuvre_themes : ""
   themes ||--o{ oeuvre_themes : ""
   themes ||--o{ medias : contient
+  users |o--o{ medias : ajoute
   posts |o--o{ comments : recoit
   oeuvres |o--o{ comments : recoit
 ```
@@ -50,7 +51,7 @@ erDiagram
 | `themes` | `nom` (unique), `couleur`, `categorie`, `x`, `y` |
 | `oeuvres` | `user_id` (facultatif), `titre`, `auteur`, `edition`, `date`, `support`, `x`, `y` |
 | `oeuvre_themes` | `oeuvre_id`, `theme_id` |
-| `medias` | `theme_id`, `notion_id`, `type`, `titre`, `texte`, `url`, `fichier`, `ordre` |
+| `medias` | `theme_id`, `user_id` (membre) ou `notion_id` (import), `type`, `titre`, `texte`, `url`, `fichier`, `ordre` |
 | `posts` | `user_id`, `titre`, `type`, `texte`, `url`, `image`, `x`, `y` |
 | `comments` | `user_id`, `post_id` ou `oeuvre_id` (ou aucun), `texte`, `x`, `y` |
 | `links` | `user_id`, source et cible (type et identifiant), `type`, `texte`, `url`, `image` |
@@ -61,7 +62,7 @@ erDiagram
 
 ### Versions du schéma
 
-`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2) si nécessaire. Pour une version 3, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 3` et son test dans `database.js`.
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2) et `medias-membres.sql` (version 3) si nécessaire. Pour une version 4, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 4` et son test dans `database.js`.
 
 ## Adresses
 
@@ -76,6 +77,8 @@ erDiagram
 | `GET` et `POST` `/inscription`, `/connexion` | tous |
 | `POST /deconnexion` | tous |
 | `GET /themes`, `/themes/:id`, `/themes/:id/panneau` | tous |
+| `GET /themes/:id/medias/create`, `POST /themes/:id/medias` | connecté |
+| `POST /medias/:id/delete` | auteur ou administrateur |
 | `GET /oeuvres`, `/oeuvres/:id`, `/oeuvres/:id/panneau` | tous |
 | `GET /oeuvres/create`, `POST /oeuvres` | connecté |
 | `GET` et `POST` `/oeuvres/:id/update`, `POST /oeuvres/:id/delete` | auteur ou administrateur |
@@ -85,7 +88,8 @@ erDiagram
 | `POST /posts/:id/delete` | auteur ou administrateur |
 | `GET /comments`, `/comments/create`, `POST /comments` | connecté |
 | `GET /comments/:id/panneau` | tous |
-| `GET` et `POST` `/comments/:id/update`, `POST /comments/:id/delete` | auteur |
+| `GET` et `POST` `/comments/:id/update` | auteur |
+| `POST /comments/:id/delete` | auteur ou administrateur |
 | `GET /admin`, `POST /admin/themes`, `/admin/themes/:id/delete`, `/admin/users/:id/delete` | administrateur |
 | `GET /uploads/*`, `GET /medias/*` | tous |
 
@@ -103,7 +107,7 @@ Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de 
 - **Connexion et inscription** limitées à 30 essais par 15 minutes.
 - **Requêtes d'autres sites** : une écriture dont l'origine n'est pas le site est refusée.
 - **Politique de contenu (CSP)** : seuls les scripts du site s'exécutent ; seuls les lecteurs `youtube-nocookie.com` et `player.vimeo.com` peuvent être intégrés.
-- **Images envoyées** : type vérifié sur le contenu du fichier, nom remplacé par un identifiant aléatoire.
+- **Images et sons envoyés** : type vérifié sur le contenu du fichier, nom remplacé par un identifiant aléatoire.
 - **Fichiers importés** : seuls les images, sons, vidéos et PDF s'ouvrent dans le navigateur ; HTML, tableurs et autres se téléchargent.
 - **Contenus affichés** échappés par EJS.
 
@@ -118,4 +122,4 @@ Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de 
 
 ## Données et sauvegarde
 
-`data/` contient `artemotion.db`, `uploads/` (images des membres) et `medias/` (fichiers de Notion). Une sauvegarde complète comprend ces trois éléments, copiés site arrêté. Le dossier n'est pas dans git : il faut le transférer à part vers un serveur, ou relancer l'import sur place.
+`data/` contient `artemotion.db`, `uploads/` (images des membres) et `medias/` (fichiers de Notion et des membres). Une sauvegarde complète comprend ces trois éléments, copiés site arrêté. Le dossier n'est pas dans git : il faut le transférer à part vers un serveur, ou relancer l'import sur place.

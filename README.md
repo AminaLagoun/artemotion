@@ -40,7 +40,10 @@ La commande crée le compte et affiche son mot de passe, ou promeut un compte ex
 | Modifier ou supprimer une œuvre | | les siennes | toutes |
 | Modifier un post | | les siens | les siens |
 | Supprimer un post | | les siens | tous |
-| Modifier, supprimer, déplacer un commentaire | | les siens | les siens |
+| Modifier, déplacer un commentaire | | les siens | les siens |
+| Supprimer un commentaire | | les siens | tous |
+| Ajouter un média à un thème | | oui | oui |
+| Supprimer un média | | les siens | tous |
 | Tracer un trait | | oui | oui |
 | Supprimer un trait | | les siens | tous |
 | Ajouter ou supprimer un thème, supprimer un compte | | | oui |

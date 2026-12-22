@@ -29,7 +29,7 @@
   <ul class="gestion">
     <% users.forEach((u) => { %>
     <li><span><%= u.pseudo %> <% if (u.role === 'admin') { %><span class="discret">administrateur</span><% } %></span>
-      <% if (u.id !== user.id) { %><form method="post" action="/admin/users/<%= u.id %>/delete" data-confirmer="Supprimer le compte <%= u.pseudo %>, ses posts, ses commentaires et ses traits ?"><button class="lien danger">Supprimer</button></form><% } %></li>
+      <% if (u.id !== user.id) { %><form method="post" action="/admin/users/<%= u.id %>/delete" data-confirmer="Supprimer le compte <%= u.pseudo %>, ses posts, ses médias, ses commentaires et ses traits ?"><button class="lien danger">Supprimer</button></form><% } %></li>
     <% }) %>
   </ul>
 </section>

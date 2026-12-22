@@ -21,5 +21,8 @@ if (premierDemarrage) {
 if (db.pragma('user_version', { simple: true }) < 2) {
   db.exec(fs.readFileSync(path.join(__dirname, 'medias.sql'), 'utf8'));
 }
+if (db.pragma('user_version', { simple: true }) < 3) {
+  db.exec(fs.readFileSync(path.join(__dirname, 'medias-membres.sql'), 'utf8'));
+}
 
 module.exports = { db, DOSSIER, premierDemarrage, DOSSIER_IMAGES, DOSSIER_MEDIAS };

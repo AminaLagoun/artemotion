@@ -8,8 +8,8 @@
       <p class="texte"><%= c.texte %></p>
       <div class="actions">
         <span class="discret"><%= c.pseudo %></span>
-        <% if (estProprietaire(user, c)) { %>
-          <a href="/comments/<%= c.id %>/update">Modifier</a>
+        <% if (estProprietaire(user, c)) { %><a href="/comments/<%= c.id %>/update">Modifier</a><% } %>
+        <% if (estProprietaire(user, c) || estAdmin(user)) { %>
           <form method="post" action="/comments/<%= c.id %>/delete" data-confirmer="Supprimer ce commentaire ?">
             <% if (carte) { %><input type="hidden" name="carte" value="1"><% } %>
             <button class="lien danger">Supprimer</button>

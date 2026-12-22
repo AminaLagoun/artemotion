@@ -130,6 +130,79 @@ describe('Artemotion', () => {
     assert.strictEqual(images(), 0);
   });
 
+  it('laisse l’administrateur supprimer un commentaire, sans pouvoir le modifier', async () => {
+    const commenter = async () => {
+      await alice.post('/comments').type('form').send({ texte: 'Mot', oeuvre_id: 1 }).expect(302);
+      return `/comments/${dernier(await carte(alice), 'comment').cle.split('-')[1]}`;
+    };
+    let url = await commenter();
+    await visiteur.post(`${url}/delete`).expect('Location', '/connexion');
+    await bob.post(`${url}/delete`).expect(403);
+    await admin.post(`${url}/update`).type('form').send({ texte: 'non' }).expect(403);
+    const vue = (await admin.get(`${url}/panneau`).expect(200)).text;
+    assert.ok(vue.includes(`${url}/delete`) && !vue.includes(`${url}/update`));
+    assert.ok((await admin.get('/oeuvres/1')).text.includes(`${url}/delete`));
+    assert.ok(!(await bob.get('/oeuvres/1')).text.includes(`${url}/delete`));
+    await admin.post(`${url}/delete`).expect(302);
+    await visiteur.get(`${url}/panneau`).expect(404);
+    url = await commenter();
+    await alice.post(`${url}/delete`).expect(302);
+    await visiteur.get(`${url}/panneau`).expect(404);
+  });
+
+  it('laisse un membre ajouter image, texte, lien, vidéo et son à un thème', async () => {
+    const fichiers = () => fs.readdirSync(path.join(dossier, 'medias')).length;
+    const url = '/themes/2/medias';
+    const MP3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(200)]);
+    const envoyer = (agent, champs, fichier, nom = 'f') => {
+      const r = agent.post(url).field(champs);
+      return fichier ? r.attach('fichier', fichier, nom) : r;
+    };
+    await visiteur.get(`${url}/create`).expect('Location', '/connexion');
+    await visiteur.post(url).expect('Location', '/connexion');
+    await alice.get(`${url}/create`).expect(200, /Vidéo/);
+    await alice.get('/themes/999/medias/create').expect(404);
+
+    await envoyer(alice, { type: 'document' }).expect(422);
+    await envoyer(alice, { type: 'texte' }).expect(422);
+    await envoyer(alice, { type: 'lien', url: 'javascript:alert(1)' }).expect(422);
+    await envoyer(alice, { type: 'video', url: 'https://example.org/v' }).expect(422, /YouTube/);
+    await envoyer(alice, { type: 'image' }).expect(422);
+    await envoyer(alice, { type: 'image' }, MP3, 'x.png').expect(422);
+    await envoyer(alice, { type: 'image' }, Buffer.concat([PNG, Buffer.alloc(6e6)])).expect(422, /5 Mo/);
+    await envoyer(alice, { type: 'son' }, Buffer.from('<script>alert(1)</script>'), 'x.mp3').expect(422);
+    await envoyer(alice, { type: 'son' }, Buffer.alloc(21 * 1024 * 1024)).expect(422, /20 Mo/);
+    assert.strictEqual(fichiers(), 0);
+
+    await envoyer(alice, { type: 'image', titre: '<b>Main</b>' }, PNG).expect('Location', '/themes/2#image');
+    await envoyer(alice, { type: 'son', titre: 'Voix' }, MP3).expect(302);
+    await envoyer(alice, { type: 'texte', texte: 'Un poème' }).expect(302);
+    await envoyer(alice, { type: 'lien', url: 'https://example.org/a' }).expect(302);
+    await envoyer(bob, { type: 'video', url: 'https://youtu.be/txbA58f6YQs' }).expect(302);
+    assert.strictEqual(fichiers(), 2);
+
+    const page = (await visiteur.get('/themes/2').expect(200)).text;
+    for (const attendu of ['&lt;b&gt;Main', 'Voix', 'Un poème', 'https://example.org/a', 'embed/txbA58f6YQs', 'Ajouté par alice']) {
+      assert.ok(page.includes(attendu), attendu);
+    }
+    assert.ok(!page.includes('/delete'));
+    const { db: base } = require('../config/database');
+    const id = (type) => base.prepare('SELECT id FROM medias WHERE theme_id = 2 AND type = ?').get(type).id;
+    await bob.post(`/medias/${id('image')}/delete`).expect(403);
+    await alice.post(`/medias/${id('image')}/delete`).expect(302);
+    await admin.post(`/medias/${id('texte')}/delete`).expect(302);
+    assert.strictEqual(fichiers(), 1);
+
+    // Un import ne touche pas aux médias des membres ; supprimer un compte efface les siens.
+    require('../models/Media').importer(2, [{ notion_id: 'n', type: 'texte', texte: 'Notion', ordre: 0 }]);
+    assert.strictEqual(require('../models/Media').compter(2), 4);
+    const carole = await membre('carole');
+    await envoyer(carole, { type: 'son' }, MP3).expect(302);
+    await admin.post(`/admin/users/${User.findByPseudo('carole').id}/delete`).expect(302);
+    assert.strictEqual(fichiers(), 1);
+    assert.strictEqual(require('../models/Media').compter(2), 4);
+  });
+
   it('laisse l’administrateur supprimer post, thème et compte', async () => {
     await bob.get('/admin').expect(403);
     await bob.post('/admin/themes/1/delete').expect(403);

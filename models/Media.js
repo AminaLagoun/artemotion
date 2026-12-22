@@ -22,13 +22,25 @@ function lecteur(adresse) {
 module.exports = {
   lecteur,
 
-  duTheme: (id) => db.prepare('SELECT * FROM medias WHERE theme_id = ? ORDER BY ordre, id').all(id)
+  find: (id) => db.prepare('SELECT * FROM medias WHERE id = ?').get(id),
+
+  duTheme: (id) => db.prepare(`SELECT m.*, u.pseudo FROM medias m LEFT JOIN users u ON u.id = m.user_id
+    WHERE m.theme_id = ? ORDER BY m.user_id IS NOT NULL, m.ordre, m.id`).all(id)
     .map((m) => ({ ...m, lecteur: m.type === 'video' ? lecteur(m.url) : null })),
 
   compter: (id) => db.prepare('SELECT COUNT(*) n FROM medias WHERE theme_id = ?').get(id).n,
 
   fichiersDe: (id) => db.prepare("SELECT fichier FROM medias WHERE theme_id = ? AND fichier <> ''")
     .all(id).map((m) => m.fichier),
+
+  fichiersDuMembre: (id) => db.prepare("SELECT fichier FROM medias WHERE user_id = ? AND fichier <> ''")
+    .all(id).map((m) => m.fichier),
+
+  create: (m) => db.prepare(`
+    INSERT INTO medias (theme_id, user_id, type, titre, texte, url, fichier)
+    VALUES (@theme_id, @user_id, @type, @titre, @texte, @url, @fichier)`).run(m).lastInsertRowid,
+
+  delete: (id) => db.prepare('DELETE FROM medias WHERE id = ?').run(id),
 
   /** Ajoute les médias importés, ou met à jour ceux déjà présents. */
   importer: db.transaction((themeId, medias) => {

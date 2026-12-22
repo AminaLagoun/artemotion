@@ -116,7 +116,8 @@ dialog form > * { margin: 0; }
 .large main { max-width: 1200px; }
 .sommaire { display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 12px 0; border-block: 1px solid var(--filet); }
 .medias-image { columns: 260px; column-gap: 12px; }
-.medias-image a { display: block; margin-bottom: 12px; break-inside: avoid; }
+.medias-image .media { margin-bottom: 12px; break-inside: avoid; }
+.medias-image a { display: block; }
 .medias-image img { display: block; width: 100%; min-height: 80px; background: var(--filet); }
 .medias-video { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
 .medias-video iframe, .medias-video video { width: 100%; aspect-ratio: 16 / 9; border: 0; background: var(--encre); }
@@ -125,5 +126,6 @@ dialog form > * { margin: 0; }
 .medias-son figcaption { overflow-wrap: anywhere; margin-bottom: 4px; }
 .medias-son audio { width: 100%; }
 .medias-texte { max-width: 70ch; }
-.medias-texte article { margin-bottom: 28px; }
-.medias-document p, .medias-lien p { margin: 0 0 10px; overflow-wrap: anywhere; }
+.medias-texte .media { margin-bottom: 28px; }
+.medias-document .media, .medias-lien .media { margin-bottom: 10px; }
+.medias-document p, .medias-lien p { margin: 0; overflow-wrap: anywhere; }

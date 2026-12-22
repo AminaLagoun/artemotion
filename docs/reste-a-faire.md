@@ -9,6 +9,8 @@
 | **Un administrateur modifie un thème** | **à faire** : ni le nom, ni la couleur, ni la catégorie ne sont modifiables sur le site |
 | Un utilisateur ajoute une œuvre et commente | fait |
 | Un utilisateur modifie son commentaire | fait |
+| Un utilisateur supprime son commentaire, un administrateur les supprime tous | fait |
+| Un membre ajoute une image, un texte, un lien, une vidéo ou un son à un thème | fait |
 | Une œuvre a un auteur, une date et un support | fait |
 | Une œuvre a un thème | élargi : une œuvre peut avoir plusieurs thèmes |
 
@@ -16,11 +18,10 @@
 
 - **Carte dense** : avec 148 thèmes, les noms sont petits en vue d'ensemble et la barre de filtres est très longue.
 - **Thèmes isolés** : une centaine de thèmes n'ont aucune œuvre, donc aucun lien sur la carte.
-- **Médias non modifiables** : on ne peut ni ajouter, ni corriger, ni supprimer un média depuis le site.
+- **Médias non modifiables** : on peut ajouter ou supprimer un média, pas le corriger.
 - **Œuvres sans image** : une œuvre ne peut pas être reliée à un média.
 - **Images lourdes** : les originaux sont affichés sans version réduite ; certains dépassent 5 Mo.
 - **Pas de recherche** ni de pagination.
-- **Modération** : un administrateur ne peut pas supprimer le commentaire d'un membre, sauf en supprimant son compte.
 - **Compte** : pas de changement ni de récupération de mot de passe.
 - **Qualité des données** : fautes et noms sans accents repris de Notion, photos à l'envers, textes parasites (« Add to favorites »), œuvres au support « Autre » ou à la date inconnue.
 
@@ -38,6 +39,4 @@ Regrouper les thèmes de la carte par catégorie et filtrer par catégorie, pour
 
 ## Décisions à prendre
 
-- Un administrateur doit-il pouvoir supprimer les commentaires des membres ?
-- Les membres doivent-ils pouvoir ajouter des médias à un thème ?
 - Notion reste-t-il la source des contenus, ou le site prend-il le relais ? Aujourd'hui, un import peut faire revenir ce qui a été supprimé sur le site.

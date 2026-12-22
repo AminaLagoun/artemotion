@@ -1,5 +1,5 @@
 <%- include('../partials/header.html', { titre: theme.nom }) %>
-<h1><%= theme.nom %></h1>
+<div class="titre-page"><h1><%= theme.nom %></h1><% if (user) { %><a class="bouton" href="/themes/<%= theme.id %>/medias/create">Ajouter un média</a><% } %></div>
 <p><a href="/themes">Tous les thèmes</a></p>
 <% if (!sections.length && !oeuvres.length) { %><p>Ce thème est encore vide.</p><% } %>
 <% if (sections.length > 1) { %>
@@ -20,6 +20,7 @@
   <h2><%= s.nom %></h2>
   <div class="medias medias-<%= s.type %>">
   <% s.medias.forEach((m, i) => { %>
+  <div class="media">
     <% if (m.type === 'image') { %>
     <a href="/medias/<%= m.fichier %>" target="_blank" rel="noopener"><img src="/medias/<%= m.fichier %>" alt="<%= m.titre || `${theme.nom}, image ${i + 1}` %>" loading="lazy" decoding="async"></a>
     <% } else if (m.type === 'video' && m.lecteur) { %>
@@ -35,6 +36,8 @@
     <% } else { %>
     <p><a href="<%= m.url %>" target="_blank" rel="noopener noreferrer"><%= m.titre || m.url %></a><% if (m.texte) { %><br><span class="discret"><%= m.texte %></span><% } %></p>
     <% } %>
+    <%- include('../medias/_actions.html', { m }) %>
+  </div>
   <% }) %>
   </div>
 </section>

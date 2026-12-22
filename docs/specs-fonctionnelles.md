@@ -10,7 +10,7 @@ Artemotion rassemble des images, vidéos, sons, textes, PDF et liens sur la repr
 |---|---|
 | **Thème** | Un sujet : « visage », « mélancolie », « western ». Il a un nom unique, une couleur et une catégorie facultative (corps, emotions, arts, histoire…). |
 | **Œuvre** | Une fiche : titre, auteur, date, support, édition facultative. Elle est reliée à un ou plusieurs thèmes. |
-| **Média** | Une image, une vidéo, un son, un document, un texte ou un lien rattaché à un seul thème. Les médias viennent de Notion. |
+| **Média** | Une image, une vidéo, un son, un document, un texte ou un lien rattaché à un seul thème. Il vient de Notion ou d'un membre. |
 | **Post** | Une publication libre d'un membre : texte, lien ou image. |
 | **Commentaire** | Un texte sous une œuvre, sous un post, ou posé librement sur la carte. |
 | **Trait** | Un lien tracé à la main entre deux éléments de la carte. Il peut porter un texte, un lien ou une image. |
@@ -26,7 +26,10 @@ Une œuvre et un média sont distincts : l'œuvre est une fiche de catalogue, sa
 | Modifier ou supprimer une œuvre | | les siennes | toutes |
 | Modifier un post | | les siens | les siens |
 | Supprimer un post | | les siens | tous |
-| Modifier ou supprimer un commentaire | | les siens | les siens |
+| Modifier un commentaire | | les siens | les siens |
+| Supprimer un commentaire | | les siens | tous |
+| Ajouter un média à un thème | | oui | oui |
+| Supprimer un média | | les siens | tous |
 | Déplacer une œuvre sur la carte | | les siennes | toutes |
 | Déplacer un post ou un commentaire | | les siens | les siens |
 | Déplacer un thème | | | oui |
@@ -66,6 +69,8 @@ Un sommaire, puis les œuvres et les médias par sections. Les sections vides so
 | Documents | Les PDF s'ouvrent dans un onglet ; les autres formats se téléchargent |
 | Liens | Ouverture dans un nouvel onglet |
 
+Un membre peut y ajouter une image, un texte, un lien, une vidéo ou un son. Ses ajouts s'affichent après ceux de Notion, avec son pseudo.
+
 ### Œuvres, posts, commentaires
 
 - `/oeuvres` et `/posts` listent les éléments ; chacun a sa page de détail avec ses commentaires.
@@ -85,6 +90,9 @@ Créer et supprimer des thèmes, supprimer des posts et des comptes.
 | Post | Titre obligatoire ; texte de 2 000 caractères au plus |
 | Lien | Adresse complète en `http://` ou `https://` |
 | Image envoyée | PNG, JPEG, GIF ou WebP, 5 Mo au plus |
+| Média : texte | 10 000 caractères au plus |
+| Média : vidéo | Adresse YouTube ou Vimeo |
+| Média : son | MP3, M4A, WAV ou OGG, 20 Mo au plus |
 | Commentaire | Obligatoirement non vide, 1 000 caractères au plus |
 
 Supports : Livre, BD, Peinture, Film, Série, Théâtre, Musique, Danse, Photographie, Jeu vidéo, Autre.
@@ -98,4 +106,4 @@ Toute suppression demande une confirmation et est définitive.
 | un thème | ses médias et leurs fichiers, ses traits | ses œuvres |
 | une œuvre | ses commentaires, ses traits | ses thèmes |
 | un post | son image, ses commentaires, ses traits | |
-| un compte | ses posts, commentaires et traits | ses œuvres, qui restent au catalogue |
+| un compte | ses posts, médias, commentaires et traits | ses œuvres, qui restent au catalogue |

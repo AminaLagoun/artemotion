@@ -1,0 +1,9 @@
+<%# Auteur du média et suppression, sous un média de la page d'un thème. %>
+<% if (m.pseudo || estAdmin(user)) { %>
+<div class="actions discret">
+  <% if (m.pseudo) { %><span>Ajouté par <%= m.pseudo %></span><% } %>
+  <% if (estProprietaire(user, m) || estAdmin(user)) { %>
+  <form method="post" action="/medias/<%= m.id %>/delete" data-confirmer="Supprimer ce média ?"><button class="lien danger">Supprimer</button></form>
+  <% } %>
+</div>
+<% } %>

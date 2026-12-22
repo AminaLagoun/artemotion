@@ -1,0 +1,24 @@
+<%- include('../partials/header.html', { titre: 'Ajouter un média' }) %>
+<h1>Ajouter au thème « <%= theme.nom %> »</h1>
+<%- include('../partials/erreurs.html', { erreurs }) %>
+<form method="post" action="/themes/<%= theme.id %>/medias" enctype="multipart/form-data" class="fiche">
+  <fieldset class="types" data-types>
+    <legend>Type de contenu</legend>
+    <% [['image', 'Image'], ['texte', 'Texte'], ['lien', 'Lien'], ['video', 'Vidéo'], ['son', 'Son']].forEach(([valeur, nom]) => { %>
+      <label class="puce"><input type="radio" name="type" value="<%= valeur %>" <%= media.type === valeur ? 'checked' : '' %>> <span><%= nom %></span></label>
+    <% }) %>
+  </fieldset>
+  <label>Titre <small>(facultatif)</small><input name="titre" value="<%= media.titre %>" maxlength="200"></label>
+  <label data-pour="lien video">Adresse <small data-pour="video">(YouTube ou Vimeo)</small>
+    <input type="url" name="url" value="<%= media.url %>" placeholder="https://" maxlength="1000">
+  </label>
+  <label data-pour="texte lien">Texte <small data-pour="lien">(facultatif)</small>
+    <textarea name="texte" rows="6" maxlength="10000"><%= media.texte %></textarea>
+  </label>
+  <label data-pour="image son">Fichier
+    <small data-pour="image">(PNG, JPEG, GIF ou WebP, 5 Mo au plus)</small><small data-pour="son">(MP3, M4A, WAV ou OGG, 20 Mo au plus)</small>
+    <input type="file" name="fichier" accept="image/png,image/jpeg,image/gif,image/webp,audio/*">
+  </label>
+  <div class="actions"><button>Ajouter</button><a href="/themes/<%= theme.id %>">Annuler</a></div>
+</form>
+<%- include('../partials/footer.html') %>

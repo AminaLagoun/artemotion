@@ -37,7 +37,9 @@ module.exports = {
     if (user.id === req.user.id) throw erreur(422, 'Vous ne pouvez pas supprimer votre propre compte administrateur.');
     // Les traits d'autres membres accrochés à ses posts partent avec eux.
     const images = Post.all().filter((p) => p.user_id === user.id).flatMap((p) => Link.imagesDe('post', p.id));
+    const medias = Media.fichiersDuMembre(user.id);
     effacerImages([...images, ...User.delete(user.id)]);
+    effacerMedias(medias);
     res.redirect('/admin');
   },
 };

@@ -6,9 +6,10 @@ const oeuvres = require('../controllers/oeuvreController');
 const posts = require('../controllers/postController');
 const comments = require('../controllers/commentController');
 const themes = require('../controllers/themeController');
+const medias = require('../controllers/mediaController');
 const administration = require('../controllers/adminController');
 const { connecte, admin } = require('../middleware/auth');
-const { formulaire } = require('../middleware/contenu');
+const { formulaire, formulaireMedia } = require('../middleware/contenu');
 
 const router = express.Router();
 const essais = rateLimit({
@@ -34,6 +35,9 @@ router.post('/deconnexion', auth.deconnexion);
 router.get('/themes', themes.index);
 router.get('/themes/:id', themes.show);
 router.get('/themes/:id/panneau', themes.panneau);
+router.get('/themes/:id/medias/create', connecte, medias.create);
+router.post('/themes/:id/medias', connecte, formulaireMedia, medias.store);
+router.post('/medias/:id/delete', connecte, medias.destroy);
 
 // Œuvres
 router.get('/oeuvres', oeuvres.index);

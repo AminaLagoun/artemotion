@@ -32,6 +32,34 @@ function extension(b) {
   return null;
 }
 
+const TAILLE_SON = 20 * 1024 * 1024;
+const recevoirMedia = multer({ storage: multer.memoryStorage(), limits: { fileSize: TAILLE_SON, files: 1 } })
+  .single('fichier');
+
+function formulaireMedia(req, res, next) {
+  recevoirMedia(req, res, (err) => {
+    if (err && !(err instanceof multer.MulterError)) return next(err);
+    if (err) {
+      req.erreurFichier = err.code === 'LIMIT_FILE_SIZE'
+        ? 'Le fichier est trop lourd : 5 Mo au plus pour une image, 20 Mo pour un son.'
+        : 'Le fichier n’a pas pu être reçu. Réessayez.';
+    }
+    req.body = req.body || {};
+    next();
+  });
+}
+
+function extensionSon(b) {
+  if (b.length < 12) return null;
+  const lire = (debut, fin) => b.toString('latin1', debut, fin);
+  if (lire(0, 4) === 'RIFF' && lire(8, 12) === 'WAVE') return '.wav';
+  if (lire(0, 4) === 'OggS') return '.ogg';
+  if (lire(4, 8) === 'ftyp' && /^(M4A|M4B|mp4|iso|dash)/.test(lire(8, 12))) return '.m4a';
+  // MP3 : étiquette ID3, ou début de trame MPEG.
+  if (lire(0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0 && (b[1] & 0x06) !== 0)) return '.mp3';
+  return null;
+}
+
 function texte(valeur, max) {
   return (typeof valeur === 'string' ? valeur : '').trim().slice(0, max);
 }
@@ -68,6 +96,42 @@ function lireContenu(req, { types, imageActuelle = '' }) {
   return { contenu, erreurs };
 }
 
+/** Valide un média ajouté à un thème : image, texte, lien, vidéo ou son. */
+function lireMedia(req) {
+  const media = {
+    type: texte(req.body.type, 10), titre: texte(req.body.titre, 200),
+    texte: texte(req.body.texte, 10000), url: texte(req.body.url, 1000),
+  };
+  const erreurs = [];
+  let ext = null;
+  if (!['image', 'texte', 'lien', 'video', 'son'].includes(media.type)) erreurs.push('Choisissez un type de contenu.');
+  if (media.type === 'texte' && !media.texte) erreurs.push('Écrivez un texte.');
+  if (['lien', 'video'].includes(media.type) && !urlValide(media.url)) {
+    erreurs.push('Indiquez une adresse complète, qui commence par https://.');
+  }
+  if (['image', 'son'].includes(media.type)) {
+    const image = media.type === 'image';
+    if (req.erreurFichier) erreurs.push(req.erreurFichier);
+    else if (!req.file) erreurs.push(image ? 'Choisissez une image.' : 'Choisissez un son.');
+    else if (image && req.file.size > TAILLE_MAX) erreurs.push('L’image dépasse 5 Mo. Choisissez un fichier plus léger.');
+    else {
+      ext = image ? extension(req.file.buffer) : extensionSon(req.file.buffer);
+      if (!ext) erreurs.push(image ? 'Choisissez une image PNG, JPEG, GIF ou WebP.' : 'Choisissez un son MP3, M4A, WAV ou OGG.');
+    }
+  }
+  if (!['lien', 'video'].includes(media.type)) media.url = '';
+  if (!['texte', 'lien'].includes(media.type)) media.texte = '';
+  return { media, extension: ext, erreurs };
+}
+
+/** Enregistre le fichier d'un média validé. Renvoie son nom, vide s'il n'y a pas de fichier. */
+function enregistrerMedia(req, ext) {
+  if (!ext) return '';
+  const nom = crypto.randomUUID() + ext;
+  fs.writeFileSync(path.join(DOSSIER_MEDIAS, nom), req.file.buffer);
+  return nom;
+}
+
 /** À appeler une fois tout le formulaire validé. Renvoie le nom de l'image à conserver. */
 function enregistrerImage(req, contenu) {
   if (contenu.type !== 'image') return '';
@@ -86,4 +150,6 @@ function effacer(dossier, noms) {
 const effacerImages = (noms) => effacer(DOSSIER_IMAGES, noms);
 const effacerMedias = (noms) => effacer(DOSSIER_MEDIAS, noms);
 
-module.exports = { formulaire, texte, lireContenu, enregistrerImage, effacerImages, effacerMedias };
+module.exports = {
+  formulaire, formulaireMedia, texte, lireContenu, lireMedia, enregistrerImage, enregistrerMedia, effacerImages, effacerMedias,
+};

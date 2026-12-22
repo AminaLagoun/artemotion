@@ -2,7 +2,7 @@ const Comment = require('../models/Comment');
 const Oeuvre = require('../models/Oeuvre');
 const Post = require('../models/Post');
 const Link = require('../models/Link');
-const { erreur, estProprietaire } = require('../middleware/auth');
+const { erreur, estAdmin, estProprietaire } = require('../middleware/auth');
 const { texte, effacerImages } = require('../middleware/contenu');
 
 function charger(req) {
@@ -80,7 +80,10 @@ module.exports = {
   },
 
   destroy(req, res) {
-    const comment = chargerLeMien(req);
+    const comment = charger(req);
+    if (!estProprietaire(req.user, comment) && !estAdmin(req.user)) {
+      throw erreur(403, 'Vous ne pouvez supprimer que vos propres commentaires.');
+    }
     const parent = parentDe(comment);
     const images = Link.imagesDe('comment', comment.id);
     Comment.delete(comment.id);

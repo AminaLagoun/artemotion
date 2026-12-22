@@ -45,7 +45,8 @@ Sauvegardez `data/artemotion.db` avant un import important.
 - Les fichiers déjà copiés ne sont pas retéléchargés et rien n'est dupliqué.
 - Les textes d'un thème sont remplacés par ceux de Notion.
 - Un média retiré de Notion reste sur le site.
-- Un thème ou une œuvre supprimés du site **reviennent** s'ils sont toujours dans Notion. Une œuvre dont on a changé le titre peut être recréée.
+- Les médias ajoutés par les membres ne sont pas touchés.
+- Un thème, une œuvre ou un média de Notion supprimés du site **reviennent** s'ils sont toujours dans Notion. Une œuvre dont on a changé le titre peut être recréée.
 - `--carte` annule les déplacements faits à la main.
 - Une page ou un fichier en échec n'arrête pas les autres ; relancer la commande réessaie.
 
