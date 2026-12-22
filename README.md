@@ -2,6 +2,8 @@
 
 Une mindmap d'œuvres (livres, BD, peintures…) reliées par des traits à de grands thèmes : amour, joie, corps, pieds, mains, western, policier.
 
+Les spécifications complètes sont dans [docs/](docs/README.md).
+
 ## Démarrer
 
 Avec [pixi](https://pixi.sh), qui fournit Node.js :

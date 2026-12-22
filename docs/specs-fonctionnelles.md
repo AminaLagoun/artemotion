@@ -1,0 +1,101 @@
+# Spécifications fonctionnelles
+
+## Objectif
+
+Artemotion rassemble des images, vidéos, sons, textes, PDF et liens sur la représentation du corps et des émotions dans les arts. Le visiteur navigue de thème en thème, regarde, écoute et lit. Les membres enrichissent le site.
+
+## Vocabulaire
+
+| Terme | Définition |
+|---|---|
+| **Thème** | Un sujet : « visage », « mélancolie », « western ». Il a un nom unique, une couleur et une catégorie facultative (corps, emotions, arts, histoire…). |
+| **Œuvre** | Une fiche : titre, auteur, date, support, édition facultative. Elle est reliée à un ou plusieurs thèmes. |
+| **Média** | Une image, une vidéo, un son, un document, un texte ou un lien rattaché à un seul thème. Les médias viennent de Notion. |
+| **Post** | Une publication libre d'un membre : texte, lien ou image. |
+| **Commentaire** | Un texte sous une œuvre, sous un post, ou posé librement sur la carte. |
+| **Trait** | Un lien tracé à la main entre deux éléments de la carte. Il peut porter un texte, un lien ou une image. |
+
+Une œuvre et un média sont distincts : l'œuvre est une fiche de catalogue, sans fichier ; le média est un contenu à voir ou à écouter.
+
+## Rôles et droits
+
+| Action | Visiteur | Membre | Administrateur |
+|---|---|---|---|
+| Voir la carte, les thèmes, les médias, les œuvres, les posts | oui | oui | oui |
+| Ajouter une œuvre, un post, un commentaire | | oui | oui |
+| Modifier ou supprimer une œuvre | | les siennes | toutes |
+| Modifier un post | | les siens | les siens |
+| Supprimer un post | | les siens | tous |
+| Modifier ou supprimer un commentaire | | les siens | les siens |
+| Déplacer une œuvre sur la carte | | les siennes | toutes |
+| Déplacer un post ou un commentaire | | les siens | les siens |
+| Déplacer un thème | | | oui |
+| Tracer un trait | | oui | oui |
+| Supprimer un trait | | les siens | tous |
+| Créer ou supprimer un thème | | | oui |
+| Supprimer un compte | | | oui, sauf le sien |
+
+Les œuvres importées de Notion n'appartiennent à aucun membre : seul un administrateur peut les modifier.
+
+## Pages
+
+### Carte (`/`)
+
+- Affiche les thèmes, œuvres, posts et commentaires, reliés par des traits. Chaque œuvre est reliée à tous ses thèmes.
+- On déplace la carte à la souris ou au doigt, on zoome à la molette, en pinçant ou avec les boutons. « Tout voir » recadre l'ensemble.
+- Des filtres par thème masquent les œuvres des autres thèmes ; les thèmes non choisis restent visibles, estompés. Le choix est gardé pendant la session du navigateur.
+- Un clic sur un élément ouvre son détail dans un panneau. Celui d'un thème mène à sa page de médias.
+- Les médias n'apparaissent pas sur la carte : leur nombre la rendrait illisible.
+
+Traits possibles : thème–thème, post–thème, commentaire–thème, commentaire–œuvre. On ne peut relier que ses propres posts et commentaires.
+
+### Thèmes (`/themes`)
+
+Liste de tous les thèmes, groupés par catégorie, avec le nombre de médias et d'œuvres. Les thèmes sans catégorie sont sous « Autres thèmes ».
+
+### Page d'un thème (`/themes/:id`)
+
+Un sommaire, puis les œuvres et les médias par sections. Les sections vides sont masquées.
+
+| Section | Affichage |
+|---|---|
+| Images | Galerie ; un clic ouvre l'image entière |
+| Vidéos | Lecteur YouTube ou Vimeo intégré, ou lecteur du navigateur pour un fichier |
+| Sons | Lecteur audio |
+| Textes | Texte affiché dans la page |
+| Documents | Les PDF s'ouvrent dans un onglet ; les autres formats se téléchargent |
+| Liens | Ouverture dans un nouvel onglet |
+
+### Œuvres, posts, commentaires
+
+- `/oeuvres` et `/posts` listent les éléments ; chacun a sa page de détail avec ses commentaires.
+- `/comments` montre à un membre ses propres commentaires.
+
+### Administration (`/admin`)
+
+Créer et supprimer des thèmes, supprimer des posts et des comptes.
+
+## Règles de saisie
+
+| Élément | Règles |
+|---|---|
+| Compte | Pseudo unique de 3 à 24 caractères (lettres, chiffres, `-`, `_`) ; mot de passe d'au moins 8 caractères |
+| Thème | Nom unique, 24 caractères au plus, enregistré en minuscules |
+| Œuvre | Titre, auteur, date, support et au moins un thème obligatoires ; la date est un texte libre (« 1950-1985 ») |
+| Post | Titre obligatoire ; texte de 2 000 caractères au plus |
+| Lien | Adresse complète en `http://` ou `https://` |
+| Image envoyée | PNG, JPEG, GIF ou WebP, 5 Mo au plus |
+| Commentaire | Obligatoirement non vide, 1 000 caractères au plus |
+
+Supports : Livre, BD, Peinture, Film, Série, Théâtre, Musique, Danse, Photographie, Jeu vidéo, Autre.
+
+## Suppressions
+
+Toute suppression demande une confirmation et est définitive.
+
+| On supprime… | Disparaissent aussi | Restent |
+|---|---|---|
+| un thème | ses médias et leurs fichiers, ses traits | ses œuvres |
+| une œuvre | ses commentaires, ses traits | ses thèmes |
+| un post | son image, ses commentaires, ses traits | |
+| un compte | ses posts, commentaires et traits | ses œuvres, qui restent au catalogue |
