@@ -3,6 +3,7 @@
 | Document | Contenu |
 |---|---|
 | [description.md](description.md) | La demande d'origine, telle qu'elle a été formulée |
+| [consignes.md](consignes.md) | Les règles de travail à suivre sur le projet : Git, sécurité, contenus, code |
 | [specs-fonctionnelles.md](specs-fonctionnelles.md) | Ce que fait le site, pour qui, et selon quelles règles |
 | [specs-techniques.md](specs-techniques.md) | Architecture, base de données, adresses, sécurité |
 | [import-notion.md](import-notion.md) | Copie de la base Notion vers le site |

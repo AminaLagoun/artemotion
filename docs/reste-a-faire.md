@@ -14,6 +14,19 @@
 | Une œuvre a un auteur, une date et un support | fait |
 | Une œuvre a un thème | élargi : une œuvre peut avoir plusieurs thèmes |
 
+## Écarts avec les consignes
+
+Comparaison avec [consignes.md](consignes.md).
+
+| Consigne | État |
+|---|---|
+| Classer les contenus par discipline (théâtre, littérature, science…) | à faire : le site ne connaît que le thème, sa catégorie et le support |
+| Garder auteur, source, discipline et droits d'utilisation de chaque contenu | à faire : un média n'a que son titre, son type et son thème ; une œuvre n'a ni source, ni discipline, ni droits |
+| Signaler les contenus peut-être protégés | à faire : aucun contenu n'est marqué |
+| Vérifier qu'un contenu Notion peut être public avant de le publier | à faire avant toute mise en ligne |
+| Versionner `pixi.lock` | à faire : le fichier n'existe pas encore |
+| Expliquer dans le README comment ajouter un contenu | à faire |
+
 ## Limites connues
 
 - **Carte dense** : avec 148 thèmes, les noms sont petits en vue d'ensemble et la barre de filtres est très longue.
