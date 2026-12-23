@@ -20,7 +20,7 @@ Il n'y a ni framework côté navigateur, ni étape de compilation.
 | `routes/index.js` | Toutes les adresses du site |
 | `controllers/` | Validation, droits, réponses |
 | `models/` | Accès à la base ; `position.js` et `disposition.js` placent les éléments sur la carte |
-| `middleware/` | Session et droits (`auth.js`), contenus et fichiers envoyés (`contenu.js`) |
+| `middleware/` | Session et droits (`auth.js`), lecture des formulaires (`contenu.js`), fichiers envoyés (`fichiers.js`) |
 | `views/` | Pages et panneaux |
 | `public/` | Styles, carte (`carte.js`), dessin des éléments (`noeuds.js`) |
 | `config/` | Schéma, migration, données de départ |
@@ -129,4 +129,4 @@ Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de 
 
 ## Données et sauvegarde
 
-`data/` contient `artemotion.db`, `uploads/` (images des membres) et `medias/` (fichiers de Notion et des membres). Une sauvegarde complète comprend ces trois éléments, copiés site arrêté. Le dossier n'est pas dans git : il faut le transférer à part vers un serveur, ou relancer l'import sur place.
+`data/` contient `artemotion.db`, `uploads/` (images des membres) et `medias/` (fichiers de Notion et des membres). Une sauvegarde complète comprend ces trois éléments, copiés site arrêté. `npm run sauvegarde` copie, site ouvert ou non, la base, `uploads/`, `config/hierarchie.json`, `config/synonymes.json` et `dossiers-drive.json` dans `data/sauvegardes/<date>/`, mais pas `medias/`. La restauration est décrite dans le [README](../README.md#sauvegarder-et-restaurer). Le dossier n'est pas dans git : il faut le transférer à part vers un serveur, ou relancer l'import sur place.

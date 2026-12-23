@@ -5,7 +5,15 @@ const Comment = require('../models/Comment');
 const Link = require('../models/Link');
 const position = require('../models/position');
 const { erreur, estAdmin, estProprietaire } = require('../middleware/auth');
-const { lireContenu, enregistrerImage, effacerImages } = require('../middleware/contenu');
+const { lireContenu, imageAGarder } = require('../middleware/contenu');
+const { effacerImages } = require('../middleware/fichiers');
+
+/** Clé de l'élément commenté, ou null. */
+function cleParent(c) {
+  if (c.post_id) return `post-${c.post_id}`;
+  if (c.oeuvre_id) return `oeuvre-${c.oeuvre_id}`;
+  return c.theme_id ? `theme-${c.theme_id}` : null;
+}
 
 // Traits autorisés, l'élément qui n'est pas un thème toujours en premier.
 const PAIRES = ['theme>theme', 'post>theme', 'comment>theme', 'comment>oeuvre'];
@@ -51,7 +59,7 @@ module.exports = {
         })),
         ...Comment.all().map((c) => noeud('comment', c, {
           texte: c.texte, auteur: c.pseudo,
-          parent: c.post_id ? `post-${c.post_id}` : c.oeuvre_id ? `oeuvre-${c.oeuvre_id}` : c.theme_id ? `theme-${c.theme_id}` : null,
+          parent: cleParent(c),
         })),
       ],
       silhouette: themes.some((t) => t.silhouette),
@@ -91,11 +99,11 @@ module.exports = {
     if (source.type !== 'theme' && !estProprietaire(req.user, source.ligne)) {
       throw erreur(403, 'Vous ne pouvez relier que vos propres posts et commentaires.');
     }
-    const { contenu, erreurs } = lireContenu(req, { types: ['aucun', 'texte', 'lien', 'image'] });
+    const { contenu, fichier, erreurs } = lireContenu(req, { types: ['aucun', 'texte', 'lien', 'image'] });
     if (erreurs.length) throw erreur(422, erreurs.join(' '));
     const id = Link.create({
       ...contenu,
-      image: enregistrerImage(req, contenu),
+      image: imageAGarder(contenu, fichier),
       user_id: req.user.id,
       source_type: source.type, source_id: source.id,
       cible_type: cible.type, cible_id: cible.id,

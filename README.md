@@ -61,6 +61,22 @@ Traits possibles : thème et thème, post et thème, commentaire et thème, comm
 - `public/js/` : la carte WebGL, dessinée avec PixiJS
 - `config/` : schéma et données de départ
 
+## Sauvegarder et restaurer
+
+```sh
+npm run sauvegarde            # ou : pixi run sauvegarde
+```
+
+La commande crée un dossier daté dans `data/sauvegardes/`. Il contient la base (comptes, thèmes, positions, œuvres, traits, commentaires), les images des membres et les réglages de la carte, de la recherche et des dossiers Drive. **Les médias de `data/medias/` n'y sont pas** : ils pèsent plusieurs Go, copiez ce dossier à part. Gardez aussi une copie sur un autre disque.
+
+Pour restaurer :
+
+1. Arrêtez le site et faites une sauvegarde de l'état actuel.
+2. Dans `data/`, supprimez `artemotion.db-wal` et `artemotion.db-shm` s'ils existent.
+3. Copiez `artemotion.db`, `dossiers-drive.json` et `uploads/` de la sauvegarde vers `data/`.
+4. Copiez `hierarchie.json` et `synonymes.json` vers `config/`.
+5. Relancez le site.
+
 ## Réglages
 
 `PORT` (3000), `DATA_DIR` (`data/`), `TRUST_PROXY=1` derrière un proxy HTTPS.

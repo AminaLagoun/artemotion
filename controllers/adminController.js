@@ -9,7 +9,8 @@ const Media = require('../models/Media');
 const { decrire } = require('../models/Hierarchie');
 const { plier } = require('../models/Recherche');
 const { erreur, retourAdmin } = require('../middleware/auth');
-const { texte, urlValide, effacerImages, effacerMedias } = require('../middleware/contenu');
+const { ADRESSE_INVALIDE, texte, urlValide } = require('../middleware/contenu');
+const { effacerImages, effacerMedias } = require('../middleware/fichiers');
 
 const PAR_PAGE = 50;
 const NOM_MAX = 60;
@@ -54,7 +55,7 @@ const SECTIONS = {
       })),
       ...decrire({ masquees: true }).relations.map((r) => ({
         nom: `${noms.get(r.a)} – ${noms.get(r.b)}`,
-        detail: `${r.source === 'oeuvres' ? 'Automatique : œuvre en commun' : 'Automatique : relation de la carte'}${r.masquee ? ' · supprimé' : ''}`,
+        detail: `Automatique : ${r.source === 'oeuvres' ? 'œuvre en commun' : 'relation de la carte'}${r.masquee ? ' · supprimé' : ''}`,
         [r.masquee ? 'retablir' : 'supprimer']: `/admin/relations/${r.a}/${r.b}/${r.masquee ? 'retablir' : 'delete'}`,
         question: r.masquee ? '' : 'Supprimer ce trait de la carte ?',
       })),
@@ -164,11 +165,16 @@ module.exports = {
 
   enregistrerLien(req, res) {
     const media = {
-      ...chargerLien(req), titre: texte(req.body.titre, 200), url: texte(req.body.url, 1000), texte: texte(req.body.texte, 500),
+      ...chargerLien(req),
+      titre: texte(req.body.titre, 200),
+      url: texte(req.body.url, 1000),
+      texte: texte(req.body.texte, 500),
     };
     const erreurs = [];
-    if (!urlValide(media.url)) erreurs.push('Indiquez une adresse complète, qui commence par https://.');
-    else if (media.type === 'video' && !Media.lecteur(media.url)) erreurs.push('Indiquez l’adresse d’une vidéo YouTube ou Vimeo.');
+    if (!urlValide(media.url)) erreurs.push(ADRESSE_INVALIDE);
+    else if (media.type === 'video' && !Media.lecteur(media.url)) {
+      erreurs.push('Indiquez l’adresse d’une vidéo YouTube ou Vimeo.');
+    }
     if (erreurs.length) return formLien(res, media, erreurs);
     Media.modifier(media);
     res.redirect(`/themes/${media.theme_id}#media-${media.id}`);

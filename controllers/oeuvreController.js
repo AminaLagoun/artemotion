@@ -3,7 +3,8 @@ const Theme = require('../models/Theme');
 const Comment = require('../models/Comment');
 const Link = require('../models/Link');
 const { erreur, estAdmin, estProprietaire, retourAdmin } = require('../middleware/auth');
-const { texte, urlValide, lireFichiersOeuvre, enregistrerFichier, effacerImages, effacerMedias } = require('../middleware/contenu');
+const { texte, urlValide, lireFichiersOeuvre } = require('../middleware/contenu');
+const { enregistrerMedia, effacerImages, effacerMedias } = require('../middleware/fichiers');
 
 function charger(req) {
   const oeuvre = Oeuvre.find(req.params.id);
@@ -42,7 +43,9 @@ function lire(req, actuelle = { image: '', pdf: '' }) {
   if (!oeuvre.date) erreurs.push('Indiquez la date.');
   if (!Oeuvre.SUPPORTS.includes(oeuvre.support)) erreurs.push('Choisissez un support.');
   if (!oeuvre.themes.length) erreurs.push('Cochez au moins un thème : il relie l’œuvre à la carte.');
-  if (oeuvre.lien && !urlValide(oeuvre.lien)) erreurs.push('Le lien doit être une adresse complète, qui commence par https://.');
+  if (oeuvre.lien && !urlValide(oeuvre.lien)) {
+    erreurs.push('Le lien doit être une adresse complète, qui commence par https://.');
+  }
   erreurs.push(...refus);
   return { oeuvre, fichiers, erreurs };
 }
@@ -50,7 +53,7 @@ function lire(req, actuelle = { image: '', pdf: '' }) {
 /** Une fois tout validé : enregistre les nouveaux fichiers, vide ceux à retirer. */
 function appliquerFichiers(req, oeuvre, fichiers) {
   for (const nom of ['image', 'pdf']) {
-    if (fichiers[nom]) oeuvre[nom] = enregistrerFichier(fichiers[nom]);
+    if (fichiers[nom]) oeuvre[nom] = enregistrerMedia(fichiers[nom]);
     else if (req.body[`retirer_${nom}`]) oeuvre[nom] = '';
   }
 }

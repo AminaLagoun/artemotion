@@ -1,7 +1,8 @@
 const Theme = require('../models/Theme');
 const Media = require('../models/Media');
 const { erreur, estAdmin, estProprietaire, retourAdmin } = require('../middleware/auth');
-const { lireMedia, enregistrerMedia, effacerMedias } = require('../middleware/contenu');
+const { lireMedia } = require('../middleware/contenu');
+const { enregistrerMedia, effacerMedias } = require('../middleware/fichiers');
 
 function chargerTheme(req) {
   const theme = Theme.find(req.params.id);
@@ -17,12 +18,13 @@ module.exports = {
 
   store(req, res) {
     const theme = chargerTheme(req);
-    const { media, extension, erreurs } = lireMedia(req);
+    const { media, fichier, erreurs } = lireMedia(req);
     if (!erreurs.length && media.type === 'video' && !Media.lecteur(media.url)) {
       erreurs.push('Indiquez l’adresse d’une vidéo YouTube ou Vimeo. Pour un autre site, choisissez « Lien ».');
     }
     if (erreurs.length) return formulaire(res, theme, media, erreurs);
-    Media.create({ ...media, fichier: enregistrerMedia(req, extension), theme_id: theme.id, user_id: req.user.id });
+    const nom = fichier ? enregistrerMedia(fichier) : '';
+    Media.create({ ...media, fichier: nom, theme_id: theme.id, user_id: req.user.id });
     res.redirect(`/themes/${theme.id}#${media.type}`);
   },
 

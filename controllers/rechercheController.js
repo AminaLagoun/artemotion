@@ -7,10 +7,14 @@ const SECTIONS = [
   ['image', 'Images'], ['document', 'Documents'], ['post', 'Posts'], ['comment', 'Commentaires'], ['trait', 'Traits de la carte'],
 ];
 const NOMS = {
-  texte: 'Texte', lien: 'Lien', video: 'Vidéo', son: 'Son', image: 'Image', document: 'Document', comment: 'Commentaire', trait: 'Trait',
+  texte: 'Texte', lien: 'Lien', video: 'Vidéo', son: 'Son', image: 'Image', document: 'Document',
+  comment: 'Commentaire', trait: 'Trait',
 };
 /** HTML d'un extrait : tout est échappé, seuls les mots trouvés sont entourés de <mark>. */
-const marquer = (morceaux) => morceaux.map((m) => (m.marque ? `<mark>${escapeXML(m.texte)}</mark>` : escapeXML(m.texte))).join('');
+const marquer = (morceaux) => morceaux.map((m) => {
+  const propre = escapeXML(m.texte);
+  return m.marque ? `<mark>${propre}</mark>` : propre;
+}).join('');
 const APERCU = 8;
 const PAR_PAGE = 40;
 

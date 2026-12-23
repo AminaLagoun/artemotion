@@ -120,75 +120,112 @@ const texteRiche = (riche) => (riche || []).map(([t, styles]) => {
   return lien && !estHttp(t.trim()) ? `${t} (${lien[1]})` : t;
 }).join('');
 
+// Chargé à la demande : ouvrir la base n'est pas nécessaire pour lire Notion.
+const lecteurVideo = (url) => require('../models/Media').lecteur(url);
+
+const TYPES_FICHIERS = { image: 'image', audio: 'son', video: 'video', file: 'document', pdf: 'document' };
+const INTEGRATIONS = ['embed', 'bookmark', 'external_object_instance', 'drive', 'tweet', 'figma', 'maps'];
+const LISTES = ['bulleted_list', 'numbered_list', 'to_do'];
+const SANS_CONTENU = ['text', 'divider', 'page'];
+
+/** Reçoit les médias d'une page, dans l'ordre. Les paragraphes qui se suivent forment un seul texte. */
+function creerRecueil() {
+  const medias = [];
+  const liens = new Set();
+  let enCours = null; // texte auquel ajouter les prochaines lignes
+  const commencerTexte = (id, titre) => {
+    enCours = { notion_id: id, type: 'texte', titre, texte: '' };
+    medias.push(enCours);
+  };
+  const ajouter = (m) => { enCours = null; medias.push(m); };
+  return {
+    medias,
+    ajouter,
+    titrer: (id, titre) => commencerTexte(id, titre.slice(0, 200)),
+    ecrire(id, ligne) {
+      if (!enCours) commencerTexte(id, '');
+      enCours.texte += (enCours.texte && '\n') + ligne;
+    },
+    lien(id, url, titre = '', texte = '') {
+      if (!estHttp(url) || liens.has(url)) return;
+      liens.add(url);
+      ajouter({ notion_id: id, type: 'lien', url, titre: titre.slice(0, 200), texte: texte.slice(0, 500) });
+    },
+  };
+}
+
+/** Image, son, vidéo ou document. Une vidéo en ligne garde son adresse ; le reste sera téléchargé. */
+function convertirFichier(recueil, id, b) {
+  const p = b.properties || {};
+  const source = brut(p.source);
+  if (!source) return;
+  const type = TYPES_FICHIERS[b.type];
+  if (type === 'video' && estHttp(source) && !estFichierNotion(source)) {
+    if (lecteurVideo(source)) recueil.ajouter({ notion_id: id, type, url: source });
+    else recueil.lien(id, source, (b.format || {}).link_title || 'Vidéo');
+    return;
+  }
+  const nom = brut(p.title) || nomDe(source);
+  const [, ext] = /\.([a-z\d]{1,5})$/i.exec(nomDe(source)) || /\.([a-z\d]{1,5})$/i.exec(nom) || [];
+  recueil.ajouter({
+    notion_id: id, type, titre: type === 'document' ? nom.slice(0, 200) : titreFichier(nom),
+    source, ext: ext ? `.${ext.toLowerCase()}` : '',
+  });
+}
+
+/** Contenu d'un autre site : une vidéo si on sait la lire, sinon un lien. */
+function convertirIntegration(recueil, id, b) {
+  const p = b.properties || {};
+  const f = b.format || {};
+  const url = brut(p.link) || brut(p.source) || f.original_url || f.uri || '';
+  if (lecteurVideo(url)) recueil.ajouter({ notion_id: id, type: 'video', url });
+  else if (url) recueil.lien(id, url, brut(p.title) || f.link_title || '', brut(p.description));
+}
+
+function convertirTableau(recueil, id, b, blocs) {
+  const colonnes = (b.format || {}).table_block_column_order || [];
+  for (const ligne of b.content || []) {
+    const cellules = colonnes.map((c) => brut(((blocs[ligne] || {}).properties || {})[c]).trim());
+    if (cellules.some(Boolean)) recueil.ecrire(id, cellules.map((c) => c || '–').join(' | '));
+  }
+}
+
 /** Transforme les blocs d'une page en médias, dans l'ordre de la page. */
 function convertir(pageId, blocs) {
-  const medias = [];
+  const recueil = creerRecueil();
   const ignores = {};
-  const liens = new Set();
   const vus = new Set();
-  let bloc = null; // texte en cours : les paragraphes qui se suivent forment un seul média
+  const ignorer = (raison) => { ignores[raison] = (ignores[raison] || 0) + 1; };
 
-  const ajouter = (m) => { bloc = null; medias.push(m); };
-  const ecrire = (id, ligne) => {
-    if (!bloc) { bloc = { notion_id: id, type: 'texte', titre: '', texte: '' }; medias.push(bloc); }
-    bloc.texte += (bloc.texte && '\n') + ligne;
-  };
-  const lien = (id, url, titre = '', texte = '') => {
-    if (!estHttp(url) || liens.has(url)) return;
-    liens.add(url);
-    ajouter({ notion_id: id, type: 'lien', url, titre: titre.slice(0, 200), texte: texte.slice(0, 500) });
-  };
+  function convertirTexte(id, b, texte, retrait) {
+    if (id !== pageId && texte) {
+      if (/^https?:\/\/\S+$/i.test(texte)) recueil.lien(id, texte);
+      else recueil.ecrire(id, retrait + texte);
+    } else if (!b.content && !SANS_CONTENU.includes(b.type)) ignorer(b.type);
+  }
+
+  function convertirBloc(id, b, retrait) {
+    const texte = texteRiche((b.properties || {}).title).trim();
+    if (TYPES_FICHIERS[b.type]) convertirFichier(recueil, id, b);
+    else if (INTEGRATIONS.includes(b.type)) convertirIntegration(recueil, id, b);
+    else if (/header$/.test(b.type) || (b.type === 'page' && id !== pageId)) {
+      if (texte) recueil.titrer(id, texte);
+    } else if (b.type === 'table') {
+      convertirTableau(recueil, id, b, blocs);
+      b.content?.forEach((ligne) => vus.add(ligne)); // déjà lues
+    } else if (LISTES.includes(b.type)) {
+      if (texte) recueil.ecrire(id, `${retrait}• ${texte}`);
+    } else convertirTexte(id, b, texte, retrait);
+  }
 
   function visiter(id, retrait = '') {
-    const b = blocs[id];
     if (vus.has(id)) return;
     vus.add(id);
-    if (!b) { ignores.introuvable = (ignores.introuvable || 0) + 1; return; }
+    const b = blocs[id];
+    if (!b) { ignorer('introuvable'); return; }
     if (b.alive === false) return;
-    const p = b.properties || {};
-    const f = b.format || {};
-    const source = brut(p.source);
-    const texte = texteRiche(p.title);
-    let suite = retrait;
-
-    if (['image', 'audio', 'video', 'file', 'pdf'].includes(b.type)) {
-      const type = { image: 'image', audio: 'son', video: 'video' }[b.type] || 'document';
-      if (b.type === 'video' && estHttp(source) && !estFichierNotion(source)) {
-        if (require('../models/Media').lecteur(source)) ajouter({ notion_id: id, type, url: source });
-        else lien(id, source, f.link_title || 'Vidéo');
-      } else if (source) {
-        const nom = brut(p.title) || nomDe(source);
-        const ext = (/\.([a-z\d]{1,5})$/i.exec(nomDe(source)) || /\.([a-z\d]{1,5})$/i.exec(nom) || [])[1];
-        ajouter({
-          notion_id: id, type, titre: type === 'document' ? nom.slice(0, 200) : titreFichier(nom),
-          source, ext: ext ? `.${ext.toLowerCase()}` : '',
-        });
-      }
-    } else if (['embed', 'bookmark', 'external_object_instance', 'drive', 'tweet', 'figma', 'maps'].includes(b.type)) {
-      const url = brut(p.link) || source || f.original_url || f.uri || '';
-      if (require('../models/Media').lecteur(url)) ajouter({ notion_id: id, type: 'video', url });
-      else if (url) lien(id, url, brut(p.title) || f.link_title || '', brut(p.description));
-    } else if (/header$/.test(b.type) || (b.type === 'page' && id !== pageId)) {
-      if (texte.trim()) {
-        bloc = { notion_id: id, type: 'texte', titre: texte.trim().slice(0, 200), texte: '' };
-        medias.push(bloc);
-      }
-    } else if (b.type === 'table') {
-      const colonnes = f.table_block_column_order || [];
-      for (const ligne of b.content || []) {
-        vus.add(ligne);
-        const cellules = colonnes.map((c) => brut(((blocs[ligne] || {}).properties || {})[c]).trim());
-        if (cellules.some(Boolean)) ecrire(id, cellules.map((c) => c || '–').join(' | '));
-      }
-    } else if (['bulleted_list', 'numbered_list', 'to_do'].includes(b.type)) {
-      if (texte.trim()) ecrire(id, `${retrait}• ${texte.trim()}`);
-      suite = `${retrait}   `;
-    } else if (id !== pageId && texte.trim()) {
-      if (/^https?:\/\/\S+$/i.test(texte.trim())) lien(id, texte.trim());
-      else ecrire(id, retrait + texte.trim());
-    } else if (!b.content && !['text', 'divider', 'page'].includes(b.type)) {
-      ignores[b.type] = (ignores[b.type] || 0) + 1;
-    }
+    convertirBloc(id, b, retrait);
+    const suite = LISTES.includes(b.type) ? `${retrait}   ` : retrait;
     for (const enfant of b.content || []) visiter(enfant, suite);
   }
 
@@ -196,10 +233,10 @@ function convertir(pageId, blocs) {
   for (const [cle, valeur] of Object.entries((blocs[pageId] || {}).properties || {})) {
     const url = brut(valeur).trim();
     if (cle !== 'title' && estHttp(url)) {
-      lien(`${pageId}:${cle}`, url, /drive\.google\.com/.test(url) ? 'Dossier Google Drive' : '');
+      recueil.lien(`${pageId}:${cle}`, url, /drive\.google\.com/.test(url) ? 'Dossier Google Drive' : '');
     }
   }
-  return { medias: medias.filter((m) => m.type !== 'texte' || m.texte || m.titre), ignores };
+  return { medias: recueil.medias.filter((m) => m.type !== 'texte' || m.texte || m.titre), ignores };
 }
 
 const EXT_PAR_TYPE = {
@@ -221,7 +258,10 @@ async function telecharger(m, dossier, existants) {
   const copier = (route) => essayer(async () => {
     const res = await requete(adresse(route));
     const mime = (res.headers['content-type'] || '').split(';')[0];
-    if (mime === 'text/html' && !/^\.html?$/.test(m.ext)) { res.destroy(); throw new Error('page HTML reçue au lieu du fichier'); }
+    if (mime === 'text/html' && !/^\.html?$/.test(m.ext)) {
+      res.destroy();
+      throw new Error('page HTML reçue au lieu du fichier');
+    }
     const nom = m.notion_id + (EXT_PAR_TYPE[mime] || m.ext || '.bin');
     const partiel = path.join(dossier, `${nom}.partiel`);
     try {
@@ -256,7 +296,8 @@ async function importer(nom, pages) {
     return 0;
   }
 
-  const existants = new Map(fs.readdirSync(DOSSIER_MEDIAS).filter((f) => !f.endsWith('.partiel') && fs.statSync(path.join(DOSSIER_MEDIAS, f)).size)
+  const complet = (f) => !f.endsWith('.partiel') && fs.statSync(path.join(DOSSIER_MEDIAS, f)).size;
+  const existants = new Map(fs.readdirSync(DOSSIER_MEDIAS).filter(complet)
     .map((f) => [path.parse(f).name, f]));
   const file = medias.filter((m) => m.source);
   const echecs = new Set();
@@ -284,7 +325,7 @@ async function importer(nom, pages) {
   const id = existant ? existant.id : Theme.create({ nom, categorie });
   if (existant && !existant.categorie) Theme.classer(id, categorie);
   const gardes = medias.filter((m) => !echecs.has(m) && !vides.has(m));
-  Media.importer(id, gardes.map(({ source, ext, ...m }, ordre) => ({ ...m, ordre })));
+  Media.importer(id, gardes.map((m, ordre) => ({ ...m, ordre })));
 
   const bilan = {};
   for (const m of gardes) bilan[m.type] = (bilan[m.type] || 0) + 1;
@@ -328,7 +369,8 @@ async function regenererCarte(themes) {
     }
     require('../models/disposition')();
   })();
-  console.log(`${bilan.creees} œuvres et ${bilan.themes} thèmes créés, à partir de ${bilan.lignes} lignes ; ${bilan.ecartees} lignes écartées (sans titre ou sans auteur).`);
+  console.log(`${bilan.creees} œuvres et ${bilan.themes} thèmes créés, à partir de ${bilan.lignes} lignes ; `
+    + `${bilan.ecartees} lignes écartées (sans titre ou sans auteur).`);
 }
 
 async function principal() {

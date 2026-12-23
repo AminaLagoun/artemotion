@@ -10,6 +10,7 @@
     "import-notion": "node scripts/import-notion.js",
     "dossiers-drive": "node scripts/dossiers-drive.js",
     "hierarchie": "node scripts/hierarchie.js",
+    "sauvegarde": "node scripts/sauvegarde.js",
     "test": "mocha --exit test/*.test.js"
   },
   "engines": {

@@ -10,7 +10,7 @@ const medias = require('../controllers/mediaController');
 const recherche = require('../controllers/rechercheController');
 const administration = require('../controllers/adminController');
 const { connecte, admin } = require('../middleware/auth');
-const { formulaire, formulaireMedia, formulaireOeuvre } = require('../middleware/contenu');
+const { formulaire, formulaireMedia, formulaireOeuvre } = require('../middleware/fichiers');
 
 const router = express.Router();
 const essais = rateLimit({

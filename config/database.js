@@ -8,33 +8,18 @@ const DOSSIER_MEDIAS = path.join(DOSSIER, 'medias');
 fs.mkdirSync(DOSSIER_IMAGES, { recursive: true });
 fs.mkdirSync(DOSSIER_MEDIAS, { recursive: true });
 
+// Le fichier n° 1 crée la version 1 de la base, le n° 2 la fait passer en version 2, etc.
+// On ajoute toujours à la fin ; chaque fichier se termine par `PRAGMA user_version = <son numéro>`.
+const MIGRATIONS = [
+  'schema.sql', 'medias.sql', 'medias-membres.sql', 'commentaires-themes.sql',
+  'oeuvres-contenu.sql', 'parametres-admin.sql', 'carte-personnelle.sql',
+];
+
 const db = new Database(path.join(DOSSIER, 'artemotion.db'));
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
-const premierDemarrage = db.pragma('user_version', { simple: true }) === 0;
+const version = db.pragma('user_version', { simple: true });
+for (const fichier of MIGRATIONS.slice(version)) db.exec(fs.readFileSync(path.join(__dirname, fichier), 'utf8'));
 
-if (premierDemarrage) {
-  db.exec(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
-}
-
-if (db.pragma('user_version', { simple: true }) < 2) {
-  db.exec(fs.readFileSync(path.join(__dirname, 'medias.sql'), 'utf8'));
-}
-if (db.pragma('user_version', { simple: true }) < 3) {
-  db.exec(fs.readFileSync(path.join(__dirname, 'medias-membres.sql'), 'utf8'));
-}
-if (db.pragma('user_version', { simple: true }) < 4) {
-  db.exec(fs.readFileSync(path.join(__dirname, 'commentaires-themes.sql'), 'utf8'));
-}
-if (db.pragma('user_version', { simple: true }) < 5) {
-  db.exec(fs.readFileSync(path.join(__dirname, 'oeuvres-contenu.sql'), 'utf8'));
-}
-if (db.pragma('user_version', { simple: true }) < 6) {
-  db.exec(fs.readFileSync(path.join(__dirname, 'parametres-admin.sql'), 'utf8'));
-}
-if (db.pragma('user_version', { simple: true }) < 7) {
-  db.exec(fs.readFileSync(path.join(__dirname, 'carte-personnelle.sql'), 'utf8'));
-}
-
-module.exports = { db, DOSSIER, premierDemarrage, DOSSIER_IMAGES, DOSSIER_MEDIAS };
+module.exports = { db, DOSSIER, premierDemarrage: version === 0, DOSSIER_IMAGES, DOSSIER_MEDIAS };

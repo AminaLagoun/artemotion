@@ -105,7 +105,8 @@ const joindre = (...textes) => textes.filter(Boolean).join(' · ');
 function contenus(user) {
   const themes = new Map(db.prepare('SELECT id, nom, categorie FROM themes').all().map((t) => [t.id, t]));
   const oeuvres = new Map(db.prepare('SELECT * FROM oeuvres').all().map((o) => [o.id, { ...o, themes: [] }]));
-  for (const l of db.prepare('SELECT * FROM oeuvre_themes').all()) oeuvres.get(l.oeuvre_id).themes.push(themes.get(l.theme_id).nom);
+  const classements = db.prepare('SELECT * FROM oeuvre_themes').all();
+  for (const l of classements) oeuvres.get(l.oeuvre_id).themes.push(themes.get(l.theme_id).nom);
   const posts = new Map(db.prepare('SELECT * FROM posts').all().map((p) => [p.id, p]));
   const commente = (c) => {
     if (c.post_id) return [posts.get(c.post_id).titre, `/posts/${c.post_id}`];
@@ -113,10 +114,16 @@ function contenus(user) {
     if (c.theme_id) return [themes.get(c.theme_id).nom, `/themes/${c.theme_id}#commentaires`];
     return ['', `/?ouvrir=comment-${c.id}`];
   };
-  const nommer = (type, id) => ({ theme: () => themes.get(id).nom, oeuvre: () => oeuvres.get(id).titre, post: () => posts.get(id).titre }[type]
+  const nommer = (type, id) => ({
+    theme: () => themes.get(id).nom,
+    oeuvre: () => oeuvres.get(id).titre,
+    post: () => posts.get(id).titre,
+  }[type]
     || (() => 'un commentaire'))();
   return [
-    ...[...themes.values()].map((t) => ({ type: 'theme', titre: t.nom, texte: '', contexte: t.categorie, url: `/themes/${t.id}` })),
+    ...[...themes.values()].map((t) => ({
+      type: 'theme', titre: t.nom, texte: '', contexte: t.categorie, url: `/themes/${t.id}`,
+    })),
     ...[...oeuvres.values()].map((o) => ({
       type: 'oeuvre', titre: o.titre, texte: joindre(o.auteur, o.date, o.edition, o.support, o.lien, o.texte),
       contexte: o.themes.join(', '), url: `/oeuvres/${o.id}`,
@@ -125,7 +132,9 @@ function contenus(user) {
       type: m.type, titre: m.titre, texte: joindre(m.url, m.texte), contexte: themes.get(m.theme_id).nom,
       url: `/themes/${m.theme_id}#media-${m.id}`, fichier: m.fichier, adresse: m.type === 'lien' ? m.url : '',
     })),
-    ...[...posts.values()].map((p) => ({ type: 'post', titre: p.titre, texte: joindre(p.url, p.texte), contexte: '', url: `/posts/${p.id}` })),
+    ...[...posts.values()].map((p) => ({
+      type: 'post', titre: p.titre, texte: joindre(p.url, p.texte), contexte: '', url: `/posts/${p.id}`,
+    })),
     ...db.prepare('SELECT * FROM comments').all().map((c) => {
       const [contexte, url] = commente(c);
       return { type: 'comment', titre: '', texte: c.texte, contexte, url };

@@ -2,7 +2,8 @@ const Post = require('../models/Post');
 const Comment = require('../models/Comment');
 const Link = require('../models/Link');
 const { erreur, estAdmin, estProprietaire, retourAdmin } = require('../middleware/auth');
-const { texte, lireContenu, enregistrerImage, effacerImages } = require('../middleware/contenu');
+const { texte, lireContenu, imageAGarder } = require('../middleware/contenu');
+const { effacerImages } = require('../middleware/fichiers');
 
 const TYPES = ['texte', 'lien', 'image'];
 
@@ -19,10 +20,10 @@ function chargerLeMien(req) {
 }
 
 function lire(req, imageActuelle) {
-  const { contenu, erreurs } = lireContenu(req, { types: TYPES, imageActuelle });
+  const { contenu, fichier, erreurs } = lireContenu(req, { types: TYPES, imageActuelle });
   const post = { ...contenu, titre: texte(req.body.titre, 200) };
   if (!post.titre) erreurs.unshift('Donnez un titre à votre post.');
-  return { post, erreurs };
+  return { post, fichier, erreurs };
 }
 
 const formulaire = (res, vue, post, erreurs = []) =>
@@ -38,9 +39,9 @@ module.exports = {
   create: (req, res) => formulaire(res, 'create', { titre: '', type: 'texte', texte: '', url: '', image: '' }),
 
   store(req, res) {
-    const { post, erreurs } = lire(req);
+    const { post, fichier, erreurs } = lire(req);
     if (erreurs.length) return formulaire(res, 'create', post, erreurs);
-    const id = Post.create({ ...post, image: enregistrerImage(req, post), user_id: req.user.id });
+    const id = Post.create({ ...post, image: imageAGarder(post, fichier), user_id: req.user.id });
     res.redirect(`/?ouvrir=post-${id}`);
   },
 
@@ -48,9 +49,9 @@ module.exports = {
 
   update(req, res) {
     const ancien = chargerLeMien(req);
-    const { post, erreurs } = lire(req, ancien.image);
+    const { post, fichier, erreurs } = lire(req, ancien.image);
     if (erreurs.length) return formulaire(res, 'update', { ...post, id: ancien.id }, erreurs);
-    const image = enregistrerImage(req, post);
+    const image = imageAGarder(post, fichier);
     Post.update(ancien.id, { ...post, image });
     if (image !== ancien.image) effacerImages([ancien.image]);
     res.redirect(`/?ouvrir=post-${ancien.id}`);

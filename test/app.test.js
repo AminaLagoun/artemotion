@@ -2,6 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const Database = require('better-sqlite3');
 
 const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'artemotion-'));
 process.env.DATA_DIR = dossier;
@@ -507,5 +508,20 @@ describe('Artemotion', () => {
     await admin.post(`/admin/themes/${id}/delete`).expect(302);
     assert.ok(!fs.existsSync(path.join(dossierMedias, 'i.png')));
     assert.strictEqual(Media.compter(id), 0);
+  });
+
+  it('sauvegarde la base et les réglages', async () => {
+    const { sauvegarder } = require('../scripts/sauvegarde');
+    fs.writeFileSync(path.join(dossier, 'uploads', 'essai.png'), PNG);
+    const copie = await sauvegarder();
+    fs.rmSync(path.join(dossier, 'uploads', 'essai.png'));
+    const fichiers = fs.readdirSync(copie).sort();
+    assert.deepStrictEqual(fichiers, ['artemotion.db', 'hierarchie.json', 'synonymes.json', 'uploads']);
+    assert.ok(fs.existsSync(path.join(copie, 'uploads', 'essai.png')));
+
+    const base = new Database(path.join(copie, 'artemotion.db'), { readonly: true });
+    const compter = (b) => b.prepare('SELECT COUNT(*) n FROM themes').get().n;
+    assert.strictEqual(compter(base), compter(db));
+    base.close();
   });
 });
