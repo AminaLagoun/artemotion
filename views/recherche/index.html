@@ -1,0 +1,40 @@
+<%- include('../partials/header.html', { titre: q ? `Recherche : ${q}` : 'Recherche' }) %>
+<h1>Recherche</h1>
+<% if (!q) { %><p>Écrivez un ou plusieurs mots dans la barre du haut.</p>
+<% } else if (!total) { %><p>Aucun résultat pour « <%= q %> ». Essayez un autre mot, ou moins de mots.</p>
+<% } else { %>
+<p><strong><%= total %></strong> résultat<%= total > 1 ? 's' : '' %> pour « <%= q %> »</p>
+<nav class="sommaire" aria-label="Types de résultats">
+  <a href="<%= adresse({}) %>" <%- type ? '' : 'aria-current="page"' %>>Tout (<%= total %>)</a>
+  <% sections.forEach((s) => { %><a href="<%= adresse({ type: s.type }) %>" <%- type === s.type ? 'aria-current="page"' : '' %>><%= s.nom %> (<%= s.total %>)</a><% }) %>
+</nav>
+<% } %>
+<% if (synonymes.length) { %><p class="discret">Mots proches cherchés aussi : <%= synonymes.join(', ') %>.</p><% } %>
+<% sections.filter((s) => s.resultats).forEach((s) => { %>
+<section>
+  <h2><%= s.nom %></h2>
+  <ul class="liste resultats">
+  <% s.resultats.forEach((r) => { %>
+    <li>
+      <% if (r.type === 'image' && r.fichier) { %><a class="vignette" href="<%= r.url %>" tabindex="-1" aria-hidden="true"><img src="/medias/<%= r.fichier %>" alt="" loading="lazy" decoding="async"></a><% } %>
+      <div>
+        <a href="<%= r.url %>"><%- marquer(r.titre) %></a>
+        <% if (r.contexte.length) { %><span class="discret"> – <%- marquer(r.contexte) %></span><% } %>
+        <% if (r.texte.length) { %><p class="extrait"><%- marquer(r.texte) %></p><% } %>
+        <% if (/^https?:/i.test(r.adresse || '')) { %><p><a href="<%= r.adresse %>" target="_blank" rel="noopener noreferrer nofollow">Ouvrir le lien</a></p><% } %>
+        <% if (r.type === 'son' && r.fichier) { %><audio src="/medias/<%= r.fichier %>" controls preload="none"></audio><% } %>
+      </div>
+    </li>
+  <% }) %>
+  </ul>
+  <% if (!type && s.total > s.resultats.length) { %><p><a href="<%= adresse({ type: s.type }) %>">Voir les <%= s.total %> résultats : <%= s.nom.toLowerCase() %></a></p><% } %>
+</section>
+<% }) %>
+<% if (type && pages > 1) { %>
+<nav class="actions" aria-label="Pages de résultats">
+  <% if (page > 1) { %><a href="<%= adresse({ type, page: page - 1 }) %>">Page précédente</a><% } %>
+  <span>Page <%= page %> sur <%= pages %></span>
+  <% if (page < pages) { %><a href="<%= adresse({ type, page: page + 1 }) %>">Page suivante</a><% } %>
+</nav>
+<% } %>
+<%- include('../partials/footer.html') %>

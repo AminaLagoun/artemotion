@@ -31,6 +31,11 @@ a { color: inherit; text-underline-offset: 3px; }
 .entete nav a { text-decoration: none; }
 .entete nav a:hover { text-decoration: underline; }
 
+.recherche { display: flex; flex: 0 1 260px; min-width: 170px; }
+.entete .recherche input { margin: 0; padding: 6px 11px; border-right: 0; border-radius: 3px 0 0 3px; min-width: 0; }
+.recherche button { padding: 6px 11px; border-color: #858a96; border-radius: 0 3px 3px 0; background: var(--carton); }
+.recherche button:hover { background: var(--mur); }
+
 .page main { max-width: 820px; margin: 0 auto; padding: 48px 20px 80px; }
 .page section { margin-top: 44px; }
 
@@ -106,13 +111,25 @@ dialog form > * { margin: 0; }
 
 @media (max-width: 640px) {
   h1 { font-size: 2rem; }
-  .entete { padding: 6px 14px; gap: 16px; }
+  .entete { padding: 6px 14px; gap: 4px 16px; flex-wrap: wrap; }
+  .entete nav { min-width: 0; }
+  .recherche { flex: 1 0 100%; }
   .page main { padding-top: 30px; }
   .panneau { top: 38%; width: 100%; border-left: 0; border-top: 1px solid var(--filet); }
   .filtres { padding-left: 12px; }
   .outils { left: 12px; right: 12px; bottom: 12px; gap: 6px; }
   .outils .bouton, .outils button { padding: 7px 11px; font-size: .9rem; }
 }
+
+/* Résultats de recherche */
+mark { background: #ffe58a; color: inherit; }
+.sommaire [aria-current] { font-weight: 700; text-decoration: none; }
+.resultats li { display: flex; gap: 14px; }
+.resultats li > div { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.resultats .extrait { margin: 4px 0; }
+.resultats audio { width: 100%; max-width: 420px; margin-top: 6px; }
+.vignette img { display: block; width: 96px; height: 72px; object-fit: cover; background: var(--filet); }
+.media:target { outline: 3px solid #2f58c4; outline-offset: 4px; }
 
 /* Page d'un thème */
 .large main { max-width: 1200px; }

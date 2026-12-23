@@ -7,6 +7,7 @@ const posts = require('../controllers/postController');
 const comments = require('../controllers/commentController');
 const themes = require('../controllers/themeController');
 const medias = require('../controllers/mediaController');
+const recherche = require('../controllers/rechercheController');
 const administration = require('../controllers/adminController');
 const { connecte, admin } = require('../middleware/auth');
 const { formulaire, formulaireMedia, formulaireOeuvre } = require('../middleware/contenu');
@@ -23,6 +24,9 @@ router.get('/api/carte', carte.donnees);
 router.post('/api/positions', connecte, carte.deplacer);
 router.post('/api/traits', connecte, formulaire, carte.creerTrait);
 router.delete('/api/traits/:id', connecte, carte.supprimerTrait);
+
+// Recherche
+router.get('/recherche', recherche.index);
 
 // Comptes
 router.get('/inscription', auth.formInscription);
