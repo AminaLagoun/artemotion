@@ -257,6 +257,32 @@ describe('Artemotion', () => {
     await bob.get('/posts/create').expect('Location', '/connexion');
   });
 
+  it('cherche dans tout le contenu, sans tenir compte des majuscules ni des accents', async () => {
+    const { db: base } = require('../config/database');
+    const Theme = require('../models/Theme');
+    const id = Theme.create({ nom: 'Mélancolie' });
+    const ajout = base.prepare('INSERT INTO medias (theme_id, type, titre, texte, url) VALUES (?, ?, ?, ?, ?)');
+    ajout.run(id, 'texte', 'Notes', `${'mot '.repeat(80)}Le Cœur brisé <script>`, '');
+    ajout.run(id, 'lien', 'Zanzibar', '', 'https://example.org/zanzibar');
+    ajout.run(id, 'video', '', '', 'https://youtu.be/txbA58f6YQs');
+    ajout.run(id, 'son', 'Chanson-du_soir', '', '');
+    const cherche = async (q, reste = '') => (await visiteur.get(`/recherche?q=${encodeURIComponent(q)}${reste}`).expect(200)).text;
+    const themes = `/themes/${id}"`;
+    for (const q of ['mélancolie', 'MELANCOLIE', 'melancol', 'mélancolies', 'spleen']) assert.ok((await cherche(q)).includes(themes), q);
+    assert.ok(!(await cherche('ancolie')).includes(themes), 'pas au milieu d’un mot');
+    assert.ok(!(await cherche('mel')).includes(themes), 'mot court : entier seulement');
+    const coeur = await cherche('le COEUR brise');
+    assert.ok(coeur.includes('<mark>Cœur</mark> <mark>brisé</mark> &lt;script&gt;'));
+    assert.ok((await cherche('zanzibar')).includes('href="https://example.org/zanzibar"'));
+    assert.ok((await cherche('melancolie', '&type=video')).includes('Vidéos (1)'), 'vidéo sans titre, trouvée par son thème');
+    assert.ok((await cherche('chanson')).includes('<mark>Chanson</mark>-du_soir'));
+    assert.ok((await cherche('musique soir')).includes('<mark>Chanson</mark>-du_<mark>soir</mark>'), 'synonyme');
+    assert.ok((await cherche('zanzibar introuvable')).includes('Aucun résultat'), 'tous les mots sont exigés');
+    for (const q of ['', '  ', '.*(', '<b>', '%', 'le']) await cherche(q, '&type=lien&page=-3');
+    await visiteur.get('/recherche?q=a&q=b&type[]=x').expect(200);
+    Theme.delete(id);
+  });
+
   it('joint un lien, un texte, une image et un PDF à une œuvre', async () => {
     const theme1 = require('../models/Theme').all()[0].id;
     const Oeuvre = require('../models/Oeuvre');

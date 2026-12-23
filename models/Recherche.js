@@ -1,0 +1,156 @@
+const { db } = require('../config/database');
+const { groupes } = require('../config/synonymes.json');
+
+const VIDES = new Set('a au aux avec ce ces d dans de des du en et l la le les ou par pour qu que qui s sur un une'.split(' '));
+const MOTS_MAX = 8;
+
+/** Texte comparable : sans majuscule, accent ni ponctuation ; « Œdipe » devient « oedipe ». */
+const plier = (s) => s.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase()
+  .replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[^\p{L}\p{N}]/gu, ' ');
+const mots = (s) => plier(s).split(/\s+/).filter(Boolean);
+/** Enlève la marque du pluriel, sauf à des mots comme « corps », « bras » ou « dos ». */
+const racine = (mot) => (mot.length > 3 && /[sx]$/.test(mot) && !/[aop]s$/.test(mot) ? mot.slice(0, -1) : mot);
+const cle = (s) => mots(s).map(racine).join(' ');
+
+const GROUPES = groupes.map((g) => new Map(g.map((mot) => [cle(mot), mot])));
+const EXPRESSIONS = [...new Set(GROUPES.flatMap((g) => [...g.keys()]))].filter((k) => k.includes(' '))
+  .sort((a, b) => b.length - a.length);
+
+// Un mot trouvé commence toujours après une espace ou au début du texte.
+const pluriel = (c) => c.split(' ').map((m) => `${m}[sx]?`).join(' +');
+const motif = (sources) => new RegExp(`(?<![^ ])(?:${sources.join('|')})`, 'gu');
+
+/** Découpe la demande en termes. Chaque terme a ses règles de comparaison et ses synonymes. */
+function analyser(demande) {
+  let reste = ` ${cle(demande)} `;
+  const cles = [];
+  for (const e of EXPRESSIONS) {
+    if (reste.includes(` ${e} `)) { cles.push(e); reste = reste.replace(` ${e} `, ' '); }
+  }
+  const simples = reste.split(' ').filter(Boolean);
+  const utiles = simples.filter((m) => !VIDES.has(m));
+  cles.push(...(utiles.length || cles.length ? utiles : simples));
+  return [...new Set(cles)].slice(0, MOTS_MAX).map((c) => {
+    const proches = new Map();
+    for (const g of GROUPES) if (g.has(c)) for (const [k, mot] of g) if (k !== c) proches.set(k, mot);
+    const entier = (k) => `${pluriel(k)}(?![^ ])`;
+    return {
+      // Chaque règle a son poids : mot entier, début de mot (dès quatre lettres), puis synonyme.
+      regles: [
+        [motif([entier(c)]), 1],
+        c.length > 3 && [motif([pluriel(c).replace(/\[sx\]\?$/, '')]), 0.7],
+        proches.size && [motif([...proches.keys()].map(entier)), 0.5],
+      ].filter(Boolean),
+      synonymes: [...proches.values()],
+    };
+  });
+}
+
+const contient = (regle, texte) => { regle.lastIndex = 0; return regle.test(texte); };
+
+/** Points d'un élément, 0 si un des termes manque. Le titre compte plus que le texte, puis que le contexte. */
+function noter(termes, e) {
+  const champs = [[plier(e.titre), 10], [plier(e.texte), 4], [plier(e.contexte), 1]];
+  let total = 0;
+  for (const t of termes) {
+    let meilleur = 0;
+    for (const [texte, poids] of champs) {
+      for (const [regle, force] of t.regles) {
+        if (poids * force > meilleur && contient(regle, texte)) meilleur = poids * force;
+      }
+    }
+    if (!meilleur) return 0;
+    total += meilleur;
+  }
+  return total;
+}
+
+/** Morceaux { texte, marque } d'un extrait centré sur le premier mot trouvé. */
+function surligner(termes, original, longueur = 220) {
+  const lettres = [...original];
+  let plie = '';
+  const origine = []; // position dans le texte plié -> numéro de la lettre d'origine
+  lettres.forEach((lettre, i) => { for (const c of plier(lettre)) { plie += c; origine.push(i); } });
+  const zones = [];
+  for (const { regles } of termes) {
+    for (const [regle] of regles) {
+      regle.lastIndex = 0; // sinon la recherche reprendrait où la précédente s'est arrêtée
+      for (const m of plie.matchAll(regle)) {
+        if (m[0]) zones.push([origine[m.index], origine[m.index + m[0].length - 1] + 1]);
+      }
+    }
+  }
+  zones.sort((a, b) => a[0] - b[0]);
+  const debut = zones.length && lettres.length > longueur ? Math.max(0, zones[0][0] - 60) : 0;
+  const fin = Math.min(lettres.length, debut + longueur);
+  const morceaux = [];
+  const ajouter = (a, b, marque) => { if (b > a) morceaux.push({ texte: lettres.slice(a, b).join(''), marque }); };
+  let ici = debut;
+  for (const [a, b] of zones) {
+    if (a >= fin || b <= ici) continue;
+    ajouter(ici, Math.max(ici, a), false);
+    ajouter(Math.max(ici, a), Math.min(b, fin), true);
+    ici = Math.min(b, fin);
+  }
+  ajouter(ici, fin, false);
+  if (debut > 0) morceaux.unshift({ texte: '… ', marque: false });
+  if (fin < lettres.length) morceaux.push({ texte: ' …', marque: false });
+  return morceaux;
+}
+
+const joindre = (...textes) => textes.filter(Boolean).join(' · ');
+
+/** Tout le contenu public du site, sous une forme commune : { type, titre, texte, contexte, url }. */
+function contenus() {
+  const themes = new Map(db.prepare('SELECT id, nom, categorie FROM themes').all().map((t) => [t.id, t]));
+  const oeuvres = new Map(db.prepare('SELECT * FROM oeuvres').all().map((o) => [o.id, { ...o, themes: [] }]));
+  for (const l of db.prepare('SELECT * FROM oeuvre_themes').all()) oeuvres.get(l.oeuvre_id).themes.push(themes.get(l.theme_id).nom);
+  const posts = new Map(db.prepare('SELECT * FROM posts').all().map((p) => [p.id, p]));
+  const commente = (c) => {
+    if (c.post_id) return [posts.get(c.post_id).titre, `/posts/${c.post_id}`];
+    if (c.oeuvre_id) return [oeuvres.get(c.oeuvre_id).titre, `/oeuvres/${c.oeuvre_id}`];
+    if (c.theme_id) return [themes.get(c.theme_id).nom, `/themes/${c.theme_id}#commentaires`];
+    return ['', `/?ouvrir=comment-${c.id}`];
+  };
+  const nommer = (type, id) => ({ theme: () => themes.get(id).nom, oeuvre: () => oeuvres.get(id).titre, post: () => posts.get(id).titre }[type]
+    || (() => 'un commentaire'))();
+  return [
+    ...[...themes.values()].map((t) => ({ type: 'theme', titre: t.nom, texte: '', contexte: t.categorie, url: `/themes/${t.id}` })),
+    ...[...oeuvres.values()].map((o) => ({
+      type: 'oeuvre', titre: o.titre, texte: joindre(o.auteur, o.date, o.edition, o.support, o.lien, o.texte),
+      contexte: o.themes.join(', '), url: `/oeuvres/${o.id}`,
+    })),
+    ...db.prepare('SELECT * FROM medias ORDER BY theme_id, ordre, id').all().map((m) => ({
+      type: m.type, titre: m.titre, texte: joindre(m.url, m.texte), contexte: themes.get(m.theme_id).nom,
+      url: `/themes/${m.theme_id}#media-${m.id}`, fichier: m.fichier, adresse: m.type === 'lien' ? m.url : '',
+    })),
+    ...[...posts.values()].map((p) => ({ type: 'post', titre: p.titre, texte: joindre(p.url, p.texte), contexte: '', url: `/posts/${p.id}` })),
+    ...db.prepare('SELECT * FROM comments').all().map((c) => {
+      const [contexte, url] = commente(c);
+      return { type: 'comment', titre: '', texte: c.texte, contexte, url };
+    }),
+    ...db.prepare("SELECT * FROM links WHERE texte <> '' OR url <> ''").all().map((l) => ({
+      type: 'trait', titre: '', texte: joindre(l.url, l.texte), url: `/?ouvrir=${l.source_type}-${l.source_id}`,
+      contexte: `${nommer(l.source_type, l.source_id)} et ${nommer(l.cible_type, l.cible_id)}`,
+    })),
+  ];
+}
+
+module.exports = {
+  /** Résultats par type, les plus proches de la demande en premier. */
+  chercher(demande) {
+    const termes = analyser(demande);
+    const parType = new Map();
+    if (termes.length) {
+      for (const e of contenus()) {
+        const points = noter(termes, e);
+        if (!points) continue;
+        if (!parType.has(e.type)) parType.set(e.type, []);
+        parType.get(e.type).push({ ...e, points });
+      }
+      for (const liste of parType.values()) liste.sort((a, b) => b.points - a.points);
+    }
+    return { parType, synonymes: [...new Set(termes.flatMap((t) => t.synonymes))], termes };
+  },
+  surligner,
+};

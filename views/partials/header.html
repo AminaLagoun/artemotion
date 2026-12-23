@@ -25,5 +25,9 @@
       <a href="/inscription">Créer un compte</a>
     <% } %>
   </nav>
+  <form class="recherche" role="search" action="/recherche">
+    <input type="search" name="q" value="<%= locals.q || '' %>" placeholder="Rechercher" aria-label="Rechercher sur le site" maxlength="100" required>
+    <button aria-label="Lancer la recherche" title="Rechercher">🔍</button>
+  </form>
 </header>
 <main>

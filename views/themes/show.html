@@ -21,7 +21,7 @@
   <h2><%= s.nom %></h2>
   <div class="medias medias-<%= s.type %>">
   <% s.medias.forEach((m, i) => { %>
-  <div class="media">
+  <div class="media" id="media-<%= m.id %>">
     <% if (m.type === 'image') { %>
     <a href="/medias/<%= m.fichier %>" target="_blank" rel="noopener"><img src="/medias/<%= m.fichier %>" alt="<%= m.titre || `${theme.nom}, image ${i + 1}` %>" loading="lazy" decoding="async"></a>
     <% } else if (m.type === 'video' && m.lecteur) { %>

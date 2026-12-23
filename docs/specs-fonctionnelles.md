@@ -88,6 +88,7 @@ Un membre peut y ajouter une image, un texte, un lien, une vidéo ou un son. Ses
 
 ### Œuvres, posts, commentaires
 
+- La **recherche** (🔍, barre du haut, `/recherche`) porte sur les thèmes, œuvres, textes, liens, vidéos, sons, images, documents, posts, commentaires et traits. Elle ignore majuscules, accents et pluriels simples, et cherche aussi les synonymes. Tous les mots demandés doivent être présents. Le contenu des fichiers (PDF, sons, vidéos) n'est pas lu : un média sans titre se trouve par le nom de son thème.
 - Une œuvre est liée à **au moins un thème** : le formulaire refuse l'envoi sinon.
 - L'image d'une œuvre est réduite dans le navigateur avant l'envoi : 1 600 pixels au plus, en WebP. Les GIF ne sont pas compressés, pour garder leur animation.
 - `/oeuvres` et `/posts` listent les éléments ; chacun a sa page de détail avec ses commentaires.
