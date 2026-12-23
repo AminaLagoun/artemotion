@@ -4,6 +4,7 @@
   <% if (!comment.id) { %>
     <% if (comment.post_id) { %><input type="hidden" name="post_id" value="<%= comment.post_id %>"><% } %>
     <% if (comment.oeuvre_id) { %><input type="hidden" name="oeuvre_id" value="<%= comment.oeuvre_id %>"><% } %>
+    <% if (comment.theme_id) { %><input type="hidden" name="theme_id" value="<%= comment.theme_id %>"><% } %>
     <% if (locals.carte === '1') { %><input type="hidden" name="carte" value="1"><% } %>
   <% } %>
   <label>Commentaire<textarea name="texte" rows="5" maxlength="1000" required><%= comment.texte %></textarea></label>

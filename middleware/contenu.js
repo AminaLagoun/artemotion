@@ -49,6 +49,44 @@ function formulaireMedia(req, res, next) {
   });
 }
 
+// Œuvre : une image et un PDF, tous deux facultatifs.
+const recevoirOeuvre = multer({ storage: multer.memoryStorage(), limits: { fileSize: TAILLE_SON, files: 2 } })
+  .fields([{ name: 'image', maxCount: 1 }, { name: 'pdf', maxCount: 1 }]);
+
+function formulaireOeuvre(req, res, next) {
+  recevoirOeuvre(req, res, (err) => {
+    if (err && !(err instanceof multer.MulterError)) return next(err);
+    if (err) {
+      req.erreurFichier = err.code === 'LIMIT_FILE_SIZE'
+        ? 'Un fichier est trop lourd : 5 Mo au plus pour une image, 20 Mo pour un PDF.'
+        : 'Les fichiers n’ont pas pu être reçus. Réessayez.';
+    }
+    req.body = req.body || {};
+    next();
+  });
+}
+
+/** Valide les fichiers d'une œuvre. Renvoie { image, pdf } : null, ou { buffer, ext } à enregistrer. */
+function lireFichiersOeuvre(req) {
+  const recu = (nom) => ((req.files || {})[nom] || [])[0];
+  const [image, pdf] = [recu('image'), recu('pdf')];
+  const erreurs = req.erreurFichier ? [req.erreurFichier] : [];
+  const ext = image && extension(image.buffer);
+  if (image && image.size > TAILLE_MAX) erreurs.push('L’image dépasse 5 Mo. Choisissez un fichier plus léger.');
+  else if (image && !ext) erreurs.push('Choisissez une image PNG, JPEG, GIF ou WebP.');
+  if (pdf && !pdf.buffer.subarray(0, 1024).includes('%PDF-')) erreurs.push('Ce fichier n’est pas un PDF.');
+  return {
+    fichiers: { image: image ? { buffer: image.buffer, ext } : null, pdf: pdf ? { buffer: pdf.buffer, ext: '.pdf' } : null },
+    erreurs,
+  };
+}
+
+function enregistrerFichier({ buffer, ext }) {
+  const nom = crypto.randomUUID() + ext;
+  fs.writeFileSync(path.join(DOSSIER_MEDIAS, nom), buffer);
+  return nom;
+}
+
 function extensionSon(b) {
   if (b.length < 12) return null;
   const lire = (debut, fin) => b.toString('latin1', debut, fin);
@@ -151,5 +189,5 @@ const effacerImages = (noms) => effacer(DOSSIER_IMAGES, noms);
 const effacerMedias = (noms) => effacer(DOSSIER_MEDIAS, noms);
 
 module.exports = {
-  formulaire, formulaireMedia, texte, lireContenu, lireMedia, enregistrerImage, enregistrerMedia, effacerImages, effacerMedias,
+  formulaire, formulaireMedia, formulaireOeuvre, lireFichiersOeuvre, enregistrerFichier, urlValide, texte, lireContenu, lireMedia, enregistrerImage, enregistrerMedia, effacerImages, effacerMedias,
 };

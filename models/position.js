@@ -1,22 +1,23 @@
 const { db } = require('../config/database');
+const { decrire } = require('./Hierarchie');
 
 // Tables dont les lignes sont posées sur la carte, avec leur encombrement [largeur, hauteur].
 const TABLES = { theme: 'themes', oeuvre: 'oeuvres', post: 'posts', comment: 'comments' };
 const TAILLES = { theme: [340, 130], oeuvre: [240, 120], post: [240, 170], comment: [220, 110] };
 
 function tousLesNoeuds() {
-  return Object.entries(TABLES).flatMap(([type, table]) =>
-    db.prepare(`SELECT x, y FROM ${table}`).all().map((n) => ({ ...n, type })));
+  return Object.entries(TABLES).flatMap(([type, table]) => {
+    if (type === 'theme') return decrire().themes.map(({ x, y, l, h }) => ({ x, y, l, h }));
+    const [l, h] = TAILLES[type];
+    return db.prepare(`SELECT x, y FROM ${table}`).all().map((n) => ({ ...n, l, h }));
+  });
 }
 
 /** Première place libre en spirale autour d'un point, sans recouvrir un autre élément. */
 function placeLibre(type, centre = { x: 0, y: 0 }) {
   const noeuds = tousLesNoeuds();
   const [l, h] = TAILLES[type];
-  const libre = (x, y) => noeuds.every((n) => {
-    const [nl, nh] = TAILLES[n.type];
-    return Math.abs(n.x - x) >= (l + nl) / 2 || Math.abs(n.y - y) >= (h + nh) / 2;
-  });
+  const libre = (x, y) => noeuds.every((n) => Math.abs(n.x - x) >= (l + n.l) / 2 || Math.abs(n.y - y) >= (h + n.h) / 2);
   for (let i = 0; i < 6000; i++) {
     const angle = i * 0.5;
     const rayon = i * 2;

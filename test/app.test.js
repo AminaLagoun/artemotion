@@ -130,6 +130,32 @@ describe('Artemotion', () => {
     assert.strictEqual(images(), 0);
   });
 
+  it('laisse un membre commenter un thème', async () => {
+    const id = Number((await carte(alice)).noeuds.find((n) => n.titre === 'mains').cle.split('-')[1]);
+    await visiteur.post('/comments').type('form').send({ texte: 'Non', theme_id: id }).expect('Location', '/connexion');
+    await alice.post('/comments').type('form').send({ texte: '', theme_id: id }).expect(422, /name="theme_id"/);
+    await alice.post('/comments').type('form').send({ texte: 'Deux', theme_id: id, oeuvre_id: 1 }).expect(400);
+    await alice.post('/comments').type('form').send({ texte: 'Rien', theme_id: 999 }).expect(404);
+    await alice.post('/comments').type('form').send({ texte: 'Belles <mains>', theme_id: id }).expect('Location', `/themes/${id}`);
+    const c = dernier(await carte(alice), 'comment');
+    const url = `/comments/${c.cle.split('-')[1]}`;
+    assert.strictEqual(c.parent, `theme-${id}`);
+    await visiteur.get(`/themes/${id}`).expect(200, /Belles &lt;mains&gt;/);
+    await visiteur.get(`/themes/${id}/panneau`).expect(200, /Belles &lt;mains&gt;/);
+    await visiteur.get(`${url}/panneau`).expect(200, /À propos de .*mains/);
+    await bob.post(`${url}/update`).type('form').send({ texte: 'non' }).expect(403);
+    await alice.post(`${url}/update`).type('form').send({ texte: 'Modifié' }).expect(302);
+    await visiteur.get(`/themes/${id}`).expect(200, /Modifié/);
+    await bob.post(`${url}/delete`).expect(403);
+    await alice.post(`${url}/delete`).expect('Location', `/themes/${id}`);
+
+    await admin.post('/admin/themes').type('form').send({ nom: 'bref' }).expect(302);
+    const bref = theme(await carte(alice), 'bref').cle.split('-')[1];
+    await alice.post('/comments').type('form').send({ texte: 'Adieu', theme_id: bref }).expect(302);
+    await admin.post(`/admin/themes/${bref}/delete`).expect(302);
+    assert.ok(!(await carte(alice)).noeuds.some((n) => n.texte === 'Adieu'));
+  });
+
   it('laisse l’administrateur supprimer un commentaire, sans pouvoir le modifier', async () => {
     const commenter = async () => {
       await alice.post('/comments').type('form').send({ texte: 'Mot', oeuvre_id: 1 }).expect(302);
@@ -231,6 +257,33 @@ describe('Artemotion', () => {
     await bob.get('/posts/create').expect('Location', '/connexion');
   });
 
+  it('joint un lien, un texte, une image et un PDF à une œuvre', async () => {
+    const theme1 = require('../models/Theme').all()[0].id;
+    const Oeuvre = require('../models/Oeuvre');
+    const fichier = (nom) => path.join(dossier, 'medias', nom);
+    const PDF = Buffer.from('%PDF-1.4 essai');
+    const agent = request.agent(app);
+    await agent.post('/inscription').type('form').send({ pseudo: 'joueuse', motDePasse: 'motdepasse1' }).expect(302);
+    const envoi = (url, champs) => agent.post(url).field({ titre: 'Jointe', auteur: 'A', date: '2020', support: 'Livre', ...champs });
+    await envoi('/oeuvres', {}).attach('pdf', PDF, 'a.pdf').expect(422, /au moins un thème/);
+    await envoi('/oeuvres', { themes: theme1, lien: 'javascript:alert(1)' }).expect(422, /adresse complète/);
+    await envoi('/oeuvres', { themes: theme1 }).attach('pdf', PNG, 'a.pdf').expect(422, /pas un PDF/);
+    await envoi('/oeuvres', { themes: theme1 }).attach('image', PDF, 'a.png').expect(422, /Choisissez une image/);
+    await envoi('/oeuvres', { themes: theme1, lien: 'https://example.org/o', texte: 'Un <b>\nDeux' })
+      .attach('image', PNG, 'a.png').attach('pdf', PDF, 'a.pdf').expect(302);
+    const o = Oeuvre.all().find((x) => x.titre === 'Jointe');
+    assert.ok(fs.existsSync(fichier(o.image)) && fs.existsSync(fichier(o.pdf)));
+    const page = (await visiteur.get(`/oeuvres/${o.id}`).expect(200)).text;
+    for (const s of ['https://example.org/o', 'Un &lt;b&gt;', o.image, o.pdf]) assert.ok(page.includes(s), s);
+    // Sans nouveau fichier, l'image reste ; le PDF est retiré sur demande.
+    await envoi(`/oeuvres/${o.id}/update`, { themes: theme1, retirer_pdf: 1 }).expect(302);
+    const apres = Oeuvre.find(o.id);
+    assert.deepStrictEqual([apres.image, apres.pdf, apres.lien], [o.image, '', '']);
+    assert.ok(!fs.existsSync(fichier(o.pdf)));
+    await agent.post(`/oeuvres/${o.id}/delete`).expect(302);
+    assert.ok(!fs.existsSync(fichier(o.image)));
+  });
+
   it('lit les tableaux d’œuvres de Notion et redispose la carte', async () => {
     const { lireOeuvres, memeOeuvre } = require('../scripts/oeuvres-notion');
     const lignes = [['AUTEUR', 'TITRE', 'Edition', 'Année', 'Support'], ['PUCCINI , ', 'Tosca  . ', 'Rome , ', '1900.', 'Opera'],
@@ -250,6 +303,52 @@ describe('Artemotion', () => {
     const { noeuds } = await carte(visiteur);
     const o = noeuds.filter((n) => n.type === 'oeuvre');
     assert.ok(o.every((a, i) => o.slice(i + 1).every((b) => Math.abs(a.x - b.x) >= 238 || Math.abs(a.y - b.y) >= 128)));
+  });
+
+  it('hiérarchise les thèmes et cache les petits derrière un parent', async () => {
+    const Theme = require('../models/Theme');
+    const { decrire } = require('../models/Hierarchie');
+    const { db: base } = require('../config/database');
+    assert.ok(decrire().themes.every((t) => t.niveau < 3), 'une petite base ne cache rien');
+    const ids = [];
+    const creer = (nom, categorie = '') => { const id = Theme.create({ nom, categorie }); ids.push(id); return id; };
+    for (let i = 0; i < 32; i++) creer(`banal ${i}`);
+    const gros = creer('poesie', 'arts');
+    const petit = creer('opera', 'arts');
+    const relie = creer('mariage', 'humain');
+    const seul = creer('orphelin');
+    const ajout = base.prepare("INSERT INTO medias (theme_id, type, texte) VALUES (?, 'texte', 'x')");
+    for (let i = 0; i < 80; i++) ajout.run(gros);
+    const amour = Theme.findByNom('amour') || { id: creer('amour') };
+    const t = new Map(decrire().themes.map((x) => [x.id, x]));
+    assert.deepStrictEqual([gros, petit, relie, seul, amour.id].map((id) => t.get(id).niveau), [1, 3, 3, 2, 1]);
+    assert.strictEqual(t.get(petit).parent, gros);
+    assert.strictEqual(t.get(relie).parent, amour.id);
+    const d = await carte(visiteur);
+    const cles = [`theme-${amour.id}`, `theme-${relie}`].sort().join();
+    assert.ok(d.relations.some((r) => [r.a, r.b].sort().join() === cles));
+    assert.strictEqual(d.noeuds.find((n) => n.cle === `theme-${relie}`).dans, `theme-${amour.id}`);
+    // Niveau imposé, et parent caché : on remonte jusqu'au premier thème visible.
+    const mouvement = creer('mouvement', 'technique art');
+    const [action, aventure] = [creer('action', 'genres'), creer('aventure', 'genres')];
+    for (const id of [mouvement, action, aventure]) for (let i = 0; i < 30; i++) ajout.run(id);
+    const u = new Map(decrire().themes.map((x) => [x.id, x]));
+    assert.deepStrictEqual([mouvement, action, aventure].map((id) => u.get(id).niveau), [2, 3, 3]);
+    assert.deepStrictEqual([action, aventure].map((id) => u.get(id).parent), [mouvement, mouvement]);
+    // Le corps : le visage garde sa place dans le dessin, les autres thèmes restent dehors.
+    assert.strictEqual((await carte(visiteur)).silhouette, false);
+    const visage = creer('visage', 'corps');
+    for (let i = 0; i < 30; i++) ajout.run(visage);
+    base.prepare("INSERT INTO medias (theme_id, type, url) VALUES (?, 'lien', 'https://drive.google.com/drive/folders/abc?usp=x')").run(visage);
+    await request(app).get(`/themes/${visage}/panneau`).expect(200, /Ouvrir le dossier Google Drive/);
+    require('../models/disposition')();
+    const dessin = await carte(visiteur);
+    assert.strictEqual(dessin.silhouette, true);
+    assert.ok(dessin.noeuds.filter((n) => n.type === 'theme' && n.cle !== `theme-${visage}`).every((n) => Math.abs(n.x) > 900 || n.y < -3300 || n.y > 3300));
+    const p = decrire().themes;
+    assert.strictEqual(p.find((x) => x.id === visage).y, -2650);
+    assert.ok(p.every((a, i) => p.slice(i + 1).every((b) => Math.abs(a.x - b.x) >= (a.l + b.l) / 2 - 2 || Math.abs(a.y - b.y) >= (a.h + b.h) / 2 - 2)));
+    ids.forEach((id) => Theme.delete(id));
   });
 
   it('importe des blocs Notion et affiche les médias d’un thème', async () => {

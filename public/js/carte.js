@@ -1,4 +1,4 @@
-/* global PIXI, dessinerNoeud */
+/* global PIXI, dessinerNoeud, dessinerSilhouette, SILHOUETTE */
 (async () => {
   const $ = (id) => document.getElementById(id);
   const scene = $('scene');
@@ -6,6 +6,8 @@
   const immobile = window.matchMedia('(prefers-reduced-motion: reduce)');
   const NOMS = { theme: 'le thème', oeuvre: 'l’œuvre', post: 'le post', comment: 'le commentaire' };
   const PAIRES = ['theme>theme', 'post>theme', 'comment>theme', 'comment>oeuvre'];
+
+  const SEUIL_DETAIL = 0.42; // zoom à partir duquel tout s'affiche : œuvres et petits thèmes
 
   // ---------- Démarrage de Pixi ----------
   await document.fonts.load('700 16px Bricolage').catch(() => {});
@@ -20,20 +22,26 @@
     return annoncer('La carte a besoin de WebGL, indisponible dans ce navigateur. Les œuvres restent accessibles dans le menu.');
   }
   app.canvas.setAttribute('role', 'img');
-  app.canvas.setAttribute('aria-label', 'Carte des œuvres. La même information est disponible dans les pages Œuvres et Posts.');
+  app.canvas.setAttribute('aria-label', 'Carte des thèmes et des œuvres. La même information est disponible dans les pages Œuvres et Posts.');
   scene.append(app.canvas);
 
   const monde = new PIXI.Container();
+  const corps = new PIXI.Graphics(); // contour du corps, sous tout le reste
+  corps.visible = false;
   const fils = new PIXI.Graphics();
   const coucheNoeuds = new PIXI.Container();
   const couchePastilles = new PIXI.Container();
-  monde.addChild(fils, coucheNoeuds, couchePastilles);
+  monde.addChild(corps, fils, coucheNoeuds, couchePastilles);
   app.stage.addChild(monde);
   app.stage.eventMode = 'static';
   app.stage.hitArea = { contains: () => true };
 
   // ---------- Données ----------
   let noeuds = new Map(); // clé -> données + { vue, visible }
+  let detail = false;     // zoom assez fort pour tout montrer
+  let zoomAffiche = 0;
+  let survole = null;     // élément sous le pointeur
+  let ouvert = null;      // clé de l'élément affiché dans le panneau
   let traits = [];        // tous les fils à dessiner : { a, b, couleur, largeur, donnees? }
 
   async function api(url, options) {
@@ -48,6 +56,8 @@
     coucheNoeuds.removeChildren().forEach((v) => v.destroy({ children: true }));
     couchePastilles.removeChildren().forEach((v) => v.destroy({ children: true }));
     noeuds = new Map(donnees.noeuds.map((n) => [n.cle, n]));
+    survole = null;
+    corps.visible = donnees.silhouette;
 
     // Les thèmes restent sous les cartons : leur fond masque les fils, pas les autres éléments.
     for (const n of [...noeuds.values()].sort((a, b) => (b.type === 'theme') - (a.type === 'theme'))) {
@@ -56,6 +66,9 @@
       n.vue.eventMode = 'static';
       n.vue.cursor = 'pointer';
       n.vue.on('pointerdown', (e) => saisir(e, n));
+      n.vue.on('pointerover', () => survoler(n));
+      n.vue.on('pointerout', () => survoler(null));
+      n.vue.alpha = 0;
       coucheNoeuds.addChild(n.vue);
     }
 
@@ -63,6 +76,10 @@
     for (const n of noeuds.values()) {
       for (const t of n.themes || []) traits.push({ a: n, b: noeuds.get(t), couleur: noeuds.get(t).couleur, largeur: 3 });
       if (n.parent) traits.push({ a: n, b: noeuds.get(n.parent), couleur: '#8a8e99', largeur: 2 });
+    }
+    for (const r of donnees.relations) {
+      const [a, b] = [noeuds.get(r.a), noeuds.get(r.b)];
+      traits.push({ a, b, couleur: a.couleur, largeur: 5, relation: true });
     }
     for (const l of donnees.traits) {
       const a = noeuds.get(l.source);
@@ -93,6 +110,7 @@
     fils.clear();
     for (const t of traits) {
       if (!t.visible) continue;
+      const alpha = Math.min(t.alpha, t.a.vue.alpha * 1.2, t.b.vue.alpha * 1.2);
       const { x: ax, y: ay } = t.a.vue;
       const { x: bx, y: by } = t.b.vue;
       const dx = bx - ax;
@@ -102,14 +120,21 @@
       const fleche = t.sens * Math.min(d * 0.13, 60) + oscille;
       const cx = (ax + bx) / 2 - (dy / d) * fleche;
       const cy = (ay + by) / 2 + (dx / d) * fleche;
-      fils.moveTo(ax, ay).quadraticCurveTo(cx, cy, bx, by).stroke({ width: t.largeur, color: t.couleur });
-      if (t.largeur > 2) {
-        fils.moveTo(ax, ay).quadraticCurveTo(cx, cy, bx, by).stroke({ width: 0.8, color: '#ffffff', alpha: 0.6 });
+      fils.moveTo(ax, ay).quadraticCurveTo(cx, cy, bx, by).stroke({ width: t.largeur, color: t.couleur, alpha });
+      if (t.largeur > 2 && !t.relation) {
+        fils.moveTo(ax, ay).quadraticCurveTo(cx, cy, bx, by).stroke({ width: 0.8, color: '#ffffff', alpha: 0.6 * alpha });
       }
       if (t.pastille) t.pastille.position.set((ax + 2 * cx + bx) / 4, (ay + 2 * cy + by) / 4);
     }
   }
-  app.ticker.add(() => dessinerFils(performance.now()));
+  app.ticker.add(() => {
+    if (monde.scale.x !== zoomAffiche) filtrer();
+    for (const n of noeuds.values()) {
+      const ecart = n.alpha - n.vue.alpha;
+      n.vue.alpha = immobile.matches || Math.abs(ecart) < 0.02 ? n.alpha : n.vue.alpha + ecart * 0.2;
+    }
+    dessinerFils(performance.now());
+  });
 
   // ---------- Filtre par thème ----------
   const cases = [...$('filtres').querySelectorAll('input')];
@@ -133,19 +158,107 @@
         if (['post', 'comment'].includes(t.a.type) && visibles.has(t.b.cle)) visibles.add(t.a.cle);
       }
     }
+    zoomAffiche = monde.scale.x;
+    detail = zoomAffiche >= SEUIL_DETAIL;
+    if (corps.visible) dessinerSilhouette(corps, 2.5 / zoomAffiche); // même épaisseur à tous les zooms
+    const centre = noeuds.get(ouvert) || survole;
+    const proches = centre ? voisinage(centre) : null;
+    const montre = (n) => {
+      if (detail || (proches && proches.has(n.cle) && n.type !== 'oeuvre')) return true;
+      if (n.type === 'theme') return n.niveau < 3 || coches.has(n.cle);
+      if (n.type === 'oeuvre') return !tout && coches.size > 0;
+      return !n.parent || montre(noeuds.get(n.parent));
+    };
     for (const n of noeuds.values()) {
-      const visible = visibles.has(n.cle);
-      n.vue.visible = visible || n.type === 'theme';
-      n.vue.alpha = visible ? 1 : 0.22;
+      const retenu = visibles.has(n.cle);
+      n.vue.visible = (retenu || n.type === 'theme') && montre(n);
+      n.alpha = !retenu ? 0.22 : proches && !proches.has(n.cle) ? 0.15 : 1;
+      if (trace && trace.premier === n) n.alpha = 0.55;
+      if (!n.vue.visible) n.vue.alpha = 0;
     }
+    disposerNuage(centre);
     for (const t of traits) {
       const themes = t.a.type === 'theme' && t.b.type === 'theme';
-      t.visible = themes
+      const retenu = themes
         ? tout || coches.has(t.a.cle) || coches.has(t.b.cle)
         : visibles.has(t.a.cle) && visibles.has(t.b.cle);
-      if (t.pastille) t.pastille.visible = t.visible;
+      t.visible = retenu && t.a.vue.visible && t.b.vue.visible;
+      const actif = centre && (t.a === centre || t.b === centre);
+      t.alpha = centre ? (actif ? 1 : 0.06) : t.relation ? 0.5 : 1;
+      if (t.pastille) { t.pastille.visible = t.visible; t.pastille.alpha = t.alpha; }
     }
   }
+
+  // ---------- Mise en valeur au survol, ou à l'ouverture d'un élément ----------
+  /** Éléments à garder nets autour d'un élément : ses relations, ses œuvres, ses petits thèmes. */
+  function voisinage(centre) {
+    const cles = new Set([centre.cle]);
+    const famille = centre.dans || centre.cle;
+    for (const n of noeuds.values()) {
+      if (n.cle === famille || n.dans === famille) cles.add(n.cle);
+      if ((n.themes || []).includes(centre.cle)) cles.add(n.cle);
+    }
+    for (const t of traits) {
+      if (t.a === centre) cles.add(t.b.cle);
+      if (t.b === centre) cles.add(t.a.cle);
+    }
+    return cles;
+  }
+
+  /**
+   * Taille des noms à l'écran, selon le zoom. En vue d'ensemble, les petits thèmes du parent survolé
+   * se rangent en lignes sous lui, dans une taille lisible ; ailleurs, chacun est à sa place.
+   */
+  function disposerNuage(centre) {
+    const z = zoomAffiche;
+    for (const n of noeuds.values()) {
+      if (n.nuage) n.vue.position.set(n.x, n.y);
+      n.nuage = false;
+      if (n.type === 'theme') {
+        const petit = n.niveau === 3 ? 15 / (n.police * z) : 0;
+        n.vue.scale.set(Math.max(petit, Math.min(1, 84 / (n.police * z))));
+      }
+    }
+    if (detail || !centre || centre.type !== 'theme') return;
+    const parent = noeuds.get(centre.dans || centre.cle);
+    const lignes = [];
+    for (const n of noeuds.values()) {
+      if (n.dans !== parent.cle || !n.vue.visible) continue;
+      const l = n.vue.taille.l * n.vue.scale.x;
+      let ligne = lignes[lignes.length - 1];
+      if (!ligne || ligne.l + l > 420 / z) lignes.push(ligne = { l: 0, h: 0, noms: [] });
+      ligne.noms.push([n, ligne.l + l / 2]);
+      ligne.l += l;
+      ligne.h = Math.max(ligne.h, n.vue.taille.h * n.vue.scale.x);
+    }
+    const hauteur = lignes.reduce((s, l) => s + l.h, 0);
+    const demi = (parent.vue.taille.h / 2) * parent.vue.scale.x;
+    const dessous = monde.y + (parent.y + demi + hauteur) * z < app.screen.height - 70;
+    let y = dessous ? parent.y + demi : parent.y - demi - hauteur;
+    for (const ligne of lignes) {
+      for (const [n, x] of ligne.noms) {
+        n.nuage = true;
+        n.vue.position.set(parent.x - ligne.l / 2 + x, y + ligne.h / 2);
+        coucheNoeuds.addChild(n.vue); // au premier plan
+      }
+      y += ligne.h;
+    }
+  }
+
+  let sortie;
+  function survoler(n) {
+    if (geste) return;
+    clearTimeout(sortie);
+    const changer = () => { if (survole !== n) { survole = n; filtrer(); } };
+    // Un délai à la sortie laisse le temps d'atteindre un petit thème qui vient d'apparaître.
+    if (n) changer(); else sortie = setTimeout(changer, 700);
+  }
+
+  function epingler(cle) {
+    ouvert = cle;
+    filtrer();
+  }
+
   $('filtres').addEventListener('change', filtrer);
   $('filtres').addEventListener('submit', (e) => e.preventDefault());
   $('tout').addEventListener('click', () => { cases.forEach((c) => { c.checked = false; }); filtrer(); });
@@ -153,18 +266,24 @@
   // ---------- Caméra ----------
   function zoomer(facteur, x = app.screen.width / 2, y = app.screen.height / 2) {
     const avant = monde.scale.x;
-    const apres = Math.min(2.5, Math.max(0.12, avant * facteur));
+    const apres = Math.min(2.5, Math.max(0.06, avant * facteur));
     monde.position.set(x - (x - monde.x) * (apres / avant), y - (y - monde.y) * (apres / avant));
     monde.scale.set(apres);
   }
 
   function ajuster() {
+    // Le cadrage se fait sur la vue d'ensemble : thèmes visibles sans zoom, ou éléments filtrés.
+    monde.scale.set(SEUIL_DETAIL / 2);
+    survole = null;
+    filtrer();
     const v = [...noeuds.values()].filter((n) => n.vue.visible);
     if (!v.length) return;
-    const g = Math.min(...v.map((n) => n.vue.x - n.vue.taille.l / 2));
-    const d = Math.max(...v.map((n) => n.vue.x + n.vue.taille.l / 2));
-    const h = Math.min(...v.map((n) => n.vue.y - n.vue.taille.h / 2));
-    const b = Math.max(...v.map((n) => n.vue.y + n.vue.taille.h / 2));
+    const cadres = v.map(({ vue }) => ({ x: vue.x, y: vue.y, l: vue.taille.l / 2, h: vue.taille.h / 2 }));
+    if (corps.visible) cadres.push({ x: 0, y: 0, ...SILHOUETTE });
+    const g = Math.min(...cadres.map((c) => c.x - c.l));
+    const d = Math.max(...cadres.map((c) => c.x + c.l));
+    const h = Math.min(...cadres.map((c) => c.y - c.h));
+    const b = Math.max(...cadres.map((c) => c.y + c.h));
     const { width: L, height: H } = app.screen;
     const [haut, bas] = [90, 80];
     const echelle = Math.min(1.1, (L - 40) / (d - g), (H - haut - bas) / (b - h));
@@ -173,11 +292,11 @@
   }
 
   function centrer(n) {
-    if (monde.scale.x < 0.7) monde.scale.set(0.7);
+    if (monde.scale.x < 0.5) monde.scale.set(0.5);
     const mobile = window.innerWidth <= 640;
     const x = mobile ? app.screen.width / 2 : (app.screen.width - 380) / 2;
     const y = app.screen.height * (mobile ? 0.24 : 0.5);
-    monde.position.set(x - n.vue.x * monde.scale.x, y - n.vue.y * monde.scale.x);
+    monde.position.set(x - n.x * monde.scale.x, y - n.y * monde.scale.x);
   }
 
   scene.addEventListener('wheel', (e) => {
@@ -205,7 +324,7 @@
       geste = null;
       return;
     }
-    const deplace = Boolean(n && n.deplacable && !trace);
+    const deplace = Boolean(n && n.deplacable && !trace && !n.nuage);
     const cible = deplace ? n.vue : monde;
     geste = { n, deplace, cible, depart: { x: e.global.x, y: e.global.y }, origine: { x: cible.x, y: cible.y }, bouge: false };
   }
@@ -256,7 +375,10 @@
       if (g.deplace) deposer(g);
     } else if (g.n && e.type !== 'pointercancel') {
       if (trace) choisir(g.n);
-      else ouvrir(g.n.cle);
+      else {
+        if (!detail) centrer(g.n);
+        ouvrir(g.n.cle);
+      }
     }
   }
   window.addEventListener('pointerup', relacher);
@@ -284,6 +406,7 @@
       if (!r.ok) throw new Error('Cet élément n’est plus disponible. Rechargez la page.');
       $('panneau-contenu').innerHTML = await r.text(); // HTML rendu et échappé par le serveur
       montrerPanneau();
+      epingler(cle);
     } catch (err) {
       annoncer(err.message);
     }
@@ -304,7 +427,7 @@
         if (!window.confirm('Supprimer ce trait ?')) return;
         try {
           await api(`/api/traits/${l.id}`, { method: 'DELETE' });
-          $('panneau').hidden = true;
+          fermerPanneau();
           await charger();
         } catch (err) { annoncer(err.message); }
       });
@@ -315,16 +438,20 @@
     montrerPanneau();
   }
 
-  $('fermer').addEventListener('click', () => { $('panneau').hidden = true; });
+  function fermerPanneau() {
+    $('panneau').hidden = true;
+    epingler(null);
+  }
+  $('fermer').addEventListener('click', fermerPanneau);
 
   // ---------- Tracer un trait ----------
   let trace = null; // { premier, second }
 
   function modeTrace(actif) {
-    if (trace && trace.premier) trace.premier.vue.alpha = 1;
     trace = actif ? {} : null;
+    filtrer();
     $('tracer').setAttribute('aria-pressed', String(actif));
-    if (actif) $('panneau').hidden = true;
+    if (actif) fermerPanneau();
     annoncer(actif ? 'Choisissez le premier élément à relier.' : '', 0);
   }
 
@@ -334,7 +461,7 @@
         return annoncer('Choisissez un thème, une œuvre, ou un post ou commentaire à vous.', 0);
       }
       trace.premier = n;
-      n.vue.alpha = 0.55;
+      filtrer();
       return annoncer(`Reliez ${NOMS[n.type]} « ${nommer(n)} » à un second élément.`, 0);
     }
     const p = trace.premier;
@@ -380,7 +507,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (trace && !trace.second) { modeTrace(false); filtrer(); } else $('panneau').hidden = true;
+    if (trace && !trace.second) { modeTrace(false); filtrer(); } else fermerPanneau();
   });
 
   // ---------- Premier affichage ----------

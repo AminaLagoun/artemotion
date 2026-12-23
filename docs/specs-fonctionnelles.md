@@ -12,10 +12,10 @@ Artemotion rassemble des images, vidéos, sons, textes, PDF et liens sur la repr
 | **Œuvre** | Une fiche : titre, auteur, date, support, édition facultative. Elle est reliée à un ou plusieurs thèmes. |
 | **Média** | Une image, une vidéo, un son, un document, un texte ou un lien rattaché à un seul thème. Il vient de Notion ou d'un membre. |
 | **Post** | Une publication libre d'un membre : texte, lien ou image. |
-| **Commentaire** | Un texte sous une œuvre, sous un post, ou posé librement sur la carte. |
+| **Commentaire** | Un texte sous une œuvre, un thème ou un post, ou posé librement sur la carte. |
 | **Trait** | Un lien tracé à la main entre deux éléments de la carte. Il peut porter un texte, un lien ou une image. |
 
-Une œuvre et un média sont distincts : l'œuvre est une fiche de catalogue, sans fichier ; le média est un contenu à voir ou à écouter.
+Une œuvre et un média sont distincts : l'œuvre est une fiche de catalogue, qui peut porter un lien, un texte (10 000 caractères), une image (5 Mo) et un PDF (20 Mo), tous facultatifs ; le média est un contenu à voir ou à écouter.
 
 ## Rôles et droits
 
@@ -45,6 +45,21 @@ Les œuvres importées de Notion n'appartiennent à aucun membre : seul un admin
 ### Carte (`/`)
 
 - Affiche les thèmes, œuvres, posts et commentaires, reliés par des traits. Chaque œuvre est reliée à tous ses thèmes.
+- Les thèmes sont hiérarchisés par la taille de leur nom :
+
+| Niveau | Règle | Affichage |
+|---|---|---|
+| Émotion | huit émotions choisies | très grand, couleur propre |
+| Important | 80 contenus ou plus (médias et œuvres) | grand |
+| Moyen | de 20 à 79 contenus | plus petit |
+| Petit | moins de 20 contenus | caché ; visible au survol du thème dont il dépend, ou en zoomant |
+
+- Un **corps dessiné au trait** occupe le centre. Les thèmes du corps et des sens y sont écrits à leur place (visage dans la tête, sein sur la poitrine…). Les autres thèmes sont autour.
+- Le panneau d'un thème propose d'**ouvrir son dossier Google Drive**, s'il en a un. Le contenu du dossier n'est pas copié sur le site.
+- Des traits fins montrent les relations entre thèmes. Survoler un thème met en valeur ses relations et ses petits thèmes, et estompe le reste.
+- Les œuvres apparaissent en zoomant, en ouvrant un thème ou en utilisant les filtres.
+- Le niveau et le parent d'un thème peuvent être imposés dans `config/hierarchie.json`. Par exemple, les siècles et styles historiques dépendent de « fictions historique ».
+- Sous 30 thèmes, aucun n'est caché. Un petit thème sans parent reste visible.
 - On déplace la carte à la souris ou au doigt, on zoome à la molette, en pinçant ou avec les boutons. « Tout voir » recadre l'ensemble.
 - Des filtres par thème masquent les œuvres des autres thèmes ; les thèmes non choisis restent visibles, estompés. Le choix est gardé pendant la session du navigateur.
 - Un clic sur un élément ouvre son détail dans un panneau. Celui d'un thème mène à sa page de médias.
@@ -69,10 +84,12 @@ Un sommaire, puis les œuvres et les médias par sections. Les sections vides so
 | Documents | Les PDF s'ouvrent dans un onglet ; les autres formats se téléchargent |
 | Liens | Ouverture dans un nouvel onglet |
 
-Un membre peut y ajouter une image, un texte, un lien, une vidéo ou un son. Ses ajouts s'affichent après ceux de Notion, avec son pseudo.
+Un membre peut y ajouter une image, un texte, un lien, une vidéo ou un son. Ses ajouts s'affichent après ceux de Notion, avec son pseudo. Les commentaires du thème sont en bas de la page, et dans son panneau sur la carte.
 
 ### Œuvres, posts, commentaires
 
+- Une œuvre est liée à **au moins un thème** : le formulaire refuse l'envoi sinon.
+- L'image d'une œuvre est réduite dans le navigateur avant l'envoi : 1 600 pixels au plus, en WebP. Les GIF ne sont pas compressés, pour garder leur animation.
 - `/oeuvres` et `/posts` listent les éléments ; chacun a sa page de détail avec ses commentaires.
 - `/comments` montre à un membre ses propres commentaires.
 
@@ -103,7 +120,7 @@ Toute suppression demande une confirmation et est définitive.
 
 | On supprime… | Disparaissent aussi | Restent |
 |---|---|---|
-| un thème | ses médias et leurs fichiers, ses traits | ses œuvres |
+| un thème | ses médias et leurs fichiers, ses commentaires, ses traits | ses œuvres |
 | une œuvre | ses commentaires, ses traits | ses thèmes |
 | un post | son image, ses commentaires, ses traits | |
 | un compte | ses posts, médias, commentaires et traits | ses œuvres, qui restent au catalogue |

@@ -1,6 +1,7 @@
 const Comment = require('../models/Comment');
 const Oeuvre = require('../models/Oeuvre');
 const Post = require('../models/Post');
+const Theme = require('../models/Theme');
 const Link = require('../models/Link');
 const { erreur, estAdmin, estProprietaire } = require('../middleware/auth');
 const { texte, effacerImages } = require('../middleware/contenu');
@@ -19,13 +20,17 @@ function chargerLeMien(req) {
   return comment;
 }
 
-function parentDe({ post_id, oeuvre_id }) {
+function parentDe({ post_id, oeuvre_id, theme_id }) {
   if (post_id) return { type: 'post', element: Post.find(post_id) };
   if (oeuvre_id) return { type: 'oeuvre', element: Oeuvre.find(oeuvre_id) };
+  if (theme_id) {
+    const theme = Theme.find(theme_id);
+    return { type: 'theme', element: theme && { ...theme, titre: theme.nom } };
+  }
   return null;
 }
 
-/** Retour là où l'on était : le panneau de la carte, ou la page du post / de l'œuvre. */
+/** Retour là où l'on était : le panneau de la carte, ou la page de l'élément commenté. */
 function retour(req, cle) {
   if (req.body.carte === '1' || cle.startsWith('comment-')) return `/?ouvrir=${cle}`;
   const [type, id] = cle.split('-');
@@ -46,15 +51,16 @@ module.exports = {
   },
 
   create: (req, res) => formulaire(res, 'create',
-    { comment: { texte: '', post_id: '', oeuvre_id: '' }, parent: null, carte: '1' }),
+    { comment: { texte: '', post_id: '', oeuvre_id: '', theme_id: '' }, parent: null, carte: '1' }),
 
   store(req, res) {
     const comment = {
       texte: texte(req.body.texte, 1000),
       post_id: Number(req.body.post_id) || null,
       oeuvre_id: Number(req.body.oeuvre_id) || null,
+      theme_id: Number(req.body.theme_id) || null,
     };
-    if (comment.post_id && comment.oeuvre_id) throw erreur(400, 'Commentez un seul élément à la fois.');
+    if ([comment.post_id, comment.oeuvre_id, comment.theme_id].filter(Boolean).length > 1) throw erreur(400, 'Commentez un seul élément à la fois.');
     const parent = parentDe(comment);
     if (parent && !parent.element) throw erreur(404, 'L’élément commenté n’existe plus.');
     if (!comment.texte) {

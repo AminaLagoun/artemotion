@@ -2,9 +2,10 @@
 <div class="titre-page"><h1><%= theme.nom %></h1><% if (user) { %><a class="bouton" href="/themes/<%= theme.id %>/medias/create">Ajouter un média</a><% } %></div>
 <p><a href="/themes">Tous les thèmes</a></p>
 <% if (!sections.length && !oeuvres.length) { %><p>Ce thème est encore vide.</p><% } %>
-<% if (sections.length > 1) { %>
+<% if (sections.length) { %>
 <nav class="sommaire" aria-label="Contenu du thème">
   <% sections.forEach((s) => { %><a href="#<%= s.type %>"><%= s.nom %> (<%= s.medias.length %>)</a><% }) %>
+  <a href="#commentaires">Commentaires (<%= comments.length %>)</a>
 </nav>
 <% } %>
 <% if (oeuvres.length) { %>
@@ -42,4 +43,5 @@
   </div>
 </section>
 <% }) %>
+<%- include('../partials/commentaires.html', { champ: 'theme_id', id: theme.id }) %>
 <%- include('../partials/footer.html') %>

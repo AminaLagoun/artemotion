@@ -42,6 +42,7 @@ erDiagram
   users |o--o{ medias : ajoute
   posts |o--o{ comments : recoit
   oeuvres |o--o{ comments : recoit
+  themes |o--o{ comments : recoit
 ```
 
 | Table | Colonnes principales |
@@ -49,11 +50,11 @@ erDiagram
 | `users` | `pseudo` (unique), `mot_de_passe` (haché), `role` (`user` ou `admin`) |
 | `sessions` | `jeton` (empreinte), `user_id`, `expire_le` |
 | `themes` | `nom` (unique), `couleur`, `categorie`, `x`, `y` |
-| `oeuvres` | `user_id` (facultatif), `titre`, `auteur`, `edition`, `date`, `support`, `x`, `y` |
+| `oeuvres` | `user_id` (facultatif), `titre`, `auteur`, `edition`, `date`, `support`, `lien`, `texte`, `image`, `pdf` (fichiers dans `data/medias`), `x`, `y` |
 | `oeuvre_themes` | `oeuvre_id`, `theme_id` |
 | `medias` | `theme_id`, `user_id` (membre) ou `notion_id` (import), `type`, `titre`, `texte`, `url`, `fichier`, `ordre` |
 | `posts` | `user_id`, `titre`, `type`, `texte`, `url`, `image`, `x`, `y` |
-| `comments` | `user_id`, `post_id` ou `oeuvre_id` (ou aucun), `texte`, `x`, `y` |
+| `comments` | `user_id`, `post_id`, `oeuvre_id` ou `theme_id` (un seul, ou aucun), `texte`, `x`, `y` |
 | `links` | `user_id`, source et cible (type et identifiant), `type`, `texte`, `url`, `image` |
 
 - `medias.type` vaut `image`, `video`, `son`, `document`, `texte` ou `lien`.
@@ -62,7 +63,7 @@ erDiagram
 
 ### Versions du schéma
 
-`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2) et `medias-membres.sql` (version 3) si nécessaire. Pour une version 4, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 4` et son test dans `database.js`.
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4) et `oeuvres-contenu.sql` (version 5) si nécessaire. Pour une version 6, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 6` et son test dans `database.js`.
 
 ## Adresses
 
@@ -98,7 +99,10 @@ Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de 
 ## Disposition de la carte
 
 - **Ajout d'un élément** : il prend la première place libre, en spirale autour de ses thèmes ou de ce qu'il commente.
-- **Redisposition complète** (`models/disposition.js`) : les thèmes qui partagent des œuvres se rapprochent, puis chaque œuvre se place près du centre de ses thèmes, sans recouvrement. Elle remplace les positions choisies à la main et n'est lancée que par `import-notion -- --carte`.
+- **Hiérarchie** (`models/Hierarchie.js`) : calcule le niveau, la couleur et le parent de chaque thème, et les relations. Les réglages sont dans `config/hierarchie.json`, modifiable sans programmer ; redémarrer le site ensuite.
+- **Corps** (`public/js/silhouette.js`) : contour affiché au-delà de 30 thèmes. Place et taille des noms : `silhouette` dans `config/hierarchie.json`.
+- **Dossiers Drive** : `npm run dossiers-drive` crée les liens décrits dans `data/dossiers-drive.json` (hors de Git) et les thèmes manquants. Lancer ensuite `npm run hierarchie`.
+- **Redisposition complète** (`models/disposition.js`) : les thèmes se rangent par catégorie et se rapprochent de ceux auxquels ils sont reliés ; les petits thèmes et les œuvres se placent autour, sans recouvrement. Elle remplace les positions choisies à la main. Elle est lancée par `npm run hierarchie`, qui crée aussi les émotions manquantes, et par `import-notion -- --carte`.
 
 ## Sécurité
 

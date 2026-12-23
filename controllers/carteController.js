@@ -1,4 +1,4 @@
-const Theme = require('../models/Theme');
+const { decrire } = require('../models/Hierarchie');
 const Oeuvre = require('../models/Oeuvre');
 const Post = require('../models/Post');
 const Comment = require('../models/Comment');
@@ -24,15 +24,22 @@ function lireCle(cle) {
 }
 
 module.exports = {
-  accueil: (req, res) => res.render('home/index', { themes: Theme.all() }),
+  accueil: (req, res) => res.render('home/index', {
+    // Les filtres suivent l'ordre d'importance : émotions, puis thèmes les plus fournis.
+    themes: decrire().themes.sort((a, b) => b.emotion - a.emotion || b.contenus - a.contenus),
+  }),
 
   donnees(req, res) {
     const noeud = (type, l, reste) => ({
       cle: `${type}-${l.id}`, type, x: l.x, y: l.y, deplacable: deplacable(req.user, type, l), ...reste,
     });
+    const { themes, relations } = decrire();
     res.json({
       noeuds: [
-        ...Theme.all().map((t) => noeud('theme', t, { titre: t.nom, couleur: t.couleur })),
+        ...themes.map((t) => noeud('theme', t, {
+          titre: t.nom, couleur: t.couleur, niveau: t.niveau, police: t.police, lignes: t.lignes,
+          dans: t.parent ? `theme-${t.parent}` : null,
+        })),
         ...Oeuvre.all().map((o) => noeud('oeuvre', o, {
           titre: o.titre, auteur: o.auteur, date: o.date, support: o.support,
           themes: o.themes.map((t) => `theme-${t.id}`),
@@ -42,9 +49,11 @@ module.exports = {
         })),
         ...Comment.all().map((c) => noeud('comment', c, {
           texte: c.texte, auteur: c.pseudo,
-          parent: c.post_id ? `post-${c.post_id}` : c.oeuvre_id ? `oeuvre-${c.oeuvre_id}` : null,
+          parent: c.post_id ? `post-${c.post_id}` : c.oeuvre_id ? `oeuvre-${c.oeuvre_id}` : c.theme_id ? `theme-${c.theme_id}` : null,
         })),
       ],
+      silhouette: themes.some((t) => t.silhouette),
+      relations: relations.map((r) => ({ a: `theme-${r.a}`, b: `theme-${r.b}` })),
       traits: Link.all().map((l) => ({
         id: l.id, source: `${l.source_type}-${l.source_id}`, cible: `${l.cible_type}-${l.cible_id}`,
         type: l.type, texte: l.texte, url: l.url, image: l.image, auteur: l.pseudo,
