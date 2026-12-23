@@ -39,7 +39,8 @@ module.exports = {
   panneau(req, res) {
     const theme = charger(req);
     res.render('themes/_detail', {
-      theme, oeuvres: Theme.oeuvres(theme.id), medias: Media.compter(theme.id), comments: Comment.duTheme(theme.id), carte: true,
+      theme, oeuvres: Theme.oeuvres(theme.id), medias: Media.compter(theme.id), dossiers: Media.dossiersDrive(theme.id),
+      comments: Comment.duTheme(theme.id), carte: true,
     });
   },
 };

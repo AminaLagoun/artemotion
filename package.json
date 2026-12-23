@@ -8,6 +8,8 @@
     "start": "node server.js",
     "admin": "node scripts/admin.js",
     "import-notion": "node scripts/import-notion.js",
+    "dossiers-drive": "node scripts/dossiers-drive.js",
+    "hierarchie": "node scripts/hierarchie.js",
     "test": "mocha --exit test/*.test.js"
   },
   "engines": {

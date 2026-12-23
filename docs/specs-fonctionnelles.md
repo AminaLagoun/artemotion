@@ -45,6 +45,21 @@ Les œuvres importées de Notion n'appartiennent à aucun membre : seul un admin
 ### Carte (`/`)
 
 - Affiche les thèmes, œuvres, posts et commentaires, reliés par des traits. Chaque œuvre est reliée à tous ses thèmes.
+- Les thèmes sont hiérarchisés par la taille de leur nom :
+
+| Niveau | Règle | Affichage |
+|---|---|---|
+| Émotion | huit émotions choisies | très grand, couleur propre |
+| Important | 80 contenus ou plus (médias et œuvres) | grand |
+| Moyen | de 20 à 79 contenus | plus petit |
+| Petit | moins de 20 contenus | caché ; visible au survol du thème dont il dépend, ou en zoomant |
+
+- Un **corps dessiné au trait** occupe le centre. Les thèmes du corps et des sens y sont écrits à leur place (visage dans la tête, sein sur la poitrine…). Les autres thèmes sont autour.
+- Le panneau d'un thème propose d'**ouvrir son dossier Google Drive**, s'il en a un. Le contenu du dossier n'est pas copié sur le site.
+- Des traits fins montrent les relations entre thèmes. Survoler un thème met en valeur ses relations et ses petits thèmes, et estompe le reste.
+- Les œuvres apparaissent en zoomant, en ouvrant un thème ou en utilisant les filtres.
+- Le niveau et le parent d'un thème peuvent être imposés dans `config/hierarchie.json`. Par exemple, les siècles et styles historiques dépendent de « fictions historique ».
+- Sous 30 thèmes, aucun n'est caché. Un petit thème sans parent reste visible.
 - On déplace la carte à la souris ou au doigt, on zoome à la molette, en pinçant ou avec les boutons. « Tout voir » recadre l'ensemble.
 - Des filtres par thème masquent les œuvres des autres thèmes ; les thèmes non choisis restent visibles, estompés. Le choix est gardé pendant la session du navigateur.
 - Un clic sur un élément ouvre son détail dans un panneau. Celui d'un thème mène à sa page de médias.

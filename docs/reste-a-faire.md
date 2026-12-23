@@ -30,8 +30,8 @@ Comparaison avec [consignes.md](consignes.md).
 
 ## Limites connues
 
-- **Carte dense** : avec 148 thèmes, les noms sont petits en vue d'ensemble et la barre de filtres est très longue.
-- **Thèmes isolés** : une centaine de thèmes n'ont aucune œuvre, donc aucun lien sur la carte.
+- **Filtres** : la barre compte autant de boutons que de thèmes, elle est très longue.
+- **Relations à confirmer** : dans `config/hierarchie.json`, celles notées `proximite` ont été déduites de mots voisins dans le PDF d'exemple, pas d'une flèche.
 - **Médias non modifiables** : on peut ajouter ou supprimer un média, pas le corriger.
 - **Œuvres sans image** : une œuvre ne peut pas être reliée à un média.
 - **Images lourdes** : les originaux sont affichés sans version réduite ; certains dépassent 5 Mo.
@@ -46,10 +46,6 @@ Comparaison avec [consignes.md](consignes.md).
 3. **Hébergement** avec au moins 10 Go de disque, HTTPS (`TRUST_PROXY=1`) et sauvegarde régulière de `data/`.
 4. **Compte administrateur** : à créer avec `npm run admin -- <pseudo>`.
 5. **Données personnelles** : informer les membres (compte, cookie de session, lecteurs YouTube et Vimeo).
-
-## Prochaine étape proposée
-
-Regrouper les thèmes de la carte par catégorie et filtrer par catégorie, pour la rendre lisible.
 
 ## Décisions à prendre
 

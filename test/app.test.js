@@ -278,6 +278,52 @@ describe('Artemotion', () => {
     assert.ok(o.every((a, i) => o.slice(i + 1).every((b) => Math.abs(a.x - b.x) >= 238 || Math.abs(a.y - b.y) >= 128)));
   });
 
+  it('hiérarchise les thèmes et cache les petits derrière un parent', async () => {
+    const Theme = require('../models/Theme');
+    const { decrire } = require('../models/Hierarchie');
+    const { db: base } = require('../config/database');
+    assert.ok(decrire().themes.every((t) => t.niveau < 3), 'une petite base ne cache rien');
+    const ids = [];
+    const creer = (nom, categorie = '') => { const id = Theme.create({ nom, categorie }); ids.push(id); return id; };
+    for (let i = 0; i < 32; i++) creer(`banal ${i}`);
+    const gros = creer('poesie', 'arts');
+    const petit = creer('opera', 'arts');
+    const relie = creer('mariage', 'humain');
+    const seul = creer('orphelin');
+    const ajout = base.prepare("INSERT INTO medias (theme_id, type, texte) VALUES (?, 'texte', 'x')");
+    for (let i = 0; i < 80; i++) ajout.run(gros);
+    const amour = Theme.findByNom('amour') || { id: creer('amour') };
+    const t = new Map(decrire().themes.map((x) => [x.id, x]));
+    assert.deepStrictEqual([gros, petit, relie, seul, amour.id].map((id) => t.get(id).niveau), [1, 3, 3, 2, 1]);
+    assert.strictEqual(t.get(petit).parent, gros);
+    assert.strictEqual(t.get(relie).parent, amour.id);
+    const d = await carte(visiteur);
+    const cles = [`theme-${amour.id}`, `theme-${relie}`].sort().join();
+    assert.ok(d.relations.some((r) => [r.a, r.b].sort().join() === cles));
+    assert.strictEqual(d.noeuds.find((n) => n.cle === `theme-${relie}`).dans, `theme-${amour.id}`);
+    // Niveau imposé, et parent caché : on remonte jusqu'au premier thème visible.
+    const mouvement = creer('mouvement', 'technique art');
+    const [action, aventure] = [creer('action', 'genres'), creer('aventure', 'genres')];
+    for (const id of [mouvement, action, aventure]) for (let i = 0; i < 30; i++) ajout.run(id);
+    const u = new Map(decrire().themes.map((x) => [x.id, x]));
+    assert.deepStrictEqual([mouvement, action, aventure].map((id) => u.get(id).niveau), [2, 3, 3]);
+    assert.deepStrictEqual([action, aventure].map((id) => u.get(id).parent), [mouvement, mouvement]);
+    // Le corps : le visage garde sa place dans le dessin, les autres thèmes restent dehors.
+    assert.strictEqual((await carte(visiteur)).silhouette, false);
+    const visage = creer('visage', 'corps');
+    for (let i = 0; i < 30; i++) ajout.run(visage);
+    base.prepare("INSERT INTO medias (theme_id, type, url) VALUES (?, 'lien', 'https://drive.google.com/drive/folders/abc?usp=x')").run(visage);
+    await request(app).get(`/themes/${visage}/panneau`).expect(200, /Ouvrir le dossier Google Drive/);
+    require('../models/disposition')();
+    const dessin = await carte(visiteur);
+    assert.strictEqual(dessin.silhouette, true);
+    assert.ok(dessin.noeuds.filter((n) => n.type === 'theme' && n.cle !== `theme-${visage}`).every((n) => Math.abs(n.x) > 900 || n.y < -3300 || n.y > 3300));
+    const p = decrire().themes;
+    assert.strictEqual(p.find((x) => x.id === visage).y, -2650);
+    assert.ok(p.every((a, i) => p.slice(i + 1).every((b) => Math.abs(a.x - b.x) >= (a.l + b.l) / 2 - 2 || Math.abs(a.y - b.y) >= (a.h + b.h) / 2 - 2)));
+    ids.forEach((id) => Theme.delete(id));
+  });
+
   it('importe des blocs Notion et affiche les médias d’un thème', async () => {
     const Media = require('../models/Media');
     const Theme = require('../models/Theme');

@@ -30,6 +30,16 @@ module.exports = {
 
   compter: (id) => db.prepare('SELECT COUNT(*) n FROM medias WHERE theme_id = ?').get(id).n,
 
+  /** Dossiers Google Drive liés à un thème, chacun une seule fois. */
+  dossiersDrive(id) {
+    const vus = new Map();
+    for (const { url } of db.prepare("SELECT url FROM medias WHERE theme_id = ? AND type = 'lien' ORDER BY ordre, id").all(id)) {
+      const [, dossier] = /^https:\/\/drive\.google\.com\/drive\/(?:u\/\d\/)?folders\/([\w-]+)/.exec(url) || [];
+      if (dossier && !vus.has(dossier)) vus.set(dossier, url);
+    }
+    return [...vus.values()];
+  },
+
   fichiersDe: (id) => db.prepare("SELECT fichier FROM medias WHERE theme_id = ? AND fichier <> ''")
     .all(id).map((m) => m.fichier),
 

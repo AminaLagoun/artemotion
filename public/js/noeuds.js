@@ -39,9 +39,12 @@
 
   const dessins = {
     theme(n) {
-      const t = texte(n.titre, 72, { fontWeight: '800', letterSpacing: -2, fill: n.couleur, padding: 8, wordWrap: true, wordWrapWidth: 560, align: 'center' });
+      const t = texte(n.lignes.join('\n'), n.police, {
+        fontWeight: ['800', '700', '600'][n.niveau - 1], letterSpacing: -n.police / 36, lineHeight: n.police, fill: n.couleur,
+        padding: 12, align: 'center',
+      });
       const l = t.width + 24;
-      const h = Math.max(84, t.height);
+      const h = t.height + 12;
       t.anchor.set(0.5);
       t.position.set(l / 2, h / 2);
       const noeud = new PIXI.Container();
