@@ -50,7 +50,7 @@ erDiagram
 | `users` | `pseudo` (unique), `mot_de_passe` (haché), `role` (`user` ou `admin`) |
 | `sessions` | `jeton` (empreinte), `user_id`, `expire_le` |
 | `themes` | `nom` (unique), `couleur`, `categorie`, `x`, `y` |
-| `oeuvres` | `user_id` (facultatif), `titre`, `auteur`, `edition`, `date`, `support`, `x`, `y` |
+| `oeuvres` | `user_id` (facultatif), `titre`, `auteur`, `edition`, `date`, `support`, `lien`, `texte`, `image`, `pdf` (fichiers dans `data/medias`), `x`, `y` |
 | `oeuvre_themes` | `oeuvre_id`, `theme_id` |
 | `medias` | `theme_id`, `user_id` (membre) ou `notion_id` (import), `type`, `titre`, `texte`, `url`, `fichier`, `ordre` |
 | `posts` | `user_id`, `titre`, `type`, `texte`, `url`, `image`, `x`, `y` |
@@ -63,7 +63,7 @@ erDiagram
 
 ### Versions du schéma
 
-`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3) et `commentaires-themes.sql` (version 4) si nécessaire. Pour une version 5, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 5` et son test dans `database.js`.
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4) et `oeuvres-contenu.sql` (version 5) si nécessaire. Pour une version 6, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 6` et son test dans `database.js`.
 
 ## Adresses
 

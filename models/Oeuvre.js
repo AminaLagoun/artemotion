@@ -7,6 +7,8 @@ function enregistrerThemes(oeuvreId, themes) {
   for (const id of themes) ajout.run(oeuvreId, id);
 }
 
+const SANS_CONTENU = { lien: '', texte: '', image: '', pdf: '' };
+
 const themesDe = (id) => db.prepare(`
   SELECT t.* FROM themes t JOIN oeuvre_themes ot ON ot.theme_id = t.id
   WHERE ot.oeuvre_id = ? ORDER BY t.id`).all(id);
@@ -28,16 +30,16 @@ module.exports = {
       WHERE id IN (${o.themes.map(() => '?').join(',')})`).get(...o.themes);
     const { x, y } = placeLibre('oeuvre', { x: centre.x || 0, y: centre.y || 0 });
     const id = db.prepare(`
-      INSERT INTO oeuvres (user_id, titre, auteur, edition, date, support, x, y)
-      VALUES (@user_id, @titre, @auteur, @edition, @date, @support, @x, @y)`)
-      .run({ ...o, x, y }).lastInsertRowid;
+      INSERT INTO oeuvres (user_id, titre, auteur, edition, date, support, lien, texte, image, pdf, x, y)
+      VALUES (@user_id, @titre, @auteur, @edition, @date, @support, @lien, @texte, @image, @pdf, @x, @y)`)
+      .run({ ...SANS_CONTENU, ...o, x, y }).lastInsertRowid;
     enregistrerThemes(id, o.themes);
     return id;
   }),
 
   update: db.transaction((id, o) => {
     db.prepare(`UPDATE oeuvres SET titre = @titre, auteur = @auteur, edition = @edition,
-      date = @date, support = @support WHERE id = @id`).run({ ...o, id });
+      date = @date, support = @support, lien = @lien, texte = @texte, image = @image, pdf = @pdf WHERE id = @id`).run({ ...o, id });
     enregistrerThemes(id, o.themes);
   }),
 

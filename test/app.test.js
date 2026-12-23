@@ -257,6 +257,33 @@ describe('Artemotion', () => {
     await bob.get('/posts/create').expect('Location', '/connexion');
   });
 
+  it('joint un lien, un texte, une image et un PDF à une œuvre', async () => {
+    const theme1 = require('../models/Theme').all()[0].id;
+    const Oeuvre = require('../models/Oeuvre');
+    const fichier = (nom) => path.join(dossier, 'medias', nom);
+    const PDF = Buffer.from('%PDF-1.4 essai');
+    const agent = request.agent(app);
+    await agent.post('/inscription').type('form').send({ pseudo: 'joueuse', motDePasse: 'motdepasse1' }).expect(302);
+    const envoi = (url, champs) => agent.post(url).field({ titre: 'Jointe', auteur: 'A', date: '2020', support: 'Livre', ...champs });
+    await envoi('/oeuvres', {}).attach('pdf', PDF, 'a.pdf').expect(422, /au moins un thème/);
+    await envoi('/oeuvres', { themes: theme1, lien: 'javascript:alert(1)' }).expect(422, /adresse complète/);
+    await envoi('/oeuvres', { themes: theme1 }).attach('pdf', PNG, 'a.pdf').expect(422, /pas un PDF/);
+    await envoi('/oeuvres', { themes: theme1 }).attach('image', PDF, 'a.png').expect(422, /Choisissez une image/);
+    await envoi('/oeuvres', { themes: theme1, lien: 'https://example.org/o', texte: 'Un <b>\nDeux' })
+      .attach('image', PNG, 'a.png').attach('pdf', PDF, 'a.pdf').expect(302);
+    const o = Oeuvre.all().find((x) => x.titre === 'Jointe');
+    assert.ok(fs.existsSync(fichier(o.image)) && fs.existsSync(fichier(o.pdf)));
+    const page = (await visiteur.get(`/oeuvres/${o.id}`).expect(200)).text;
+    for (const s of ['https://example.org/o', 'Un &lt;b&gt;', o.image, o.pdf]) assert.ok(page.includes(s), s);
+    // Sans nouveau fichier, l'image reste ; le PDF est retiré sur demande.
+    await envoi(`/oeuvres/${o.id}/update`, { themes: theme1, retirer_pdf: 1 }).expect(302);
+    const apres = Oeuvre.find(o.id);
+    assert.deepStrictEqual([apres.image, apres.pdf, apres.lien], [o.image, '', '']);
+    assert.ok(!fs.existsSync(fichier(o.pdf)));
+    await agent.post(`/oeuvres/${o.id}/delete`).expect(302);
+    assert.ok(!fs.existsSync(fichier(o.image)));
+  });
+
   it('lit les tableaux d’œuvres de Notion et redispose la carte', async () => {
     const { lireOeuvres, memeOeuvre } = require('../scripts/oeuvres-notion');
     const lignes = [['AUTEUR', 'TITRE', 'Edition', 'Année', 'Support'], ['PUCCINI , ', 'Tosca  . ', 'Rome , ', '1900.', 'Opera'],

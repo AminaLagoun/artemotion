@@ -15,7 +15,7 @@ Artemotion rassemble des images, vidéos, sons, textes, PDF et liens sur la repr
 | **Commentaire** | Un texte sous une œuvre, un thème ou un post, ou posé librement sur la carte. |
 | **Trait** | Un lien tracé à la main entre deux éléments de la carte. Il peut porter un texte, un lien ou une image. |
 
-Une œuvre et un média sont distincts : l'œuvre est une fiche de catalogue, sans fichier ; le média est un contenu à voir ou à écouter.
+Une œuvre et un média sont distincts : l'œuvre est une fiche de catalogue, qui peut porter un lien, un texte (10 000 caractères), une image (5 Mo) et un PDF (20 Mo), tous facultatifs ; le média est un contenu à voir ou à écouter.
 
 ## Rôles et droits
 
@@ -88,6 +88,8 @@ Un membre peut y ajouter une image, un texte, un lien, une vidéo ou un son. Ses
 
 ### Œuvres, posts, commentaires
 
+- Une œuvre est liée à **au moins un thème** : le formulaire refuse l'envoi sinon.
+- L'image d'une œuvre est réduite dans le navigateur avant l'envoi : 1 600 pixels au plus, en WebP. Les GIF ne sont pas compressés, pour garder leur animation.
 - `/oeuvres` et `/posts` listent les éléments ; chacun a sa page de détail avec ses commentaires.
 - `/comments` montre à un membre ses propres commentaires.
 

@@ -1,5 +1,5 @@
 <%- include('../partials/erreurs.html', { erreurs }) %>
-<form method="post" action="<%= action %>" class="fiche">
+<form method="post" action="<%= action %>" enctype="multipart/form-data" class="fiche" id="form-oeuvre">
   <label>Auteur<input name="auteur" value="<%= oeuvre.auteur %>" maxlength="200" required></label>
   <label>Titre<input name="titre" value="<%= oeuvre.titre %>" maxlength="200" required></label>
   <label>Édition <small>(facultatif, par exemple pour une peinture)</small><input name="edition" value="<%= oeuvre.edition %>" maxlength="200"></label>
@@ -10,8 +10,32 @@
       <% supports.forEach((s) => { %><option <%= oeuvre.support === s ? 'selected' : '' %>><%= s %></option><% }) %>
     </select>
   </label>
+  <label>Lien vers l’œuvre <small>(facultatif)</small><input type="url" name="lien" value="<%= oeuvre.lien %>" placeholder="https://" maxlength="1000"></label>
+  <details <%= oeuvre.texte ? 'open' : '' %>>
+    <summary>Ajouter un texte</summary>
+    <label>Texte de l’œuvre <small>(10 000 caractères au plus)</small><textarea name="texte" rows="20" maxlength="10000"><%= oeuvre.texte %></textarea></label>
+  </details>
+  <details <%= oeuvre.image ? 'open' : '' %>>
+    <summary>Ajouter une image</summary>
+    <% if (oeuvre.image) { %>
+    <img class="apercu" src="/medias/<%= oeuvre.image %>" alt="Image actuelle">
+    <label class="puce"><input type="checkbox" name="retirer_image" value="1"> <span>Retirer cette image</span></label>
+    <% } %>
+    <label><%= oeuvre.image ? 'Remplacer l’image' : 'Image' %> <small>(PNG, JPEG, GIF ou WebP ; compressée avant l’envoi)</small>
+      <input type="file" name="image" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+    <p class="discret" id="etat-image" role="status"></p>
+  </details>
+  <details <%= oeuvre.pdf ? 'open' : '' %>>
+    <summary>Importer un PDF</summary>
+    <% if (oeuvre.pdf) { %>
+    <p><a href="/medias/<%= oeuvre.pdf %>" target="_blank">Voir le PDF actuel</a></p>
+    <label class="puce"><input type="checkbox" name="retirer_pdf" value="1"> <span>Retirer ce PDF</span></label>
+    <% } %>
+    <label><%= oeuvre.pdf ? 'Remplacer le PDF' : 'PDF' %> <small>(20 Mo au plus)</small><input type="file" name="pdf" accept="application/pdf"></label>
+  </details>
+  <p class="discret">N’ajoutez que des contenus que vous avez le droit de partager.</p>
   <fieldset>
-    <legend>Thèmes</legend>
+    <legend>Thèmes <small>(au moins un)</small></legend>
     <p class="discret">Un trait reliera l’œuvre à chaque thème coché.</p>
     <% themes.forEach((t) => { %>
       <label class="puce"><input type="checkbox" name="themes" value="<%= t.id %>" <%= oeuvre.themes.includes(t.id) ? 'checked' : '' %>> <span><%= t.nom %></span></label>
@@ -19,3 +43,4 @@
   </fieldset>
   <div class="actions"><button><%= bouton %></button><a href="/oeuvres">Annuler</a></div>
 </form>
+<script src="/js/oeuvre.js" defer></script>

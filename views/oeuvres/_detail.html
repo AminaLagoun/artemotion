@@ -7,6 +7,10 @@
     <dt>Support</dt><dd><%= oeuvre.support %></dd>
     <dt>Thèmes</dt><dd><%= oeuvre.themes.map((t) => t.nom).join(', ') || 'Aucun' %></dd>
   </dl>
+  <% if (oeuvre.image) { %><a href="/medias/<%= oeuvre.image %>" target="_blank"><img class="apercu" src="/medias/<%= oeuvre.image %>" alt="<%= oeuvre.titre %>"></a><% } %>
+  <% if (oeuvre.texte) { %><p class="texte"><%= oeuvre.texte %></p><% } %>
+  <% if (oeuvre.lien) { %><p><a href="<%= oeuvre.lien %>" target="_blank" rel="noopener nofollow">Voir l’œuvre en ligne</a></p><% } %>
+  <% if (oeuvre.pdf) { %><p><a href="/medias/<%= oeuvre.pdf %>" target="_blank">Ouvrir le PDF</a></p><% } %>
   <% if (estProprietaire(user, oeuvre) || estAdmin(user)) { %>
   <div class="actions">
     <a href="/oeuvres/<%= oeuvre.id %>/update">Modifier l’œuvre</a>
