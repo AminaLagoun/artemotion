@@ -7,7 +7,7 @@
   <button type="button" class="lien" id="tout" hidden>Tout afficher</button>
 </form>
 
-<div class="scene" id="scene" data-connecte="<%= user ? '1' : '' %>"></div>
+<div class="scene" id="scene" data-connecte="<%= user ? '1' : '' %>" data-admin="<%= estAdmin(user) ? '1' : '' %>"></div>
 <p class="message" id="message" role="status" hidden></p>
 
 <div class="outils">
@@ -16,6 +16,7 @@
     <a class="bouton" href="/posts/create">Publier un post</a>
     <a class="bouton" href="/comments/create">Commenter</a>
     <button type="button" id="tracer" aria-pressed="false">Tracer un trait</button>
+    <button type="button" id="retablir" hidden>Remettre les thèmes en place</button>
   <% } else { %>
     <a class="bouton" href="/connexion">Se connecter pour participer</a>
   <% } %>

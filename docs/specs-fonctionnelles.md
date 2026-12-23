@@ -32,8 +32,9 @@ Une œuvre et un média sont distincts : l'œuvre est une fiche de catalogue, qu
 | Supprimer un média | | les siens | tous |
 | Déplacer une œuvre sur la carte | | les siennes | toutes |
 | Déplacer un post ou un commentaire | | les siens | les siens |
-| Déplacer un thème | | | oui |
-| Tracer un trait | | oui | oui |
+| Déplacer un thème | | pour lui seul | pour tout le monde |
+| Tracer un trait entre deux thèmes | | pour lui seul | pour tout le monde |
+| Tracer un autre trait | | oui | oui |
 | Supprimer un trait | | les siens | tous |
 | Créer ou supprimer un thème | | | oui |
 | Supprimer un compte | | | oui, sauf le sien |
@@ -64,6 +65,8 @@ Les œuvres importées de Notion n'appartiennent à aucun membre : seul un admin
 - Des filtres par thème masquent les œuvres des autres thèmes ; les thèmes non choisis restent visibles, estompés. Le choix est gardé pendant la session du navigateur.
 - Un clic sur un élément ouvre son détail dans un panneau. Celui d'un thème mène à sa page de médias.
 - Les médias n'apparaissent pas sur la carte : leur nombre la rendrait illisible.
+
+Les thèmes déplacés et les traits entre thèmes d'un membre sont gardés avec son compte : il les retrouve à chaque connexion et lui seul les voit, même un administrateur ne les voit pas. « Remettre les thèmes en place » lui rend les places communes. Si un membre devient administrateur, ses traits entre thèmes deviennent visibles par tous.
 
 Traits possibles : thème–thème, post–thème, commentaire–thème, commentaire–œuvre. On ne peut relier que ses propres posts et commentaires.
 

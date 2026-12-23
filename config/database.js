@@ -33,5 +33,8 @@ if (db.pragma('user_version', { simple: true }) < 5) {
 if (db.pragma('user_version', { simple: true }) < 6) {
   db.exec(fs.readFileSync(path.join(__dirname, 'parametres-admin.sql'), 'utf8'));
 }
+if (db.pragma('user_version', { simple: true }) < 7) {
+  db.exec(fs.readFileSync(path.join(__dirname, 'carte-personnelle.sql'), 'utf8'));
+}
 
 module.exports = { db, DOSSIER, premierDemarrage, DOSSIER_IMAGES, DOSSIER_MEDIAS };

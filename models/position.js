@@ -32,9 +32,20 @@ function deplacer(type, id, x, y) {
   db.prepare(`UPDATE ${TABLES[type]} SET x = ?, y = ? WHERE id = ?`).run(x, y, id);
 }
 
+/** Places choisies par un membre pour lui seul : id du thème -> { x, y }. */
+const personnelles = (userId) => new Map(db.prepare('SELECT theme_id, x, y FROM positions_membres WHERE user_id = ?').all(userId)
+  .map(({ theme_id, x, y }) => [theme_id, { x, y }]));
+
+function deplacerPourMembre(userId, themeId, x, y) {
+  db.prepare(`INSERT INTO positions_membres (user_id, theme_id, x, y) VALUES (?, ?, ?, ?)
+    ON CONFLICT (user_id, theme_id) DO UPDATE SET x = excluded.x, y = excluded.y`).run(userId, themeId, x, y);
+}
+
+const oublierPersonnelles = (userId) => db.prepare('DELETE FROM positions_membres WHERE user_id = ?').run(userId);
+
 function trouver(type, id) {
   if (!Object.prototype.hasOwnProperty.call(TABLES, type)) return undefined;
   return db.prepare(`SELECT * FROM ${TABLES[type]} WHERE id = ?`).get(id);
 }
 
-module.exports = { placeLibre, deplacer, trouver };
+module.exports = { placeLibre, deplacer, trouver, personnelles, deplacerPourMembre, oublierPersonnelles };

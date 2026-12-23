@@ -22,6 +22,7 @@ const essais = rateLimit({
 router.get('/', carte.accueil);
 router.get('/api/carte', carte.donnees);
 router.post('/api/positions', connecte, carte.deplacer);
+router.delete('/api/positions', connecte, carte.retablirPositions);
 router.post('/api/traits', connecte, formulaire, carte.creerTrait);
 router.delete('/api/traits/:id', connecte, carte.supprimerTrait);
 

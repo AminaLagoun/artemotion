@@ -125,7 +125,7 @@ describe('Artemotion', () => {
     await alice.post('/api/traits').field({ source: 'oeuvre-1', cible: 'oeuvre-2', type: 'aucun' }).expect(422);
     const { traits } = await carte(alice);
     assert.strictEqual(traits.length, 3);
-    await bob.delete(`/api/traits/${traits[2].id}`).expect(403);
+    await bob.delete(`/api/traits/${traits[2].id}`).expect(404);
     await alice.delete(`/api/traits/${traits[2].id}`).expect(204);
     assert.strictEqual(images(), 0);
   });
@@ -257,6 +257,43 @@ describe('Artemotion', () => {
     await bob.get('/posts/create').expect('Location', '/connexion');
   });
 
+  it('garde pour lui seul les thèmes déplacés et les traits entre thèmes d’un membre', async () => {
+    const Theme = require('../models/Theme');
+    const [a, b] = ['perso un', 'perso deux'].map((nom) => Theme.create({ nom, x: 5000, y: 5000 }));
+    const cle = `theme-${a}`;
+    const place = async (agent) => { const n = (await carte(agent)).noeuds.find((x) => x.cle === cle); return [n.x, n.y]; };
+    const deplacer = (agent, x) => agent.post('/api/positions').send({ cle, x, y: 7 });
+    const relier = (agent, texte) => agent.post('/api/traits').field({ source: cle, cible: `theme-${b}`, type: 'texte', texte }).expect(201);
+    const textes = async (agent) => (await carte(agent)).traits.map((x) => x.texte);
+    const carla = await membre('carla');
+    const denis = await membre('denis');
+
+    await deplacer(visiteur, 1).expect(401);
+    await deplacer(carla, 111).expect(204);
+    assert.deepStrictEqual(await place(carla), [111, 7]);
+    for (const autre of [denis, admin, visiteur]) assert.deepStrictEqual(await place(autre), [5000, 5000]);
+    await deplacer(admin, 222).expect(204);
+    for (const autre of [denis, admin, visiteur]) assert.deepStrictEqual(await place(autre), [222, 7]);
+    assert.deepStrictEqual(await place(carla), [111, 7]);
+    await carla.delete('/api/positions').expect(204);
+    assert.deepStrictEqual(await place(carla), [222, 7]);
+
+    await relier(carla, 'kiwi secret');
+    await relier(admin, 'kiwi commun');
+    assert.ok((await textes(carla)).includes('kiwi secret'));
+    for (const autre of [denis, admin, visiteur]) {
+      const vus = await textes(autre);
+      assert.ok(!vus.includes('kiwi secret') && vus.includes('kiwi commun'));
+      assert.ok(!(await autre.get('/recherche?q=kiwi').expect(200)).text.includes('secret'));
+    }
+    assert.ok((await carla.get('/recherche?q=kiwi')).text.includes('secret'));
+    assert.ok(!(await admin.get('/admin/traits')).text.includes('Tracé par carla'));
+    const { id } = (await carte(carla)).traits.find((x) => x.texte === 'kiwi secret');
+    await denis.delete(`/api/traits/${id}`).expect(404);
+    await carla.delete(`/api/traits/${id}`).expect(204);
+    [a, b].forEach((x) => Theme.delete(x));
+  });
+
   it('permet à l’administrateur de modifier thèmes et liens, et de supprimer depuis les paramètres', async () => {
     const Theme = require('../models/Theme');
     const Media = require('../models/Media');
@@ -301,11 +338,11 @@ describe('Artemotion', () => {
     const retour = '/admin/liens?filtre=b%C3%A9&page=1';
     await admin.post(`/medias/${lien}/delete`).type('form').send({ retour }).expect('Location', retour);
 
-    await alice.post('/api/traits').field({ source: `theme-${id}`, cible: `theme-${autre}`, type: 'aucun' }).expect(201);
-    const trait = (await carte(alice)).traits.pop().id;
+    await admin.post('/api/traits').field({ source: `theme-${id}`, cible: `theme-${autre}`, type: 'aucun' }).expect(201);
+    const trait = (await carte(admin)).traits.pop().id;
     await alice.post(`/admin/traits/${trait}/delete`).expect(403);
     await admin.post(`/admin/traits/${trait}/delete`).type('form').send({ retour: '//pirate.example' }).expect('Location', '/admin/traits');
-    assert.ok(!(await carte(alice)).traits.some((x) => x.id === trait));
+    assert.ok(!(await carte(admin)).traits.some((x) => x.id === trait));
     [id, autre].forEach((x) => Theme.delete(x));
   });
 

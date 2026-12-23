@@ -1,9 +1,12 @@
 const { db } = require('../config/database');
 
-const SELECTION = 'SELECT l.*, u.pseudo FROM links l JOIN users u ON u.id = l.user_id';
+// Un trait entre deux thèmes tracé par un membre n'est visible que de lui. Tous les autres sont communs.
+const PRIVE = "(l.source_type = 'theme' AND l.cible_type = 'theme' AND u.role <> 'admin')";
+const SELECTION = `SELECT l.*, u.pseudo, ${PRIVE} AS prive FROM links l JOIN users u ON u.id = l.user_id`;
 
 module.exports = {
-  all: () => db.prepare(`${SELECTION} ORDER BY l.id`).all(),
+  /** Traits que cette personne peut voir ; sans personne, ceux que tout le monde voit. */
+  visibles: (user) => db.prepare(`${SELECTION} WHERE NOT ${PRIVE} OR l.user_id = ? ORDER BY l.id`).all(user ? user.id : null),
   find: (id) => db.prepare(`${SELECTION} WHERE l.id = ?`).get(id),
 
   /** Images des traits accrochés à un élément, à effacer avec lui. */

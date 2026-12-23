@@ -17,7 +17,7 @@ const PAR_PAGE = 40;
 module.exports = {
   index(req, res) {
     const q = texte(req.query.q, 100);
-    const { parType, synonymes, termes } = Recherche.chercher(q);
+    const { parType, synonymes, termes } = Recherche.chercher(q, req.user);
     const type = SECTIONS.some(([t]) => t === req.query.type) ? req.query.type : '';
     const compte = type ? (parType.get(type) || []).length : 0;
     const pages = Math.max(1, Math.ceil(compte / PAR_PAGE));

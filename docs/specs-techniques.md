@@ -54,6 +54,7 @@ erDiagram
 | `oeuvre_themes` | `oeuvre_id`, `theme_id` |
 | `medias` | `theme_id`, `user_id` (membre) ou `notion_id` (import), `type`, `titre`, `texte`, `url`, `fichier`, `ordre` |
 | `posts` | `user_id`, `titre`, `type`, `texte`, `url`, `image`, `x`, `y` |
+| `positions_membres` | `user_id`, `theme_id`, `x`, `y` : places vues par ce membre seul |
 | `comments` | `user_id`, `post_id`, `oeuvre_id` ou `theme_id` (un seul, ou aucun), `texte`, `x`, `y` |
 | `links` | `user_id`, source et cible (type et identifiant), `type`, `texte`, `url`, `image` |
 
@@ -63,7 +64,7 @@ erDiagram
 
 ### Versions du schéma
 
-`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5) et `parametres-admin.sql` (version 6) si nécessaire. Pour une version 7, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 7` et son test dans `database.js`.
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5), `parametres-admin.sql` (version 6) et `carte-personnelle.sql` (version 7) si nécessaire. Pour une version 8, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 8` et son test dans `database.js`.
 
 ## Adresses
 
@@ -72,7 +73,8 @@ erDiagram
 | Méthode et adresse | Accès |
 |---|---|
 | `GET /` , `GET /api/carte` | tous |
-| `POST /api/positions` | connecté, selon les droits de déplacement |
+| `POST /api/positions` | connecté, selon les droits de déplacement ; pour un thème, un membre n'écrit que dans `positions_membres` |
+| `DELETE /api/positions` | connecté : oublie ses propres places |
 | `POST /api/traits` | connecté |
 | `DELETE /api/traits/:id` | auteur ou administrateur |
 | `GET` et `POST` `/inscription`, `/connexion` | tous |

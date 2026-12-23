@@ -3,6 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const scene = $('scene');
   const connecte = Boolean(scene.dataset.connecte);
+  const personnel = connecte && !scene.dataset.admin; // les thèmes et leurs traits ne changent que pour ce membre
   const immobile = window.matchMedia('(prefers-reduced-motion: reduce)');
   const NOMS = { theme: 'le thème', oeuvre: 'l’œuvre', post: 'le post', comment: 'le commentaire' };
   const PAIRES = ['theme>theme', 'post>theme', 'comment>theme', 'comment>oeuvre'];
@@ -58,6 +59,7 @@
     noeuds = new Map(donnees.noeuds.map((n) => [n.cle, n]));
     survole = null;
     corps.visible = donnees.silhouette;
+    if (connecte) $('retablir').hidden = !donnees.personnelle;
 
     // Les thèmes restent sous les cartons : leur fond masque les fils, pas les autres éléments.
     for (const n of [...noeuds.values()].sort((a, b) => (b.type === 'theme') - (a.type === 'theme'))) {
@@ -354,11 +356,16 @@
     const ancienne = { x: n.x, y: n.y };
     n.x = Math.round(n.vue.x);
     n.y = Math.round(n.vue.y);
+    filtrer(); // ses petits thèmes le suivent
     try {
       await api('/api/positions', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ cle: n.cle, x: n.x, y: n.y }),
       });
+      if (personnel && n.type === 'theme' && $('retablir').hidden) {
+        $('retablir').hidden = false;
+        annoncer('Thème déplacé pour vous seulement : les autres ne voient pas ce changement.');
+      }
     } catch (err) {
       Object.assign(n, ancienne);
       n.vue.position.set(n.x, n.y);
@@ -416,7 +423,7 @@
 
   function ouvrirTrait({ a, b, donnees: l }) {
     const ajout = (balise, texte, props = {}) => Object.assign(document.createElement(balise), { textContent: texte, ...props });
-    const contenu = [ajout('h2', `${nommer(a)} et ${nommer(b)}`), ajout('p', `Trait tracé par ${l.auteur}`, { className: 'discret' })];
+    const contenu = [ajout('h2', `${nommer(a)} et ${nommer(b)}`), ajout('p', l.prive ? 'Trait visible par vous seulement' : `Trait tracé par ${l.auteur}`, { className: 'discret' })];
     if (l.image) contenu.push(ajout('img', '', { src: `/uploads/${l.image}`, alt: l.texte || 'Image du trait', className: 'apercu' }));
     if (l.texte) contenu.push(ajout('p', l.texte, { className: 'texte' }));
     if (l.url) contenu.push(ajout('a', l.url, { href: l.url, target: '_blank', rel: 'noopener nofollow', className: 'texte' }));
@@ -477,6 +484,14 @@
   }
 
   if (connecte) {
+    $('retablir').addEventListener('click', async () => {
+      if (!window.confirm('Remettre tous les thèmes à leur place commune ? Vos traits sont conservés.')) return;
+      try {
+        await api('/api/positions', { method: 'DELETE' });
+        await charger();
+        ajuster();
+      } catch (err) { annoncer(err.message); }
+    });
     $('tracer').addEventListener('click', () => modeTrace(!trace));
     $('annuler-trait').addEventListener('click', () => $('dialogue-trait').close());
     $('dialogue-trait').addEventListener('close', () => { modeTrace(false); filtrer(); });
@@ -486,6 +501,7 @@
       // Le fichier doit rester le dernier champ reçu par le serveur.
       const image = corps.get('image');
       corps.delete('image');
+      const prive = personnel && trace.premier.type === 'theme' && trace.second.type === 'theme';
       corps.set('source', trace.premier.cle);
       corps.set('cible', trace.second.cle);
       if (image && image.size) corps.set('image', image);
@@ -495,7 +511,7 @@
         await api('/api/traits', { method: 'POST', body: corps });
         $('dialogue-trait').close();
         await charger();
-        annoncer('Trait ajouté.');
+        annoncer(prive ? 'Trait ajouté, visible par vous seulement.' : 'Trait ajouté.');
       } catch (err) {
         $('erreur-trait').textContent = err.message;
         $('erreur-trait').hidden = false;

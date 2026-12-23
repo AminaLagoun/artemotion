@@ -45,10 +45,10 @@ const SECTIONS = {
     url: `/themes/${m.theme_id}#media-${m.id}`,
     modifier: `/admin/liens/${m.id}/update`, supprimer: `/medias/${m.id}/delete`, question: 'Supprimer ce lien ?',
   }))],
-  traits: ['Traits', () => {
+  traits: ['Traits', (moi) => {
     const noms = new Map(Theme.all().map((t) => [t.id, t.nom]));
     return [
-      ...Link.all().map((l) => ({
+      ...Link.visibles(moi).map((l) => ({
         nom: `${nommer(l.source_type, l.source_id)} – ${nommer(l.cible_type, l.cible_id)}`, detail: `Tracé par ${l.pseudo}`,
         supprimer: `/admin/traits/${l.id}/delete`, question: 'Supprimer ce trait ?',
       })),
@@ -176,7 +176,7 @@ module.exports = {
 
   supprimerTrait(req, res) {
     const trait = Link.find(req.params.id);
-    if (!trait) throw erreur(404, 'Ce trait n’existe plus.');
+    if (!trait || trait.prive) throw erreur(404, 'Ce trait n’existe plus.');
     Link.delete(trait.id);
     effacerImages([trait.image]);
     res.redirect(retourAdmin(req) || '/admin/traits');

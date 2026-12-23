@@ -45,7 +45,8 @@ La commande crée le compte et affiche son mot de passe, ou promeut un compte ex
 | Supprimer un commentaire | | les siens | tous |
 | Ajouter un média à un thème | | oui | oui |
 | Supprimer un média | | les siens | tous |
-| Tracer un trait | | oui | oui |
+| Déplacer un thème, tracer un trait entre deux thèmes | | pour lui seul | pour tout le monde |
+| Tracer un autre trait | | oui | oui |
 | Supprimer un trait | | les siens | tous |
 | Ajouter ou supprimer un thème, supprimer un compte | | | oui |
 
