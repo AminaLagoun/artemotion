@@ -38,13 +38,15 @@ La commande crée le compte et affiche son mot de passe, ou promeut un compte ex
 | Voir et filtrer la carte | oui | oui | oui |
 | Ajouter une œuvre, un post, un commentaire | | oui | oui |
 | Modifier ou supprimer une œuvre | | les siennes | toutes |
+| Modifier un thème ou un lien, supprimer un thème ou un compte (bouton « ⚙️ Gestion ») | | | oui |
 | Modifier un post | | les siens | les siens |
 | Supprimer un post | | les siens | tous |
 | Modifier, déplacer un commentaire | | les siens | les siens |
 | Supprimer un commentaire | | les siens | tous |
 | Ajouter un média à un thème | | oui | oui |
 | Supprimer un média | | les siens | tous |
-| Tracer un trait | | oui | oui |
+| Déplacer un thème, tracer un trait entre deux thèmes | | pour lui seul | pour tout le monde |
+| Tracer un autre trait | | oui | oui |
 | Supprimer un trait | | les siens | tous |
 | Ajouter ou supprimer un thème, supprimer un compte | | | oui |
 
@@ -58,6 +60,22 @@ Traits possibles : thème et thème, post et thème, commentaire et thème, comm
 - `routes/index.js` : toutes les adresses du site
 - `public/js/` : la carte WebGL, dessinée avec PixiJS
 - `config/` : schéma et données de départ
+
+## Sauvegarder et restaurer
+
+```sh
+npm run sauvegarde            # ou : pixi run sauvegarde
+```
+
+La commande crée un dossier daté dans `data/sauvegardes/`. Il contient la base (comptes, thèmes, positions, œuvres, traits, commentaires), les images des membres et les réglages de la carte, de la recherche et des dossiers Drive. **Les médias de `data/medias/` n'y sont pas** : ils pèsent plusieurs Go, copiez ce dossier à part. Gardez aussi une copie sur un autre disque.
+
+Pour restaurer :
+
+1. Arrêtez le site et faites une sauvegarde de l'état actuel.
+2. Dans `data/`, supprimez `artemotion.db-wal` et `artemotion.db-shm` s'ils existent.
+3. Copiez `artemotion.db`, `dossiers-drive.json` et `uploads/` de la sauvegarde vers `data/`.
+4. Copiez `hierarchie.json` et `synonymes.json` vers `config/`.
+5. Relancez le site.
 
 ## Réglages
 

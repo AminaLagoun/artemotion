@@ -8,6 +8,16 @@ module.exports = {
   find: (id) => db.prepare('SELECT * FROM themes WHERE id = ?').get(id),
   findByNom: (nom) => db.prepare('SELECT * FROM themes WHERE nom = ?').get(nom),
 
+  /** Retrouve un thème par son nom d'origine, même s'il a été renommé : import, hiérarchie, dossiers Drive. */
+  retrouver: (nom) => db.prepare(`SELECT * FROM themes WHERE nom_origine = ? OR (nom_origine = '' AND nom = ?)
+    ORDER BY nom_origine = '' LIMIT 1`).get(nom, nom),
+
+  categories: () => db.prepare("SELECT DISTINCT categorie FROM themes WHERE categorie <> '' ORDER BY categorie").pluck().all(),
+
+  update: (id, t) => db.prepare(`UPDATE themes SET categorie = @categorie, couleur_choisie = @couleur_choisie,
+    nom_origine = CASE WHEN nom_origine = '' AND nom <> @nom THEN nom ELSE nom_origine END, nom = @nom WHERE id = @id`)
+    .run({ id, nom: t.nom, categorie: t.categorie, couleur_choisie: t.couleur_choisie }),
+
   create({ nom, couleur, x, y, categorie = '' }) {
     const total = db.prepare('SELECT COUNT(*) n FROM themes').get().n;
     const place = x === undefined ? placeLibre('theme') : { x, y };

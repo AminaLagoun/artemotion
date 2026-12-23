@@ -32,8 +32,9 @@ Une œuvre et un média sont distincts : l'œuvre est une fiche de catalogue, qu
 | Supprimer un média | | les siens | tous |
 | Déplacer une œuvre sur la carte | | les siennes | toutes |
 | Déplacer un post ou un commentaire | | les siens | les siens |
-| Déplacer un thème | | | oui |
-| Tracer un trait | | oui | oui |
+| Déplacer un thème | | pour lui seul | pour tout le monde |
+| Tracer un trait entre deux thèmes | | pour lui seul | pour tout le monde |
+| Tracer un autre trait | | oui | oui |
 | Supprimer un trait | | les siens | tous |
 | Créer ou supprimer un thème | | | oui |
 | Supprimer un compte | | | oui, sauf le sien |
@@ -65,6 +66,8 @@ Les œuvres importées de Notion n'appartiennent à aucun membre : seul un admin
 - Un clic sur un élément ouvre son détail dans un panneau. Celui d'un thème mène à sa page de médias.
 - Les médias n'apparaissent pas sur la carte : leur nombre la rendrait illisible.
 
+Les thèmes déplacés et les traits entre thèmes d'un membre sont gardés avec son compte : il les retrouve à chaque connexion et lui seul les voit, même un administrateur ne les voit pas. « Remettre les thèmes en place » lui rend les places communes. Si un membre devient administrateur, ses traits entre thèmes deviennent visibles par tous.
+
 Traits possibles : thème–thème, post–thème, commentaire–thème, commentaire–œuvre. On ne peut relier que ses propres posts et commentaires.
 
 ### Thèmes (`/themes`)
@@ -94,9 +97,21 @@ Un membre peut y ajouter une image, un texte, un lien, une vidéo ou un son. Ses
 - `/oeuvres` et `/posts` listent les éléments ; chacun a sa page de détail avec ses commentaires.
 - `/comments` montre à un membre ses propres commentaires.
 
-### Administration (`/admin`)
+### Administration et gestion (`/admin`, bouton « ⚙️ Gestion » à côté de la recherche)
 
-Créer et supprimer des thèmes, supprimer des posts et des comptes.
+Réservé aux administrateurs. Chaque section liste ses éléments, avec un filtre et 50 lignes par page.
+
+| Section | Actions |
+|---|---|
+| Thèmes | créer, modifier (nom, catégorie, couleur), supprimer |
+| Œuvres | modifier, supprimer |
+| Liens et vidéos | modifier (titre, adresse, texte), supprimer |
+| Traits | supprimer ; un trait automatique supprimé peut être rétabli |
+| Commentaires, posts | supprimer |
+| Utilisateurs | supprimer, sauf son propre compte |
+
+- Un thème renommé garde sa place dans la hiérarchie, et l'import Notion le retrouve par son nom d'origine.
+- Un nouvel import Notion rétablit les liens importés de Notion qui ont été modifiés ou supprimés sur le site.
 
 ## Règles de saisie
 

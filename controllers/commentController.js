@@ -3,8 +3,9 @@ const Oeuvre = require('../models/Oeuvre');
 const Post = require('../models/Post');
 const Theme = require('../models/Theme');
 const Link = require('../models/Link');
-const { erreur, estAdmin, estProprietaire } = require('../middleware/auth');
-const { texte, effacerImages } = require('../middleware/contenu');
+const { erreur, estAdmin, estProprietaire, retourAdmin } = require('../middleware/auth');
+const { texte } = require('../middleware/contenu');
+const { effacerImages } = require('../middleware/fichiers');
 
 function charger(req) {
   const comment = Comment.find(req.params.id);
@@ -60,7 +61,8 @@ module.exports = {
       oeuvre_id: Number(req.body.oeuvre_id) || null,
       theme_id: Number(req.body.theme_id) || null,
     };
-    if ([comment.post_id, comment.oeuvre_id, comment.theme_id].filter(Boolean).length > 1) throw erreur(400, 'Commentez un seul élément à la fois.');
+    const cibles = [comment.post_id, comment.oeuvre_id, comment.theme_id].filter(Boolean);
+    if (cibles.length > 1) throw erreur(400, 'Commentez un seul élément à la fois.');
     const parent = parentDe(comment);
     if (parent && !parent.element) throw erreur(404, 'L’élément commenté n’existe plus.');
     if (!comment.texte) {
@@ -94,6 +96,6 @@ module.exports = {
     const images = Link.imagesDe('comment', comment.id);
     Comment.delete(comment.id);
     effacerImages(images);
-    res.redirect(parent ? retour(req, `${parent.type}-${parent.element.id}`) : '/');
+    res.redirect(retourAdmin(req) || (parent ? retour(req, `${parent.type}-${parent.element.id}`) : '/'));
   },
 };

@@ -7,17 +7,21 @@ const SECTIONS = [
   ['image', 'Images'], ['document', 'Documents'], ['post', 'Posts'], ['comment', 'Commentaires'], ['trait', 'Traits de la carte'],
 ];
 const NOMS = {
-  texte: 'Texte', lien: 'Lien', video: 'Vidéo', son: 'Son', image: 'Image', document: 'Document', comment: 'Commentaire', trait: 'Trait',
+  texte: 'Texte', lien: 'Lien', video: 'Vidéo', son: 'Son', image: 'Image', document: 'Document',
+  comment: 'Commentaire', trait: 'Trait',
 };
 /** HTML d'un extrait : tout est échappé, seuls les mots trouvés sont entourés de <mark>. */
-const marquer = (morceaux) => morceaux.map((m) => (m.marque ? `<mark>${escapeXML(m.texte)}</mark>` : escapeXML(m.texte))).join('');
+const marquer = (morceaux) => morceaux.map((m) => {
+  const propre = escapeXML(m.texte);
+  return m.marque ? `<mark>${propre}</mark>` : propre;
+}).join('');
 const APERCU = 8;
 const PAR_PAGE = 40;
 
 module.exports = {
   index(req, res) {
     const q = texte(req.query.q, 100);
-    const { parType, synonymes, termes } = Recherche.chercher(q);
+    const { parType, synonymes, termes } = Recherche.chercher(q, req.user);
     const type = SECTIONS.some(([t]) => t === req.query.type) ? req.query.type : '';
     const compte = type ? (parType.get(type) || []).length : 0;
     const pages = Math.max(1, Math.ceil(compte / PAR_PAGE));

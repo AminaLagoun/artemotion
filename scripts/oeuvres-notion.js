@@ -26,27 +26,38 @@ function support(valeur) {
 const DATE = /\d{3,4}/;
 const url = (v) => /https?:|www\./i.test(v);
 
+/** Date de la colonne prévue ; sans cette colonne, première année trouvée dans les autres cellules. */
+function lireDate(cellule, colonnes, reste) {
+  if (colonnes.date >= 0) return url(cellule) ? '' : nettoyer(cellule);
+  return (reste.map((v) => /\b(1\d{3}|20\d{2})\b/.exec(v)).find(Boolean) || [''])[0];
+}
+
+function lireEdition(cellule, colonnes) {
+  let edition = url(cellule) ? '' : nettoyer(cellule);
+  if (colonnes.devine) edition = edition.replace(/,?\s*\b(1\d{3}|20\d{2})$/, '');
+  const estSupport = support(edition) && edition.split(' ').length === 1;
+  return estSupport ? '' : edition;
+}
+
 /** Renvoie l'œuvre d'une ligne, ou null si le titre ou l'auteur manque. */
 function lireLigne(cellules, colonnes) {
-  const c = (i) => (i >= 0 ? cellules[i] || '' : '');
-  const [titreBrut, auteurBrut] = [c(colonnes.titre), c(colonnes.auteur)];
-  if (url(titreBrut) || url(auteurBrut) || (titreBrut.trim().match(/\n/g) || []).length > 1) return null;
-  const titre = nettoyer(titreBrut);
-  const auteur = nettoyer(auteurBrut);
+  const cellule = (nom) => cellules[colonnes[nom]] || '';
+  const plusieursLignes = (cellule('titre').trim().match(/\n/g) || []).length > 1;
+  if (url(cellule('titre')) || url(cellule('auteur')) || plusieursLignes) return null;
+  const titre = nettoyer(cellule('titre'));
+  const auteur = nettoyer(cellule('auteur'));
   if (titre.length < 2 || auteur.length < 2) return null;
 
-  const reste = cellules.filter((_, i) => i !== colonnes.titre && i !== colonnes.auteur).filter((v) => !url(v));
-  let date = '';
-  if (colonnes.date >= 0) date = url(c(colonnes.date)) ? '' : nettoyer(c(colonnes.date));
-  else date = (reste.map((v) => /\b(1\d{3}|20\d{2})\b/.exec(v)).find(Boolean) || [''])[0];
-  const genre = support(c(colonnes.support)) || reste.map(support).find(Boolean) || null;
+  const reste = cellules.filter((v, i) => i !== colonnes.titre && i !== colonnes.auteur && !url(v));
+  const date = lireDate(cellule('date'), colonnes, reste);
+  const genre = support(cellule('support')) || reste.map(support).find(Boolean) || null;
   if (colonnes.devine && !date && !genre) return null;
-  let edition = url(c(colonnes.edition)) ? '' : nettoyer(c(colonnes.edition));
-  if (colonnes.devine) edition = edition.replace(/,?\s*\b(1\d{3}|20\d{2})$/, '');
-  if (support(edition) && edition.split(' ').length === 1) edition = '';
   return {
-    titre: titre.slice(0, 200), auteur: auteur.slice(0, 200), edition: edition.slice(0, 200),
-    date: DATE.test(date) ? date.slice(0, 40) : 'date inconnue', support: genre || 'Autre',
+    titre: titre.slice(0, 200),
+    auteur: auteur.slice(0, 200),
+    edition: lireEdition(cellule('edition'), colonnes).slice(0, 200),
+    date: DATE.test(date) ? date.slice(0, 40) : 'date inconnue',
+    support: genre || 'Autre',
   };
 }
 

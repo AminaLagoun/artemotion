@@ -10,7 +10,7 @@ const medias = require('../controllers/mediaController');
 const recherche = require('../controllers/rechercheController');
 const administration = require('../controllers/adminController');
 const { connecte, admin } = require('../middleware/auth');
-const { formulaire, formulaireMedia, formulaireOeuvre } = require('../middleware/contenu');
+const { formulaire, formulaireMedia, formulaireOeuvre } = require('../middleware/fichiers');
 
 const router = express.Router();
 const essais = rateLimit({
@@ -22,6 +22,7 @@ const essais = rateLimit({
 router.get('/', carte.accueil);
 router.get('/api/carte', carte.donnees);
 router.post('/api/positions', connecte, carte.deplacer);
+router.delete('/api/positions', connecte, carte.retablirPositions);
 router.post('/api/traits', connecte, formulaire, carte.creerTrait);
 router.delete('/api/traits/:id', connecte, carte.supprimerTrait);
 
@@ -75,7 +76,15 @@ router.post('/comments/:id/delete', connecte, comments.destroy);
 // Administration
 router.get('/admin', admin, administration.index);
 router.post('/admin/themes', admin, administration.creerTheme);
+router.get('/admin/themes/:id/update', admin, administration.modifierTheme);
+router.post('/admin/themes/:id/update', admin, administration.enregistrerTheme);
 router.post('/admin/themes/:id/delete', admin, administration.supprimerTheme);
+router.get('/admin/liens/:id/update', admin, administration.modifierLien);
+router.post('/admin/liens/:id/update', admin, administration.enregistrerLien);
+router.post('/admin/traits/:id/delete', admin, administration.supprimerTrait);
+router.post('/admin/relations/:a/:b/delete', admin, administration.masquerRelation);
+router.post('/admin/relations/:a/:b/retablir', admin, administration.retablirRelation);
 router.post('/admin/users/:id/delete', admin, administration.supprimerUser);
+router.get('/admin/:section', admin, administration.index);
 
 module.exports = router;

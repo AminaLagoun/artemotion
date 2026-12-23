@@ -3,6 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const scene = $('scene');
   const connecte = Boolean(scene.dataset.connecte);
+  const personnel = connecte && !scene.dataset.admin; // les thèmes et leurs traits ne changent que pour ce membre
   const immobile = window.matchMedia('(prefers-reduced-motion: reduce)');
   const NOMS = { theme: 'le thème', oeuvre: 'l’œuvre', post: 'le post', comment: 'le commentaire' };
   const PAIRES = ['theme>theme', 'post>theme', 'comment>theme', 'comment>oeuvre'];
@@ -22,27 +23,28 @@
     return annoncer('La carte a besoin de WebGL, indisponible dans ce navigateur. Les œuvres restent accessibles dans le menu.');
   }
   app.canvas.setAttribute('role', 'img');
-  app.canvas.setAttribute('aria-label', 'Carte des thèmes et des œuvres. La même information est disponible dans les pages Œuvres et Posts.');
+  app.canvas.setAttribute('aria-label', 'Carte des thèmes et des œuvres. '
+    + 'La même information est disponible dans les pages Œuvres et Posts.');
   scene.append(app.canvas);
 
   const monde = new PIXI.Container();
-  const corps = new PIXI.Graphics(); // contour du corps, sous tout le reste
-  corps.visible = false;
+  const silhouette = new PIXI.Graphics(); // contour du corps, sous tout le reste
+  silhouette.visible = false;
   const fils = new PIXI.Graphics();
   const coucheNoeuds = new PIXI.Container();
   const couchePastilles = new PIXI.Container();
-  monde.addChild(corps, fils, coucheNoeuds, couchePastilles);
+  monde.addChild(silhouette, fils, coucheNoeuds, couchePastilles);
   app.stage.addChild(monde);
   app.stage.eventMode = 'static';
   app.stage.hitArea = { contains: () => true };
 
   // ---------- Données ----------
   let noeuds = new Map(); // clé -> données + { vue, visible }
-  let detail = false;     // zoom assez fort pour tout montrer
+  let detail = false; // zoom assez fort pour tout montrer
   let zoomAffiche = 0;
-  let survole = null;     // élément sous le pointeur
-  let ouvert = null;      // clé de l'élément affiché dans le panneau
-  let traits = [];        // tous les fils à dessiner : { a, b, couleur, largeur, donnees? }
+  let survole = null; // élément sous le pointeur
+  let ouvert = null; // clé de l'élément affiché dans le panneau
+  let traits = []; // tous les fils à dessiner : { a, b, couleur, largeur, donnees? }
 
   async function api(url, options) {
     const r = await fetch(url, options);
@@ -57,7 +59,8 @@
     couchePastilles.removeChildren().forEach((v) => v.destroy({ children: true }));
     noeuds = new Map(donnees.noeuds.map((n) => [n.cle, n]));
     survole = null;
-    corps.visible = donnees.silhouette;
+    silhouette.visible = donnees.silhouette;
+    if (connecte) $('retablir').hidden = !donnees.personnelle;
 
     // Les thèmes restent sous les cartons : leur fond masque les fils, pas les autres éléments.
     for (const n of [...noeuds.values()].sort((a, b) => (b.type === 'theme') - (a.type === 'theme'))) {
@@ -141,52 +144,79 @@
   const memorises = JSON.parse(sessionStorage.getItem('themes') || '[]');
   cases.forEach((c) => { c.checked = memorises.includes(c.value); });
 
-  function filtrer() {
-    const coches = new Set(cases.filter((c) => c.checked).map((c) => c.value));
-    const tout = coches.size === 0;
-    sessionStorage.setItem('themes', JSON.stringify([...coches]));
-    $('tout').hidden = tout;
+  const estTrait = (t, type) => t.a.type === type && t.b.type === type;
 
-    const visibles = new Set();
+  /** Éléments retenus par le filtre. Sans case cochée, tout est retenu. */
+  function choisirRetenus(coches) {
+    const retenus = new Set();
     for (const n of noeuds.values()) {
-      if (tout || coches.has(n.cle) || (n.themes || []).some((t) => coches.has(t))) visibles.add(n.cle);
+      if (!coches.size || coches.has(n.cle) || (n.themes || []).some((t) => coches.has(t))) retenus.add(n.cle);
     }
-    // Un post ou un commentaire suit l'élément visible auquel il est rattaché.
-    for (let avant = -1; avant !== visibles.size;) {
-      avant = visibles.size;
+    // Un post ou un commentaire suit l'élément retenu auquel il est rattaché.
+    for (let avant = -1; avant !== retenus.size;) {
+      avant = retenus.size;
       for (const t of traits) {
-        if (['post', 'comment'].includes(t.a.type) && visibles.has(t.b.cle)) visibles.add(t.a.cle);
+        if (['post', 'comment'].includes(t.a.type) && retenus.has(t.b.cle)) retenus.add(t.a.cle);
       }
     }
-    zoomAffiche = monde.scale.x;
-    detail = zoomAffiche >= SEUIL_DETAIL;
-    if (corps.visible) dessinerSilhouette(corps, 2.5 / zoomAffiche); // même épaisseur à tous les zooms
-    const centre = noeuds.get(ouvert) || survole;
-    const proches = centre ? voisinage(centre) : null;
-    const montre = (n) => {
-      if (detail || (proches && proches.has(n.cle) && n.type !== 'oeuvre')) return true;
-      if (n.type === 'theme') return n.niveau < 3 || coches.has(n.cle);
-      if (n.type === 'oeuvre') return !tout && coches.size > 0;
-      return !n.parent || montre(noeuds.get(n.parent));
-    };
+    return retenus;
+  }
+
+  /** Un élément est-il montré, selon le zoom, le filtre et l'élément regardé ? */
+  function estMontre(n, coches, proches) {
+    if (detail || (proches && proches.has(n.cle) && n.type !== 'oeuvre')) return true;
+    if (n.type === 'theme') return n.niveau < 3 || coches.has(n.cle);
+    if (n.type === 'oeuvre') return coches.size > 0;
+    return !n.parent || estMontre(noeuds.get(n.parent), coches, proches);
+  }
+
+  function opacite(n, retenu, proches) {
+    if (trace && trace.premier === n) return 0.55;
+    if (!retenu) return 0.22;
+    return proches && !proches.has(n.cle) ? 0.15 : 1;
+  }
+
+  function afficherNoeuds(coches, retenus, proches) {
     for (const n of noeuds.values()) {
-      const retenu = visibles.has(n.cle);
-      n.vue.visible = (retenu || n.type === 'theme') && montre(n);
-      n.alpha = !retenu ? 0.22 : proches && !proches.has(n.cle) ? 0.15 : 1;
-      if (trace && trace.premier === n) n.alpha = 0.55;
+      const retenu = retenus.has(n.cle);
+      n.vue.visible = (retenu || n.type === 'theme') && estMontre(n, coches, proches);
+      n.alpha = opacite(n, retenu, proches);
       if (!n.vue.visible) n.vue.alpha = 0;
     }
-    disposerNuage(centre);
+  }
+
+  function opaciteTrait(t, centre) {
+    if (centre) return t.a === centre || t.b === centre ? 1 : 0.06;
+    return t.relation ? 0.5 : 1;
+  }
+
+  function afficherTraits(coches, retenus, centre) {
     for (const t of traits) {
-      const themes = t.a.type === 'theme' && t.b.type === 'theme';
-      const retenu = themes
-        ? tout || coches.has(t.a.cle) || coches.has(t.b.cle)
-        : visibles.has(t.a.cle) && visibles.has(t.b.cle);
+      const retenu = estTrait(t, 'theme')
+        ? !coches.size || coches.has(t.a.cle) || coches.has(t.b.cle)
+        : retenus.has(t.a.cle) && retenus.has(t.b.cle);
       t.visible = retenu && t.a.vue.visible && t.b.vue.visible;
-      const actif = centre && (t.a === centre || t.b === centre);
-      t.alpha = centre ? (actif ? 1 : 0.06) : t.relation ? 0.5 : 1;
+      t.alpha = opaciteTrait(t, centre);
       if (t.pastille) { t.pastille.visible = t.visible; t.pastille.alpha = t.alpha; }
     }
+  }
+
+  /** Recalcule ce qui est visible, après un changement de filtre, de zoom ou d'élément regardé. */
+  function filtrer() {
+    const coches = new Set(cases.filter((c) => c.checked).map((c) => c.value));
+    sessionStorage.setItem('themes', JSON.stringify([...coches]));
+    $('tout').hidden = coches.size === 0;
+
+    zoomAffiche = monde.scale.x;
+    detail = zoomAffiche >= SEUIL_DETAIL;
+    if (silhouette.visible) dessinerSilhouette(silhouette, 2.5 / zoomAffiche); // même épaisseur à tous les zooms
+
+    const centre = noeuds.get(ouvert) || survole;
+    const retenus = choisirRetenus(coches);
+    afficherNoeuds(coches, retenus, centre ? voisinage(centre) : null);
+    ajusterNoms();
+    if (!detail && centre && centre.type === 'theme') disposerNuage(noeuds.get(centre.dans || centre.cle));
+    afficherTraits(coches, retenus, centre);
   }
 
   // ---------- Mise en valeur au survol, ou à l'ouverture d'un élément ----------
@@ -205,36 +235,40 @@
     return cles;
   }
 
-  /**
-   * Taille des noms à l'écran, selon le zoom. En vue d'ensemble, les petits thèmes du parent survolé
-   * se rangent en lignes sous lui, dans une taille lisible ; ailleurs, chacun est à sa place.
-   */
-  function disposerNuage(centre) {
-    const z = zoomAffiche;
+  /** Remet chaque thème à sa place et adapte la taille des noms au zoom. */
+  function ajusterNoms() {
     for (const n of noeuds.values()) {
       if (n.nuage) n.vue.position.set(n.x, n.y);
       n.nuage = false;
-      if (n.type === 'theme') {
-        const petit = n.niveau === 3 ? 15 / (n.police * z) : 0;
-        n.vue.scale.set(Math.max(petit, Math.min(1, 84 / (n.police * z))));
-      }
+      if (n.type !== 'theme') continue;
+      const tailleEcran = n.police * zoomAffiche;
+      const minimum = n.niveau === 3 ? 15 / tailleEcran : 0;
+      n.vue.scale.set(Math.max(minimum, Math.min(1, 84 / tailleEcran)));
     }
-    if (detail || !centre || centre.type !== 'theme') return;
-    const parent = noeuds.get(centre.dans || centre.cle);
+  }
+
+  /** Répartit des thèmes en lignes d'une largeur limitée. */
+  function rangerEnLignes(themes, largeurMax) {
     const lignes = [];
-    for (const n of noeuds.values()) {
-      if (n.dans !== parent.cle || !n.vue.visible) continue;
+    for (const n of themes) {
       const l = n.vue.taille.l * n.vue.scale.x;
       let ligne = lignes[lignes.length - 1];
-      if (!ligne || ligne.l + l > 420 / z) lignes.push(ligne = { l: 0, h: 0, noms: [] });
+      if (!ligne || ligne.l + l > largeurMax) lignes.push(ligne = { l: 0, h: 0, noms: [] });
       ligne.noms.push([n, ligne.l + l / 2]);
       ligne.l += l;
       ligne.h = Math.max(ligne.h, n.vue.taille.h * n.vue.scale.x);
     }
+    return lignes;
+  }
+
+  /** En vue d'ensemble, les petits thèmes du parent regardé se rangent en lignes sous lui (ou au-dessus). */
+  function disposerNuage(parent) {
+    const petits = [...noeuds.values()].filter((n) => n.dans === parent.cle && n.vue.visible);
+    const lignes = rangerEnLignes(petits, 420 / zoomAffiche);
     const hauteur = lignes.reduce((s, l) => s + l.h, 0);
     const demi = (parent.vue.taille.h / 2) * parent.vue.scale.x;
-    const dessous = monde.y + (parent.y + demi + hauteur) * z < app.screen.height - 70;
-    let y = dessous ? parent.y + demi : parent.y - demi - hauteur;
+    const placeDessous = monde.y + (parent.y + demi + hauteur) * zoomAffiche < app.screen.height - 70;
+    let y = placeDessous ? parent.y + demi : parent.y - demi - hauteur;
     for (const ligne of lignes) {
       for (const [n, x] of ligne.noms) {
         n.nuage = true;
@@ -279,7 +313,7 @@
     const v = [...noeuds.values()].filter((n) => n.vue.visible);
     if (!v.length) return;
     const cadres = v.map(({ vue }) => ({ x: vue.x, y: vue.y, l: vue.taille.l / 2, h: vue.taille.h / 2 }));
-    if (corps.visible) cadres.push({ x: 0, y: 0, ...SILHOUETTE });
+    if (silhouette.visible) cadres.push({ x: 0, y: 0, ...SILHOUETTE });
     const g = Math.min(...cadres.map((c) => c.x - c.l));
     const d = Math.max(...cadres.map((c) => c.x + c.l));
     const h = Math.min(...cadres.map((c) => c.y - c.h));
@@ -354,11 +388,16 @@
     const ancienne = { x: n.x, y: n.y };
     n.x = Math.round(n.vue.x);
     n.y = Math.round(n.vue.y);
+    filtrer(); // ses petits thèmes le suivent
     try {
       await api('/api/positions', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ cle: n.cle, x: n.x, y: n.y }),
       });
+      if (personnel && n.type === 'theme' && $('retablir').hidden) {
+        $('retablir').hidden = false;
+        annoncer('Thème déplacé pour vous seulement : les autres ne voient pas ce changement.');
+      }
     } catch (err) {
       Object.assign(n, ancienne);
       n.vue.position.set(n.x, n.y);
@@ -416,8 +455,12 @@
 
   function ouvrirTrait({ a, b, donnees: l }) {
     const ajout = (balise, texte, props = {}) => Object.assign(document.createElement(balise), { textContent: texte, ...props });
-    const contenu = [ajout('h2', `${nommer(a)} et ${nommer(b)}`), ajout('p', `Trait tracé par ${l.auteur}`, { className: 'discret' })];
-    if (l.image) contenu.push(ajout('img', '', { src: `/uploads/${l.image}`, alt: l.texte || 'Image du trait', className: 'apercu' }));
+    const origine = l.prive ? 'Trait visible par vous seulement' : `Trait tracé par ${l.auteur}`;
+    const contenu = [ajout('h2', `${nommer(a)} et ${nommer(b)}`), ajout('p', origine, { className: 'discret' })];
+    if (l.image) {
+      const alt = l.texte || 'Image du trait';
+      contenu.push(ajout('img', '', { src: `/uploads/${l.image}`, alt, className: 'apercu' }));
+    }
     if (l.texte) contenu.push(ajout('p', l.texte, { className: 'texte' }));
     if (l.url) contenu.push(ajout('a', l.url, { href: l.url, target: '_blank', rel: 'noopener nofollow', className: 'texte' }));
     if (l.supprimable) {
@@ -477,6 +520,14 @@
   }
 
   if (connecte) {
+    $('retablir').addEventListener('click', async () => {
+      if (!window.confirm('Remettre tous les thèmes à leur place commune ? Vos traits sont conservés.')) return;
+      try {
+        await api('/api/positions', { method: 'DELETE' });
+        await charger();
+        ajuster();
+      } catch (err) { annoncer(err.message); }
+    });
     $('tracer').addEventListener('click', () => modeTrace(!trace));
     $('annuler-trait').addEventListener('click', () => $('dialogue-trait').close());
     $('dialogue-trait').addEventListener('close', () => { modeTrace(false); filtrer(); });
@@ -486,6 +537,7 @@
       // Le fichier doit rester le dernier champ reçu par le serveur.
       const image = corps.get('image');
       corps.delete('image');
+      const prive = personnel && trace.premier.type === 'theme' && trace.second.type === 'theme';
       corps.set('source', trace.premier.cle);
       corps.set('cible', trace.second.cle);
       if (image && image.size) corps.set('image', image);
@@ -495,7 +547,7 @@
         await api('/api/traits', { method: 'POST', body: corps });
         $('dialogue-trait').close();
         await charger();
-        annoncer('Trait ajouté.');
+        annoncer(prive ? 'Trait ajouté, visible par vous seulement.' : 'Trait ajouté.');
       } catch (err) {
         $('erreur-trait').textContent = err.message;
         $('erreur-trait').hidden = false;

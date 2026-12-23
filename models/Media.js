@@ -1,22 +1,28 @@
 const { db } = require('../config/database');
 
+function lecteurVimeo(u) {
+  const [, id] = /^\/(\d+)/.exec(u.pathname) || [];
+  return id ? `https://player.vimeo.com/video/${id}` : null;
+}
+
+function lecteurYoutube(u, id) {
+  if (!/^[\w-]{11}$/.test(id || '')) return null;
+  const debut = parseInt(u.searchParams.get('t') || u.searchParams.get('start'), 10);
+  return `https://www.youtube-nocookie.com/embed/${id}${debut ? `?start=${debut}` : ''}`;
+}
+
 /** Adresse du lecteur intégré pour YouTube et Vimeo, sinon null. */
 function lecteur(adresse) {
   let u;
   try { u = new URL(adresse); } catch { return null; }
-  const hote = u.hostname.replace(/^(www|m)\./, '');
-  if (hote === 'vimeo.com') {
-    const id = /^\/(\d+)/.exec(u.pathname);
-    return id && `https://player.vimeo.com/video/${id[1]}`;
+  switch (u.hostname.replace(/^(www|m)\./, '')) {
+    case 'vimeo.com': return lecteurVimeo(u);
+    case 'youtu.be': return lecteurYoutube(u, u.pathname.slice(1));
+    case 'youtube.com':
+    case 'youtube-nocookie.com':
+      return lecteurYoutube(u, u.searchParams.get('v') || (/^\/(?:embed|shorts|live)\/([^/]+)/.exec(u.pathname) || [])[1]);
+    default: return null;
   }
-  let id = null;
-  if (hote === 'youtu.be') id = u.pathname.slice(1);
-  else if (hote === 'youtube.com' || hote === 'youtube-nocookie.com') {
-    id = u.searchParams.get('v') || (/^\/(?:embed|shorts|live)\/([^/]+)/.exec(u.pathname) || [])[1];
-  }
-  if (!/^[\w-]{11}$/.test(id || '')) return null;
-  const debut = parseInt(u.searchParams.get('t') || u.searchParams.get('start'), 10);
-  return `https://www.youtube-nocookie.com/embed/${id}${debut ? `?start=${debut}` : ''}`;
 }
 
 module.exports = {
@@ -27,6 +33,12 @@ module.exports = {
   duTheme: (id) => db.prepare(`SELECT m.*, u.pseudo FROM medias m LEFT JOIN users u ON u.id = m.user_id
     WHERE m.theme_id = ? ORDER BY m.user_id IS NOT NULL, m.ordre, m.id`).all(id)
     .map((m) => ({ ...m, lecteur: m.type === 'video' ? lecteur(m.url) : null })),
+
+  /** Liens et vidéos en ligne, avec le nom de leur thème. */
+  adresses: () => db.prepare(`SELECT m.*, t.nom AS theme FROM medias m JOIN themes t ON t.id = m.theme_id
+    WHERE m.type IN ('lien', 'video') AND m.fichier = '' ORDER BY t.nom, m.ordre, m.id`).all(),
+
+  modifier: (m) => db.prepare('UPDATE medias SET titre = ?, url = ?, texte = ? WHERE id = ?').run(m.titre, m.url, m.texte, m.id),
 
   compter: (id) => db.prepare('SELECT COUNT(*) n FROM medias WHERE theme_id = ?').get(id).n,
 

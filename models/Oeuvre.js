@@ -39,7 +39,8 @@ module.exports = {
 
   update: db.transaction((id, o) => {
     db.prepare(`UPDATE oeuvres SET titre = @titre, auteur = @auteur, edition = @edition,
-      date = @date, support = @support, lien = @lien, texte = @texte, image = @image, pdf = @pdf WHERE id = @id`).run({ ...o, id });
+      date = @date, support = @support, lien = @lien, texte = @texte, image = @image, pdf = @pdf
+      WHERE id = @id`).run({ ...o, id });
     enregistrerThemes(id, o.themes);
   }),
 

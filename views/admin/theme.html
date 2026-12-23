@@ -1,0 +1,15 @@
+<%- include('../partials/header.html', { titre: 'Modifier un thème' }) %>
+<h1>Modifier le thème</h1>
+<%- include('../partials/erreurs.html', { erreurs }) %>
+<form method="post" action="/admin/themes/<%= theme.id %>/update" class="fiche">
+  <label>Nom<input name="nom" value="<%= theme.nom %>" maxlength="<%= max %>" required></label>
+  <label>Catégorie <small>(facultatif)</small><input name="categorie" value="<%= theme.categorie %>" maxlength="40" list="categories"></label>
+  <datalist id="categories"><% categories.forEach((c) => { %><option value="<%= c %>"><% }) %></datalist>
+  <fieldset>
+    <legend>Couleur sur la carte</legend>
+    <label><input type="checkbox" name="personnaliser" value="1" <%= theme.couleur_choisie ? 'checked' : '' %>> Choisir une couleur <small>(sinon, celle de la catégorie)</small></label>
+    <input type="color" name="couleur" value="<%= couleur %>" aria-label="Couleur">
+  </fieldset>
+  <div class="actions"><button>Enregistrer</button><a href="/admin/themes">Annuler</a></div>
+</form>
+<%- include('../partials/footer.html') %>

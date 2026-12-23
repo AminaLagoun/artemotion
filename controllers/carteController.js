@@ -5,13 +5,21 @@ const Comment = require('../models/Comment');
 const Link = require('../models/Link');
 const position = require('../models/position');
 const { erreur, estAdmin, estProprietaire } = require('../middleware/auth');
-const { lireContenu, enregistrerImage, effacerImages } = require('../middleware/contenu');
+const { lireContenu, imageAGarder } = require('../middleware/contenu');
+const { effacerImages } = require('../middleware/fichiers');
+
+/** Clé de l'élément commenté, ou null. */
+function cleParent(c) {
+  if (c.post_id) return `post-${c.post_id}`;
+  if (c.oeuvre_id) return `oeuvre-${c.oeuvre_id}`;
+  return c.theme_id ? `theme-${c.theme_id}` : null;
+}
 
 // Traits autorisés, l'élément qui n'est pas un thème toujours en premier.
 const PAIRES = ['theme>theme', 'post>theme', 'comment>theme', 'comment>oeuvre'];
 
 function deplacable(user, type, ligne) {
-  if (type === 'theme') return estAdmin(user);
+  if (type === 'theme') return Boolean(user); // un membre ne déplace les thèmes que pour lui
   if (type === 'oeuvre') return estProprietaire(user, ligne) || estAdmin(user);
   return estProprietaire(user, ligne);
 }
@@ -34,9 +42,11 @@ module.exports = {
       cle: `${type}-${l.id}`, type, x: l.x, y: l.y, deplacable: deplacable(req.user, type, l), ...reste,
     });
     const { themes, relations } = decrire();
+    const places = req.user && !estAdmin(req.user) ? position.personnelles(req.user.id) : new Map();
     res.json({
+      personnelle: places.size > 0,
       noeuds: [
-        ...themes.map((t) => noeud('theme', t, {
+        ...themes.map((t) => noeud('theme', { ...t, ...places.get(t.id) }, {
           titre: t.nom, couleur: t.couleur, niveau: t.niveau, police: t.police, lignes: t.lignes,
           dans: t.parent ? `theme-${t.parent}` : null,
         })),
@@ -49,14 +59,14 @@ module.exports = {
         })),
         ...Comment.all().map((c) => noeud('comment', c, {
           texte: c.texte, auteur: c.pseudo,
-          parent: c.post_id ? `post-${c.post_id}` : c.oeuvre_id ? `oeuvre-${c.oeuvre_id}` : c.theme_id ? `theme-${c.theme_id}` : null,
+          parent: cleParent(c),
         })),
       ],
       silhouette: themes.some((t) => t.silhouette),
       relations: relations.map((r) => ({ a: `theme-${r.a}`, b: `theme-${r.b}` })),
-      traits: Link.all().map((l) => ({
+      traits: Link.visibles(req.user).map((l) => ({
         id: l.id, source: `${l.source_type}-${l.source_id}`, cible: `${l.cible_type}-${l.cible_id}`,
-        type: l.type, texte: l.texte, url: l.url, image: l.image, auteur: l.pseudo,
+        type: l.type, texte: l.texte, url: l.url, image: l.image, auteur: l.pseudo, prive: Boolean(l.prive),
         supprimable: estProprietaire(req.user, l) || estAdmin(req.user),
       })),
     });
@@ -67,7 +77,14 @@ module.exports = {
     const { x, y } = req.body;
     if (!deplacable(req.user, type, ligne)) throw erreur(403, 'Vous ne pouvez déplacer que vos propres éléments.');
     if (![x, y].every((v) => Number.isFinite(v) && Math.abs(v) <= 20000)) throw erreur(422, 'Position invalide.');
-    position.deplacer(type, id, x, y);
+    if (type === 'theme' && !estAdmin(req.user)) position.deplacerPourMembre(req.user.id, id, x, y);
+    else position.deplacer(type, id, x, y);
+    res.sendStatus(204);
+  },
+
+  /** Un membre retrouve les places communes des thèmes. */
+  retablirPositions(req, res) {
+    position.oublierPersonnelles(req.user.id);
     res.sendStatus(204);
   },
 
@@ -82,11 +99,11 @@ module.exports = {
     if (source.type !== 'theme' && !estProprietaire(req.user, source.ligne)) {
       throw erreur(403, 'Vous ne pouvez relier que vos propres posts et commentaires.');
     }
-    const { contenu, erreurs } = lireContenu(req, { types: ['aucun', 'texte', 'lien', 'image'] });
+    const { contenu, fichier, erreurs } = lireContenu(req, { types: ['aucun', 'texte', 'lien', 'image'] });
     if (erreurs.length) throw erreur(422, erreurs.join(' '));
     const id = Link.create({
       ...contenu,
-      image: enregistrerImage(req, contenu),
+      image: imageAGarder(contenu, fichier),
       user_id: req.user.id,
       source_type: source.type, source_id: source.id,
       cible_type: cible.type, cible_id: cible.id,
@@ -96,7 +113,7 @@ module.exports = {
 
   supprimerTrait(req, res) {
     const trait = Link.find(req.params.id);
-    if (!trait) throw erreur(404, 'Ce trait n’existe plus.');
+    if (!trait || (trait.prive && !estProprietaire(req.user, trait))) throw erreur(404, 'Ce trait n’existe plus.');
     if (!estProprietaire(req.user, trait) && !estAdmin(req.user)) {
       throw erreur(403, 'Vous ne pouvez supprimer que vos propres traits.');
     }

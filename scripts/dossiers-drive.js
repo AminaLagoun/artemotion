@@ -11,7 +11,7 @@ const dossiers = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/dossie
 let ajoutes = 0;
 db.transaction(() => {
   for (const [nom, ids] of Object.entries(dossiers)) {
-    let theme = Theme.findByNom(nom);
+    let theme = Theme.retrouver(nom);
     if (!theme) {
       theme = { id: Theme.create({ nom, categorie: 'emotions' }) };
       console.log(`Thème créé : ${nom}`);

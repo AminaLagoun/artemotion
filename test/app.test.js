@@ -2,6 +2,7 @@ const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const Database = require('better-sqlite3');
 
 const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'artemotion-'));
 process.env.DATA_DIR = dossier;
@@ -125,7 +126,7 @@ describe('Artemotion', () => {
     await alice.post('/api/traits').field({ source: 'oeuvre-1', cible: 'oeuvre-2', type: 'aucun' }).expect(422);
     const { traits } = await carte(alice);
     assert.strictEqual(traits.length, 3);
-    await bob.delete(`/api/traits/${traits[2].id}`).expect(403);
+    await bob.delete(`/api/traits/${traits[2].id}`).expect(404);
     await alice.delete(`/api/traits/${traits[2].id}`).expect(204);
     assert.strictEqual(images(), 0);
   });
@@ -255,6 +256,95 @@ describe('Artemotion', () => {
     assert.strictEqual(d.traits.length, 0);
     assert.strictEqual(images(), 0);
     await bob.get('/posts/create').expect('Location', '/connexion');
+  });
+
+  it('garde pour lui seul les thèmes déplacés et les traits entre thèmes d’un membre', async () => {
+    const Theme = require('../models/Theme');
+    const [a, b] = ['perso un', 'perso deux'].map((nom) => Theme.create({ nom, x: 5000, y: 5000 }));
+    const cle = `theme-${a}`;
+    const place = async (agent) => { const n = (await carte(agent)).noeuds.find((x) => x.cle === cle); return [n.x, n.y]; };
+    const deplacer = (agent, x) => agent.post('/api/positions').send({ cle, x, y: 7 });
+    const relier = (agent, texte) => agent.post('/api/traits').field({ source: cle, cible: `theme-${b}`, type: 'texte', texte }).expect(201);
+    const textes = async (agent) => (await carte(agent)).traits.map((x) => x.texte);
+    const carla = await membre('carla');
+    const denis = await membre('denis');
+
+    await deplacer(visiteur, 1).expect(401);
+    await deplacer(carla, 111).expect(204);
+    assert.deepStrictEqual(await place(carla), [111, 7]);
+    for (const autre of [denis, admin, visiteur]) assert.deepStrictEqual(await place(autre), [5000, 5000]);
+    await deplacer(admin, 222).expect(204);
+    for (const autre of [denis, admin, visiteur]) assert.deepStrictEqual(await place(autre), [222, 7]);
+    assert.deepStrictEqual(await place(carla), [111, 7]);
+    await carla.delete('/api/positions').expect(204);
+    assert.deepStrictEqual(await place(carla), [222, 7]);
+
+    await relier(carla, 'kiwi secret');
+    await relier(admin, 'kiwi commun');
+    assert.ok((await textes(carla)).includes('kiwi secret'));
+    for (const autre of [denis, admin, visiteur]) {
+      const vus = await textes(autre);
+      assert.ok(!vus.includes('kiwi secret') && vus.includes('kiwi commun'));
+      assert.ok(!(await autre.get('/recherche?q=kiwi').expect(200)).text.includes('secret'));
+    }
+    assert.ok((await carla.get('/recherche?q=kiwi')).text.includes('secret'));
+    assert.ok(!(await admin.get('/admin/traits')).text.includes('Tracé par carla'));
+    const { id } = (await carte(carla)).traits.find((x) => x.texte === 'kiwi secret');
+    await denis.delete(`/api/traits/${id}`).expect(404);
+    await carla.delete(`/api/traits/${id}`).expect(204);
+    [a, b].forEach((x) => Theme.delete(x));
+  });
+
+  it('permet à l’administrateur de modifier thèmes et liens, et de supprimer depuis les paramètres', async () => {
+    const Theme = require('../models/Theme');
+    const Media = require('../models/Media');
+    const { decrire } = require('../models/Hierarchie');
+    const sections = ['themes', 'oeuvres', 'liens', 'traits', 'commentaires', 'posts', 'utilisateurs'];
+    for (const s of sections) {
+      await admin.get(`/admin/${s}?filtre=%C3%A9&page=99`).expect(200);
+      await alice.get(`/admin/${s}`).expect(403);
+    }
+    await admin.get('/admin/constructor').expect(404);
+    assert.ok((await admin.get('/')).text.includes('class="menu"') && !(await alice.get('/')).text.includes('class="menu"'));
+
+    // Renommer un thème : il garde sa place dans la hiérarchie et l'import le retrouve.
+    const id = Theme.create({ nom: 'colere', categorie: 'emotions' });
+    const autre = Theme.create({ nom: 'violence' });
+    const url = `/admin/themes/${id}/update`;
+    const envoyer = (agent, champs) => agent.post(url).type('form').send({ nom: 'Colère', categorie: 'emotions', ...champs });
+    await envoyer(alice, {}).expect(403);
+    await envoyer(admin, { nom: 'violence' }).expect(422);
+    await envoyer(admin, { personnaliser: 1, couleur: 'red;' }).expect(422);
+    await admin.get(url).expect(200);
+    await envoyer(admin, { personnaliser: 1, couleur: '#123456' }).expect(302);
+    const t = decrire().themes.find((x) => x.id === id);
+    assert.deepStrictEqual([t.nom, t.nom_origine, t.couleur, t.emotion], ['colère', 'colere', '#123456', true]);
+    assert.strictEqual(Theme.retrouver('colere').id, id);
+    await admin.post('/admin/themes').type('form').send({ nom: 'colere' }).expect(422);
+
+    // Relation automatique colere – violence : supprimée de la carte, puis rétablie.
+    const presente = async () => (await carte(visiteur)).relations.some((x) => [x.a, x.b].sort().join() === [`theme-${id}`, `theme-${autre}`].sort().join());
+    assert.ok(await presente());
+    await alice.post(`/admin/relations/${autre}/${id}/delete`).expect(403);
+    await admin.post(`/admin/relations/${autre}/${id}/delete`).expect(302);
+    assert.ok(!(await presente()));
+    await admin.post(`/admin/relations/${id}/${autre}/retablir`).expect(302);
+    assert.ok(await presente());
+
+    const lien = Media.create({ theme_id: id, user_id: null, type: 'lien', titre: 'a', texte: '', url: 'https://example.org/', fichier: '' });
+    await alice.post(`/admin/liens/${lien}/update`).type('form').send({ url: 'https://example.com/' }).expect(403);
+    await admin.post(`/admin/liens/${lien}/update`).type('form').send({ url: 'javascript:1' }).expect(422);
+    await admin.post(`/admin/liens/${lien}/update`).type('form').send({ titre: 'b', url: 'https://example.com/' }).expect(302);
+    assert.strictEqual(Media.find(lien).url, 'https://example.com/');
+    const retour = '/admin/liens?filtre=b%C3%A9&page=1';
+    await admin.post(`/medias/${lien}/delete`).type('form').send({ retour }).expect('Location', retour);
+
+    await admin.post('/api/traits').field({ source: `theme-${id}`, cible: `theme-${autre}`, type: 'aucun' }).expect(201);
+    const trait = (await carte(admin)).traits.pop().id;
+    await alice.post(`/admin/traits/${trait}/delete`).expect(403);
+    await admin.post(`/admin/traits/${trait}/delete`).type('form').send({ retour: '//pirate.example' }).expect('Location', '/admin/traits');
+    assert.ok(!(await carte(admin)).traits.some((x) => x.id === trait));
+    [id, autre].forEach((x) => Theme.delete(x));
   });
 
   it('cherche dans tout le contenu, sans tenir compte des majuscules ni des accents', async () => {
@@ -418,5 +508,20 @@ describe('Artemotion', () => {
     await admin.post(`/admin/themes/${id}/delete`).expect(302);
     assert.ok(!fs.existsSync(path.join(dossierMedias, 'i.png')));
     assert.strictEqual(Media.compter(id), 0);
+  });
+
+  it('sauvegarde la base et les réglages', async () => {
+    const { sauvegarder } = require('../scripts/sauvegarde');
+    fs.writeFileSync(path.join(dossier, 'uploads', 'essai.png'), PNG);
+    const copie = await sauvegarder();
+    fs.rmSync(path.join(dossier, 'uploads', 'essai.png'));
+    const fichiers = fs.readdirSync(copie).sort();
+    assert.deepStrictEqual(fichiers, ['artemotion.db', 'hierarchie.json', 'synonymes.json', 'uploads']);
+    assert.ok(fs.existsSync(path.join(copie, 'uploads', 'essai.png')));
+
+    const base = new Database(path.join(copie, 'artemotion.db'), { readonly: true });
+    const compter = (b) => b.prepare('SELECT COUNT(*) n FROM themes').get().n;
+    assert.strictEqual(compter(base), compter(db));
+    base.close();
   });
 });

@@ -20,7 +20,7 @@ Il n'y a ni framework côté navigateur, ni étape de compilation.
 | `routes/index.js` | Toutes les adresses du site |
 | `controllers/` | Validation, droits, réponses |
 | `models/` | Accès à la base ; `position.js` et `disposition.js` placent les éléments sur la carte |
-| `middleware/` | Session et droits (`auth.js`), contenus et fichiers envoyés (`contenu.js`) |
+| `middleware/` | Session et droits (`auth.js`), lecture des formulaires (`contenu.js`), fichiers envoyés (`fichiers.js`) |
 | `views/` | Pages et panneaux |
 | `public/` | Styles, carte (`carte.js`), dessin des éléments (`noeuds.js`) |
 | `config/` | Schéma, migration, données de départ |
@@ -54,6 +54,7 @@ erDiagram
 | `oeuvre_themes` | `oeuvre_id`, `theme_id` |
 | `medias` | `theme_id`, `user_id` (membre) ou `notion_id` (import), `type`, `titre`, `texte`, `url`, `fichier`, `ordre` |
 | `posts` | `user_id`, `titre`, `type`, `texte`, `url`, `image`, `x`, `y` |
+| `positions_membres` | `user_id`, `theme_id`, `x`, `y` : places vues par ce membre seul |
 | `comments` | `user_id`, `post_id`, `oeuvre_id` ou `theme_id` (un seul, ou aucun), `texte`, `x`, `y` |
 | `links` | `user_id`, source et cible (type et identifiant), `type`, `texte`, `url`, `image` |
 
@@ -63,7 +64,7 @@ erDiagram
 
 ### Versions du schéma
 
-`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4) et `oeuvres-contenu.sql` (version 5) si nécessaire. Pour une version 6, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 6` et son test dans `database.js`.
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5), `parametres-admin.sql` (version 6) et `carte-personnelle.sql` (version 7) si nécessaire. Pour une version 8, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 8` et son test dans `database.js`.
 
 ## Adresses
 
@@ -72,7 +73,8 @@ erDiagram
 | Méthode et adresse | Accès |
 |---|---|
 | `GET /` , `GET /api/carte` | tous |
-| `POST /api/positions` | connecté, selon les droits de déplacement |
+| `POST /api/positions` | connecté, selon les droits de déplacement ; pour un thème, un membre n'écrit que dans `positions_membres` |
+| `DELETE /api/positions` | connecté : oublie ses propres places |
 | `POST /api/traits` | connecté |
 | `DELETE /api/traits/:id` | auteur ou administrateur |
 | `GET` et `POST` `/inscription`, `/connexion` | tous |
@@ -91,7 +93,7 @@ erDiagram
 | `GET /comments/:id/panneau` | tous |
 | `GET` et `POST` `/comments/:id/update` | auteur |
 | `POST /comments/:id/delete` | auteur ou administrateur |
-| `GET /admin`, `POST /admin/themes`, `/admin/themes/:id/delete`, `/admin/users/:id/delete` | administrateur |
+| `GET /admin/:section`, `POST /admin/themes`, `/admin/themes/:id/update`, `/admin/themes/:id/delete`, `/admin/liens/:id/update`, `/admin/traits/:id/delete`, `/admin/relations/:a/:b/delete` et `/retablir`, `/admin/users/:id/delete` | administrateur |
 | `GET /uploads/*`, `GET /medias/*` | tous |
 
 Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de la carte.
@@ -127,4 +129,4 @@ Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de 
 
 ## Données et sauvegarde
 
-`data/` contient `artemotion.db`, `uploads/` (images des membres) et `medias/` (fichiers de Notion et des membres). Une sauvegarde complète comprend ces trois éléments, copiés site arrêté. Le dossier n'est pas dans git : il faut le transférer à part vers un serveur, ou relancer l'import sur place.
+`data/` contient `artemotion.db`, `uploads/` (images des membres) et `medias/` (fichiers de Notion et des membres). Une sauvegarde complète comprend ces trois éléments, copiés site arrêté. `npm run sauvegarde` copie, site ouvert ou non, la base, `uploads/`, `config/hierarchie.json`, `config/synonymes.json` et `dossiers-drive.json` dans `data/sauvegardes/<date>/`, mais pas `medias/`. La restauration est décrite dans le [README](../README.md#sauvegarder-et-restaurer). Le dossier n'est pas dans git : il faut le transférer à part vers un serveur, ou relancer l'import sur place.
