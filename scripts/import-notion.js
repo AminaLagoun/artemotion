@@ -251,7 +251,7 @@ async function importer(nom, pages) {
     if (Object.keys(r.ignores).length) console.log(`  ${nom} : blocs ignorés`, r.ignores);
   }
 
-  if (!medias.length && !Theme.findByNom(nom)) {
+  if (!medias.length && !Theme.retrouver(nom)) {
     console.log(`${nom} : page vide, ignorée`);
     return 0;
   }
@@ -280,7 +280,7 @@ async function importer(nom, pages) {
   }));
 
   const { categorie } = pages[0];
-  const existant = Theme.findByNom(nom);
+  const existant = Theme.retrouver(nom);
   const id = existant ? existant.id : Theme.create({ nom, categorie });
   if (existant && !existant.categorie) Theme.classer(id, categorie);
   const gardes = medias.filter((m) => !echecs.has(m) && !vides.has(m));
@@ -311,7 +311,7 @@ async function regenererCarte(themes) {
     for (const page of pages) {
       bilan.ecartees += page.ecartees;
       if (!page.oeuvres.length) continue;
-      let theme = Theme.findByNom(page.nom);
+      let theme = Theme.retrouver(page.nom);
       if (!theme) {
         theme = { id: Theme.create({ nom: page.nom, categorie: page.categorie }) };
         bilan.themes++;

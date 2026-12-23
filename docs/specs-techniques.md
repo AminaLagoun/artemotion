@@ -63,7 +63,7 @@ erDiagram
 
 ### Versions du schéma
 
-`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4) et `oeuvres-contenu.sql` (version 5) si nécessaire. Pour une version 6, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 6` et son test dans `database.js`.
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5) et `parametres-admin.sql` (version 6) si nécessaire. Pour une version 7, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 7` et son test dans `database.js`.
 
 ## Adresses
 
@@ -91,7 +91,7 @@ erDiagram
 | `GET /comments/:id/panneau` | tous |
 | `GET` et `POST` `/comments/:id/update` | auteur |
 | `POST /comments/:id/delete` | auteur ou administrateur |
-| `GET /admin`, `POST /admin/themes`, `/admin/themes/:id/delete`, `/admin/users/:id/delete` | administrateur |
+| `GET /admin/:section`, `POST /admin/themes`, `/admin/themes/:id/update`, `/admin/themes/:id/delete`, `/admin/liens/:id/update`, `/admin/traits/:id/delete`, `/admin/relations/:a/:b/delete` et `/retablir`, `/admin/users/:id/delete` | administrateur |
 | `GET /uploads/*`, `GET /medias/*` | tous |
 
 Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de la carte.

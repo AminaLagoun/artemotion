@@ -18,3 +18,10 @@ document.querySelectorAll('[data-types]').forEach((groupe) => {
   form.addEventListener('reset', () => setTimeout(() => afficherChamps(form)));
   afficherChamps(form);
 });
+
+// Le menu Paramètres se ferme avec Échap ou un clic ailleurs.
+const menu = document.querySelector('.menu');
+if (menu) {
+  document.addEventListener('pointerdown', (e) => { if (!menu.contains(e.target)) menu.open = false; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu.open = false; });
+}

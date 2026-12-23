@@ -1,6 +1,6 @@
 const Theme = require('../models/Theme');
 const Media = require('../models/Media');
-const { erreur, estAdmin, estProprietaire } = require('../middleware/auth');
+const { erreur, estAdmin, estProprietaire, retourAdmin } = require('../middleware/auth');
 const { lireMedia, enregistrerMedia, effacerMedias } = require('../middleware/contenu');
 
 function chargerTheme(req) {
@@ -34,6 +34,6 @@ module.exports = {
     }
     Media.delete(media.id);
     effacerMedias([media.fichier]);
-    res.redirect(`/themes/${media.theme_id}`);
+    res.redirect(retourAdmin(req) || `/themes/${media.theme_id}`);
   },
 };

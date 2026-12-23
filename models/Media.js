@@ -28,6 +28,12 @@ module.exports = {
     WHERE m.theme_id = ? ORDER BY m.user_id IS NOT NULL, m.ordre, m.id`).all(id)
     .map((m) => ({ ...m, lecteur: m.type === 'video' ? lecteur(m.url) : null })),
 
+  /** Liens et vidéos en ligne, avec le nom de leur thème. */
+  adresses: () => db.prepare(`SELECT m.*, t.nom AS theme FROM medias m JOIN themes t ON t.id = m.theme_id
+    WHERE m.type IN ('lien', 'video') AND m.fichier = '' ORDER BY t.nom, m.ordre, m.id`).all(),
+
+  modifier: (m) => db.prepare('UPDATE medias SET titre = ?, url = ?, texte = ? WHERE id = ?').run(m.titre, m.url, m.texte, m.id),
+
   compter: (id) => db.prepare('SELECT COUNT(*) n FROM medias WHERE theme_id = ?').get(id).n,
 
   /** Dossiers Google Drive liés à un thème, chacun une seule fois. */

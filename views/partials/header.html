@@ -18,7 +18,6 @@
     <a href="/posts">Posts</a>
     <% if (user) { %>
       <a href="/comments">Mes commentaires</a>
-      <% if (estAdmin(user)) { %><a href="/admin">Administration</a><% } %>
       <form method="post" action="/deconnexion"><button class="lien">Se déconnecter (<%= user.pseudo %>)</button></form>
     <% } else { %>
       <a href="/connexion">Se connecter</a>
@@ -29,5 +28,14 @@
     <input type="search" name="q" value="<%= locals.q || '' %>" placeholder="Rechercher" aria-label="Rechercher sur le site" maxlength="100" required>
     <button aria-label="Lancer la recherche" title="Rechercher">🔍</button>
   </form>
+  <% if (estAdmin(user)) { %>
+  <details class="menu">
+    <summary title="Administration et gestion du site">⚙️ Gestion</summary>
+    <nav aria-label="Gestion du site">
+      <a href="/admin/themes">Thèmes</a><a href="/admin/oeuvres">Œuvres</a><a href="/admin/liens">Liens et vidéos</a><a href="/admin/traits">Traits</a>
+      <a href="/admin/commentaires">Commentaires</a><a href="/admin/posts">Posts</a><a href="/admin/utilisateurs">Utilisateurs</a>
+    </nav>
+  </details>
+  <% } %>
 </header>
 <main>

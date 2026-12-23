@@ -94,9 +94,21 @@ Un membre peut y ajouter une image, un texte, un lien, une vidéo ou un son. Ses
 - `/oeuvres` et `/posts` listent les éléments ; chacun a sa page de détail avec ses commentaires.
 - `/comments` montre à un membre ses propres commentaires.
 
-### Administration (`/admin`)
+### Administration et gestion (`/admin`, bouton « ⚙️ Gestion » à côté de la recherche)
 
-Créer et supprimer des thèmes, supprimer des posts et des comptes.
+Réservé aux administrateurs. Chaque section liste ses éléments, avec un filtre et 50 lignes par page.
+
+| Section | Actions |
+|---|---|
+| Thèmes | créer, modifier (nom, catégorie, couleur), supprimer |
+| Œuvres | modifier, supprimer |
+| Liens et vidéos | modifier (titre, adresse, texte), supprimer |
+| Traits | supprimer ; un trait automatique supprimé peut être rétabli |
+| Commentaires, posts | supprimer |
+| Utilisateurs | supprimer, sauf son propre compte |
+
+- Un thème renommé garde sa place dans la hiérarchie, et l'import Notion le retrouve par son nom d'origine.
+- Un nouvel import Notion rétablit les liens importés de Notion qui ont été modifiés ou supprimés sur le site.
 
 ## Règles de saisie
 

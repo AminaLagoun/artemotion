@@ -38,6 +38,7 @@ La commande crée le compte et affiche son mot de passe, ou promeut un compte ex
 | Voir et filtrer la carte | oui | oui | oui |
 | Ajouter une œuvre, un post, un commentaire | | oui | oui |
 | Modifier ou supprimer une œuvre | | les siennes | toutes |
+| Modifier un thème ou un lien, supprimer un thème ou un compte (bouton « ⚙️ Gestion ») | | | oui |
 | Modifier un post | | les siens | les siens |
 | Supprimer un post | | les siens | tous |
 | Modifier, déplacer un commentaire | | les siens | les siens |

@@ -4,6 +4,7 @@ const reglages = require('../config/hierarchie.json');
 const POLICES = { 0: 330, 1: 230, 2: 145, 3: 70 }; // émotion, important, moyen, petit
 const PETITE_BASE = 30; // sous ce nombre de thèmes, on n'en cache aucun
 
+const cleDe = (t) => normaliser(t.nom_origine || t.nom); // les réglages citent les noms d'origine
 const normaliser = (nom) => nom.normalize('NFC').toLowerCase();
 
 /** Coupe un nom de thème en lignes et estime son encombrement. */
@@ -25,10 +26,10 @@ function encombrement(nom, police, imposees) {
  * Place de chaque thème dans la hiérarchie : niveau 1 (important), 2 (moyen) ou 3 (petit, montré au survol
  * de son parent), et relations entre thèmes : celles du fichier hierarchie.json et les œuvres communes.
  */
-function decrire() {
+function decrire({ masquees = false } = {}) {
   const themes = db.prepare(`SELECT t.*, (SELECT COUNT(*) FROM medias m WHERE m.theme_id = t.id)
     + (SELECT COUNT(*) FROM oeuvre_themes o WHERE o.theme_id = t.id) AS contenus FROM themes t ORDER BY t.id`).all();
-  const parNom = new Map(themes.map((t) => [normaliser(t.nom), t]));
+  const parNom = new Map(themes.map((t) => [cleDe(t), t]));
   const trouver = (nom) => parNom.get(normaliser(nom));
 
   const relations = new Map();
@@ -48,10 +49,10 @@ function decrire() {
   const imposes = new Map(Object.entries(reglages.niveaux).map(([nom, n]) => [normaliser(nom), n]));
   const { important, moyen } = reglages.seuils;
   for (const t of themes) {
-    const emotion = emotions.get(normaliser(t.nom));
+    const emotion = emotions.get(cleDe(t));
     t.emotion = Boolean(emotion);
-    t.couleur = emotion || (reglages.categories[t.categorie] || {}).couleur || t.couleur;
-    const impose = themes.length > PETITE_BASE && imposes.get(normaliser(t.nom));
+    t.couleur = t.couleur_choisie || emotion || (reglages.categories[t.categorie] || {}).couleur || t.couleur;
+    const impose = themes.length > PETITE_BASE && imposes.get(cleDe(t));
     t.niveau = impose || (emotion || t.contenus >= important ? 1 : t.contenus >= moyen || themes.length <= PETITE_BASE ? 2 : 3);
   }
   const visible = (t) => t && t.niveau < 3;
@@ -61,7 +62,7 @@ function decrire() {
   const remonter = (t, vus = new Set()) => {
     if (visible(t) || !t || vus.has(t)) return t;
     vus.add(t);
-    return remonter(trouver(parentes.get(normaliser(t.nom)) || ''), vus);
+    return remonter(trouver(parentes.get(cleDe(t)) || ''), vus);
   };
   for (const t of themes.filter((x) => x.niveau === 3)) {
     const prevu = remonter(t);
@@ -73,12 +74,15 @@ function decrire() {
   const corps = new Map(themes.length > PETITE_BASE ? Object.entries(reglages.silhouette).map(([n, p]) => [normaliser(n), p]) : []);
   for (const t of themes) {
     if (t.niveau === 3 && !t.parent) t.niveau = 2; // sans parent, il serait introuvable
-    if (t.niveau < 3) t.silhouette = corps.get(normaliser(t.nom)); // nom écrit dans le dessin du corps
+    if (t.niveau < 3) t.silhouette = corps.get(cleDe(t)); // nom écrit dans le dessin du corps
     const { police, lignes } = t.silhouette || {};
     t.police = police || POLICES[t.emotion ? 0 : t.niveau];
-    Object.assign(t, encombrement(t.nom, t.police, lignes));
+    Object.assign(t, encombrement(t.nom, t.police, lignes && lignes.join(' ') === t.nom ? [...lignes] : null));
   }
-  return { themes, relations: [...relations.values()] };
+  // Les relations supprimées par un administrateur restent connues, pour pouvoir être rétablies.
+  const cachees = new Set(db.prepare('SELECT a, b FROM relations_masquees').all().map((r) => `${r.a}-${r.b}`));
+  const liste = [...relations.values()].map((r) => ({ ...r, masquee: cachees.has([r.a, r.b].sort((x, y) => x - y).join('-')) }));
+  return { themes, relations: masquees ? liste : liste.filter((r) => !r.masquee) };
 }
 
-module.exports = { decrire, reglages, trouverNoms: () => new Set(db.prepare('SELECT nom FROM themes').all().map((t) => normaliser(t.nom))), normaliser };
+module.exports = { decrire, reglages, trouverNoms: () => new Set(db.prepare('SELECT nom, nom_origine FROM themes').all().map((t) => cleDe(t))), normaliser };

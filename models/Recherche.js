@@ -137,6 +137,8 @@ function contenus() {
 }
 
 module.exports = {
+  plier,
+
   /** Résultats par type, les plus proches de la demande en premier. */
   chercher(demande) {
     const termes = analyser(demande);

@@ -15,7 +15,14 @@ function erreur(status, message) {
 const estAdmin = (user) => Boolean(user && user.role === 'admin');
 const estProprietaire = (user, ligne) => Boolean(user && ligne.user_id === user.id);
 
+/** Page de Paramètres d'où vient une suppression, si la demande en vient. */
+function retourAdmin(req) {
+  const { retour } = req.body || {};
+  return estAdmin(req.user) && typeof retour === 'string' && /^\/admin\/[a-z]+(\?[\w%+&=.*-]*)?$/.test(retour) ? retour : null;
+}
+
 module.exports = {
+  retourAdmin,
   COOKIE,
   lireCookie,
   erreur,

@@ -2,7 +2,7 @@ const Oeuvre = require('../models/Oeuvre');
 const Theme = require('../models/Theme');
 const Comment = require('../models/Comment');
 const Link = require('../models/Link');
-const { erreur, estAdmin, estProprietaire } = require('../middleware/auth');
+const { erreur, estAdmin, estProprietaire, retourAdmin } = require('../middleware/auth');
 const { texte, urlValide, lireFichiersOeuvre, enregistrerFichier, effacerImages, effacerMedias } = require('../middleware/contenu');
 
 function charger(req) {
@@ -98,6 +98,6 @@ module.exports = {
     Oeuvre.delete(id);
     effacerImages(images);
     effacerMedias([image, pdf]);
-    res.redirect('/oeuvres');
+    res.redirect(retourAdmin(req) || '/oeuvres');
   },
 };

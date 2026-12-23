@@ -1,0 +1,10 @@
+<%- include('../partials/header.html', { titre: 'Modifier un lien' }) %>
+<h1>Modifier <%= media.type === 'video' ? 'la vidéo' : 'le lien' %></h1>
+<%- include('../partials/erreurs.html', { erreurs }) %>
+<form method="post" action="/admin/liens/<%= media.id %>/update" class="fiche">
+  <label>Titre <small>(facultatif)</small><input name="titre" value="<%= media.titre %>" maxlength="200"></label>
+  <label>Adresse <% if (media.type === 'video') { %><small>(YouTube ou Vimeo)</small><% } %><input type="url" name="url" value="<%= media.url %>" maxlength="1000" required></label>
+  <% if (media.type === 'lien') { %><label>Texte <small>(facultatif)</small><textarea name="texte" rows="4" maxlength="500"><%= media.texte %></textarea></label><% } %>
+  <div class="actions"><button>Enregistrer</button><a href="/admin/liens">Annuler</a></div>
+</form>
+<%- include('../partials/footer.html') %>

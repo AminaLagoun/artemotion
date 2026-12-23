@@ -1,36 +1,43 @@
-<%- include('../partials/header.html', { titre: 'Administration' }) %>
-<h1>Administration</h1>
-<%- include('../partials/erreurs.html', { erreurs }) %>
-
+<%- include('../partials/header.html', { titre: `Gestion : ${nom}` }) %>
+<h1>Administration et gestion</h1>
+<nav class="sommaire" aria-label="Gestion du site">
+  <% sections.forEach((s) => { %><a href="/admin/<%= s.cle %>" <%- s.cle === section ? 'aria-current="page"' : '' %>><%= s.nom %></a><% }) %>
+</nav>
 <section>
-  <h2>Thèmes</h2>
-  <ul class="gestion">
-    <% themes.forEach((t) => { %>
-    <li><span><%= t.nom %></span><form method="post" action="/admin/themes/<%= t.id %>/delete" data-confirmer="Supprimer le thème « <%= t.nom %> », tous ses traits, ses médias et ses commentaires ?"><button class="lien danger">Supprimer</button></form></li>
-    <% }) %>
-  </ul>
+  <h2><%= nom %> (<%= total %>)</h2>
+  <%- include('../partials/erreurs.html', { erreurs }) %>
+  <% if (section === 'themes') { %>
   <form method="post" action="/admin/themes" class="en-ligne">
-    <label>Nouveau thème<input name="nom" maxlength="24" required></label><button>Ajouter le thème</button>
+    <label>Nouveau thème<input name="nom" maxlength="60" required></label><button>Ajouter le thème</button>
   </form>
-</section>
-
-<section>
-  <h2>Posts</h2>
-  <% if (!posts.length) { %><p>Aucun post.</p><% } %>
+  <% } %>
+  <form action="/admin/<%= section %>" class="en-ligne">
+    <label>Filtrer la liste<input type="search" name="filtre" value="<%= filtre %>" maxlength="100"></label><button>Filtrer</button>
+    <% if (filtre) { %><a href="/admin/<%= section %>">Tout afficher</a><% } %>
+  </form>
+  <% if (!lignes.length) { %><p><%= filtre ? 'Aucun élément ne correspond.' : 'Rien pour l’instant.' %></p><% } %>
   <ul class="gestion">
-    <% posts.forEach((p) => { %>
-    <li><span><a href="/posts/<%= p.id %>"><%= p.titre %></a> <span class="discret"><%= p.pseudo %></span></span><form method="post" action="/posts/<%= p.id %>/delete" data-confirmer="Supprimer ce post et ses commentaires ?"><button class="lien danger">Supprimer</button></form></li>
+    <% lignes.forEach((l) => { %>
+    <li>
+      <span><% if (l.url) { %><a href="<%= l.url %>"><%= l.nom %></a><% } else { %><%= l.nom %><% } %><br><span class="discret"><%= l.detail %></span></span>
+      <div class="actions">
+        <% if (l.modifier) { %><a href="<%= l.modifier %>">Modifier</a><% } %>
+        <% if (l.supprimer || l.retablir) { %>
+        <form method="post" action="<%= l.supprimer || l.retablir %>" <% if (l.question) { %>data-confirmer="<%= l.question %>"<% } %>>
+          <input type="hidden" name="retour" value="<%= adresse(numero) %>">
+          <button class="lien <%= l.supprimer ? 'danger' : '' %>"><%= l.supprimer ? 'Supprimer' : 'Rétablir' %></button>
+        </form>
+        <% } %>
+      </div>
+    </li>
     <% }) %>
   </ul>
-</section>
-
-<section>
-  <h2>Comptes</h2>
-  <ul class="gestion">
-    <% users.forEach((u) => { %>
-    <li><span><%= u.pseudo %> <% if (u.role === 'admin') { %><span class="discret">administrateur</span><% } %></span>
-      <% if (u.id !== user.id) { %><form method="post" action="/admin/users/<%= u.id %>/delete" data-confirmer="Supprimer le compte <%= u.pseudo %>, ses posts, ses médias, ses commentaires et ses traits ?"><button class="lien danger">Supprimer</button></form><% } %></li>
-    <% }) %>
-  </ul>
+  <% if (pages > 1) { %>
+  <nav class="actions" aria-label="Pages de la liste">
+    <% if (numero > 1) { %><a href="<%= adresse(numero - 1) %>">Page précédente</a><% } %>
+    <span>Page <%= numero %> sur <%= pages %></span>
+    <% if (numero < pages) { %><a href="<%= adresse(numero + 1) %>">Page suivante</a><% } %>
+  </nav>
+  <% } %>
 </section>
 <%- include('../partials/footer.html') %>

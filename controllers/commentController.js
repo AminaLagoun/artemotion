@@ -3,7 +3,7 @@ const Oeuvre = require('../models/Oeuvre');
 const Post = require('../models/Post');
 const Theme = require('../models/Theme');
 const Link = require('../models/Link');
-const { erreur, estAdmin, estProprietaire } = require('../middleware/auth');
+const { erreur, estAdmin, estProprietaire, retourAdmin } = require('../middleware/auth');
 const { texte, effacerImages } = require('../middleware/contenu');
 
 function charger(req) {
@@ -94,6 +94,6 @@ module.exports = {
     const images = Link.imagesDe('comment', comment.id);
     Comment.delete(comment.id);
     effacerImages(images);
-    res.redirect(parent ? retour(req, `${parent.type}-${parent.element.id}`) : '/');
+    res.redirect(retourAdmin(req) || (parent ? retour(req, `${parent.type}-${parent.element.id}`) : '/'));
   },
 };

@@ -1,7 +1,7 @@
 const Post = require('../models/Post');
 const Comment = require('../models/Comment');
 const Link = require('../models/Link');
-const { erreur, estAdmin, estProprietaire } = require('../middleware/auth');
+const { erreur, estAdmin, estProprietaire, retourAdmin } = require('../middleware/auth');
 const { texte, lireContenu, enregistrerImage, effacerImages } = require('../middleware/contenu');
 
 const TYPES = ['texte', 'lien', 'image'];
@@ -64,6 +64,6 @@ module.exports = {
     const images = [post.image, ...Link.imagesDe('post', post.id)];
     Post.delete(post.id);
     effacerImages(images);
-    res.redirect('/posts');
+    res.redirect(retourAdmin(req) || '/posts');
   },
 };
