@@ -1,7 +1,7 @@
 const path = require('path');
 const express = require('express');
 const ejs = require('ejs');
-const { premierDemarrage, DOSSIER_IMAGES, DOSSIER_MEDIAS } = require('./config/database');
+const { premierDemarrage, DOSSIER_IMAGES, DOSSIER_MEDIAS, DOSSIER_APERCUS } = require('./config/database');
 const { chargerUtilisateur, memeOrigine, erreur } = require('./middleware/auth');
 
 if (premierDemarrage) require('./config/seed')();
@@ -37,6 +37,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Un fichier envoyé ne change jamais de contenu : le navigateur peut le garder.
 const CACHE = { index: false, maxAge: '30d', immutable: true };
 app.use('/uploads', express.static(DOSSIER_IMAGES, CACHE));
+app.use('/apercus', express.static(DOSSIER_APERCUS, CACHE));
 app.use('/medias', express.static(DOSSIER_MEDIAS, {
   ...CACHE,
   setHeaders(res, fichier) {

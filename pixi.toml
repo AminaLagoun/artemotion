@@ -14,3 +14,14 @@ start = "node server.js"
 test = "npm test"
 admin = "node scripts/admin.js"
 sauvegarde = "node scripts/sauvegarde.js"
+
+# Outil qui dessine la première page des PDF. À part : le site n'en a pas besoin pour fonctionner.
+[feature.apercus.dependencies]
+poppler = "*"
+
+[feature.apercus.tasks]
+apercus = "node scripts/apercus.js"
+
+[environments]
+apercus = { features = ["apercus"], solve-group = "default" }
+default = { solve-group = "default" }

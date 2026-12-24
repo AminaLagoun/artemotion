@@ -1,6 +1,7 @@
 const Theme = require('../models/Theme');
 const Media = require('../models/Media');
 const Comment = require('../models/Comment');
+const Apercu = require('../models/Apercu');
 const { ambianceDe } = require('../models/Ambiance');
 const { erreur } = require('../middleware/auth');
 
@@ -33,7 +34,7 @@ module.exports = {
       .map(([type, nom]) => ({ type, nom, medias: medias.filter((m) => m.type === type) }))
       .filter((s) => s.medias.length);
     res.render('themes/show', {
-      theme, sections, oeuvres: Theme.oeuvres(theme.id), comments: Comment.duTheme(theme.id), carte: false,
+      theme, sections, apercus: Apercu.desMedias(medias), oeuvres: Theme.oeuvres(theme.id), comments: Comment.duTheme(theme.id), carte: false,
       classe: 'page large', ambiance: ambianceDe(theme),
     });
   },

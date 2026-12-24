@@ -13,6 +13,7 @@ Après une modification, redémarrer le site.
 | `config/synonymes.json` | Les synonymes de la recherche |
 | `config/mentions.json` | Le responsable du site, le contact et l'hébergeur, affichés sur la page « Mentions légales » |
 | `data/dossiers-drive.json` | Les dossiers Google Drive liés aux thèmes (hors de Git) |
+| `data/apercus/` | Les images d'aperçu des PDF et des liens (hors de Git). Pour les mettre à jour : `pixi run -e apercus apercus` |
 
 ## Réglages au démarrage
 
