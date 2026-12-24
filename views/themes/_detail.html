@@ -1,4 +1,4 @@
-<article>
+<article data-nom-ambiance="<%= ambiance %>">
   <h2><%= theme.nom %></h2>
   <% if (medias) { %><p><a class="bouton" href="/themes/<%= theme.id %>">Voir les <%= medias %> médias</a></p><% } %>
   <% dossiers.forEach((url, i) => { %><p><a href="<%= url %>" target="_blank" rel="noopener nofollow">Ouvrir le dossier Google Drive<%= dossiers.length > 1 ? ` ${i + 1}` : '' %></a></p><% }) %>

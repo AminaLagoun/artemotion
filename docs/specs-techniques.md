@@ -104,6 +104,7 @@ Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de 
 
 - **Ajout d'un élément** : il prend la première place libre, en spirale autour de ses thèmes ou de ce qu'il commente.
 - **Hiérarchie** (`models/Hierarchie.js`) : calcule le niveau, la couleur et le parent de chaque thème, et les relations. Les réglages sont dans `config/hierarchie.json`, modifiable sans programmer ; redémarrer le site ensuite.
+- **Ambiances** (`models/Ambiance.js`) : fond, police et bordure de la fiche de certains thèmes, et de ceux qui leur sont liés. Thèmes concernés : `config/ambiances.json` ; couleurs et polices : `public/css/ambiances.css`. Les polices sont servies par le site, sans appel à Google.
 - **Recherche** (`models/Recherche.js`) : relit tout le contenu à chaque demande, sans index à entretenir. Les synonymes sont dans `config/synonymes.json`, modifiable sans programmer ; redémarrer le site ensuite.
 - **Corps** (`public/js/silhouette.js`) : contour affiché au-delà de 30 thèmes. Place et taille des noms : `silhouette` dans `config/hierarchie.json`.
 - **Dossiers Drive** : `npm run dossiers-drive` crée les liens décrits dans `data/dossiers-drive.json` (hors de Git) et les thèmes manquants. Lancer ensuite `npm run hierarchie`.

@@ -6,9 +6,10 @@
   <title><%= titre %> · Artemotion</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/ambiances.css">
   <script src="/js/formulaires.js" defer></script>
 </head>
-<body class="<%= locals.classe || 'page' %>">
+<body class="<%= locals.classe || 'page' %>"<% if (locals.ambiance) { %> data-ambiance="<%= ambiance %>"<% } %>>
 <header class="entete">
   <a class="marque" href="/">Artemotion</a>
   <nav aria-label="Navigation principale">

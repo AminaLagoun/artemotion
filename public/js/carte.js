@@ -437,6 +437,10 @@
   }
 
   function montrerPanneau() {
+    // La fiche d'un thème peut avoir son ambiance : fond et police.
+    const fiche = $('panneau-contenu').querySelector('[data-nom-ambiance]');
+    const ambiance = fiche && fiche.dataset.nomAmbiance;
+    if (ambiance) $('panneau').dataset.ambiance = ambiance; else delete $('panneau').dataset.ambiance;
     $('panneau').hidden = false;
     $('panneau').scrollTop = 0;
     $('fermer').focus({ preventScroll: true });

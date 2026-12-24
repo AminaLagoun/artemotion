@@ -127,4 +127,4 @@ function decrire({ masquees = false } = {}) {
 
 const trouverNoms = () => new Set(db.prepare('SELECT nom, nom_origine FROM themes').all().map(cleDe));
 
-module.exports = { decrire, reglages, trouverNoms, normaliser };
+module.exports = { decrire, reglages, trouverNoms, normaliser, cleDe };

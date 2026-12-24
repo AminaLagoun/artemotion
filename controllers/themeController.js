@@ -1,6 +1,7 @@
 const Theme = require('../models/Theme');
 const Media = require('../models/Media');
 const Comment = require('../models/Comment');
+const { ambianceDe } = require('../models/Ambiance');
 const { erreur } = require('../middleware/auth');
 
 const SECTIONS = [
@@ -32,7 +33,8 @@ module.exports = {
       .map(([type, nom]) => ({ type, nom, medias: medias.filter((m) => m.type === type) }))
       .filter((s) => s.medias.length);
     res.render('themes/show', {
-      theme, sections, oeuvres: Theme.oeuvres(theme.id), comments: Comment.duTheme(theme.id), carte: false, classe: 'page large',
+      theme, sections, oeuvres: Theme.oeuvres(theme.id), comments: Comment.duTheme(theme.id), carte: false,
+      classe: 'page large', ambiance: ambianceDe(theme),
     });
   },
 
@@ -40,7 +42,7 @@ module.exports = {
     const theme = charger(req);
     res.render('themes/_detail', {
       theme, oeuvres: Theme.oeuvres(theme.id), medias: Media.compter(theme.id), dossiers: Media.dossiersDrive(theme.id),
-      comments: Comment.duTheme(theme.id), carte: true,
+      comments: Comment.duTheme(theme.id), carte: true, ambiance: ambianceDe(theme),
     });
   },
 };

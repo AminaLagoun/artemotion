@@ -50,6 +50,8 @@ app.use('/medias', express.static(DOSSIER_MEDIAS, {
 app.use('/vendor/pixi', express.static(path.join(modules, 'pixi.js', 'dist')));
 app.use('/vendor/police', express.static(path.join(modules, '@fontsource-variable', 'bricolage-grotesque', 'files')));
 
+app.use('/vendor/polices', express.static(path.join(modules, '@fontsource')));
+
 app.use(memeOrigine);
 app.use(express.urlencoded({ extended: false, limit: '50kb' }));
 app.use(express.json({ limit: '10kb' }));

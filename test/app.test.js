@@ -538,4 +538,25 @@ describe('Artemotion', () => {
     await publier(presse).expect(429, /Réessayez dans une heure/);
     for (let i = 0; i < 61; i++) await publier(admin).expect(422);
   });
+
+  it('donne une ambiance à certains thèmes et à ceux qui leur sont liés', async () => {
+    const { ambianceDe } = require('../models/Ambiance');
+    const Theme = require('../models/Theme');
+    const creer = (nom) => Theme.find(Theme.create({ nom, categorie: '' }));
+    const amour = Theme.retrouver('amour') || creer('amour');
+    assert.strictEqual(ambianceDe(amour), 'amour');
+    await visiteur.get(`/themes/${amour.id}`).expect(200, /<body[^>]* data-ambiance="amour"/);
+    await visiteur.get(`/themes/${amour.id}/panneau`).expect(200, /data-nom-ambiance="amour"/);
+
+    const [mariage, reve, banal] = ['mariage', 'reve', 'sans ambiance'].map(creer);
+    assert.strictEqual(ambianceDe(mariage), 'amour'); // relié à amour dans config/hierarchie.json
+    assert.strictEqual(ambianceDe(reve), 'reve');
+    assert.strictEqual(ambianceDe(banal), '');
+    [mariage, reve, banal].forEach((t) => Theme.delete(t.id));
+
+    const css = (await visiteur.get('/css/ambiances.css').expect(200)).text;
+    const { ambiances } = require('../config/ambiances.json');
+    for (const nom of Object.keys(ambiances)) assert.ok(css.includes(`[data-ambiance=${nom}]`), nom);
+    for (const [, police] of css.matchAll(/url\((\/vendor[^)]+)\)/g)) await visiteur.get(police).expect(200);
+  });
 });
