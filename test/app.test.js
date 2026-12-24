@@ -560,6 +560,12 @@ describe('Artemotion', () => {
     for (const [, police] of css.matchAll(/url\((\/vendor[^)]+)\)/g)) await visiteur.get(police).expect(200);
   });
 
+  it('repère les mots tout en majuscules, sans laisser passer de HTML', () => {
+    const { capitales } = app.locals;
+    assert.strictEqual(capitales('Le RÊVE d’ANDRÉ, à Paris'), 'Le <span class="capitales">RÊVE</span> d’<span class="capitales">ANDRÉ</span>, à Paris');
+    assert.strictEqual(capitales('<B>&"'), '&lt;B&gt;&amp;&#34;');
+  });
+
   it('montre un aperçu des PDF et des liens à la fin de la page d’un thème', async () => {
     const Theme = require('../models/Theme');
     const Media = require('../models/Media');

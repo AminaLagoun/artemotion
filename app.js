@@ -14,6 +14,8 @@ if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PRO
 app.engine('html', ejs.renderFile);
 app.set('view engine', 'html');
 app.set('views', path.join(__dirname, 'views'));
+// Texte sans danger pour la page, où chaque mot tout en majuscules est repéré : certaines ambiances le réduisent.
+app.locals.capitales = (t) => ejs.escapeXML(t).replace(/\p{Lu}[\p{Lu}’-]*\p{Lu}/gu, '<span class="capitales">$&</span>');
 
 app.use((req, res, next) => {
   res.set({

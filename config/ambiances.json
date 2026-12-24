@@ -1,6 +1,14 @@
 {
-  "aide": "Ambiance (fond et police) de la fiche de certains thèmes. « themes » : noms d'origine des thèmes. « lies » : true pour l'étendre à leurs petits thèmes et aux thèmes reliés sur la carte. Un thème cité garde toujours sa propre ambiance ; sinon, la première de la liste l'emporte. « honte-lies » ne sert qu'aux thèmes liés à la honte, sans la bordure. « doute-peur » : le doute, avec la bordure de griffes de la peur. Les couleurs et les polices sont dans public/css/ambiances.css. Redémarrer le site après une modification.",
+  "aide": "Ambiance (fond et police) de la fiche de certains thèmes. « themes » : noms d'origine des thèmes. « lies » : true pour l'étendre à leurs petits thèmes et aux thèmes reliés sur la carte. Un thème cité garde toujours sa propre ambiance ; sinon, la première de la liste l'emporte. « honte-lies » ne sert qu'aux thèmes liés à la honte, sans la bordure. Les couleurs et les polices sont dans public/css/ambiances.css. Redémarrer le site après une modification.",
   "ambiances": {
+    "guerre": { "themes": ["guerre"] },
+    "incertitude": { "themes": ["doute incertitude"] },
+    "tromperie": { "themes": ["tromperie mensonge secret"] },
+    "rateaux": { "themes": ["rateaux"] },
+    "maladie": { "themes": ["maladie mentale"] },
+    "espoir": { "themes": ["espoir"] },
+    "tragedie": { "themes": ["tragédie"] },
+    "jalousie": { "themes": ["jalousie"] },
     "etrangete": { "themes": ["etrangeté mystique croyance"], "lies": true },
     "rire": { "themes": ["rire", "humour"], "lies": true },
     "amour": { "themes": ["amour"], "lies": true },
@@ -14,7 +22,6 @@
     "seduction": { "themes": ["séductions"] },
     "suspens": { "themes": ["suspens"] },
     "doute": { "themes": ["doute hésitation"] },
-    "doute-peur": { "themes": ["doute incertitude"] },
     "remords": { "themes": ["remords"] },
     "colere": { "themes": ["colere"] },
     "reve": { "themes": ["reve"] },
