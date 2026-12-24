@@ -538,4 +538,65 @@ describe('Artemotion', () => {
     await publier(presse).expect(429, /Réessayez dans une heure/);
     for (let i = 0; i < 61; i++) await publier(admin).expect(422);
   });
+
+  it('donne une ambiance à certains thèmes et à ceux qui leur sont liés', async () => {
+    const { ambianceDe } = require('../models/Ambiance');
+    const Theme = require('../models/Theme');
+    const creer = (nom) => Theme.find(Theme.create({ nom, categorie: '' }));
+    const amour = Theme.retrouver('amour') || creer('amour');
+    assert.strictEqual(ambianceDe(amour), 'amour');
+    await visiteur.get(`/themes/${amour.id}`).expect(200, /<body[^>]* data-ambiance="amour"/);
+    await visiteur.get(`/themes/${amour.id}/panneau`).expect(200, /data-nom-ambiance="amour"/);
+
+    const [mariage, reve, banal] = ['mariage', 'reve', 'sans ambiance'].map(creer);
+    assert.strictEqual(ambianceDe(mariage), 'amour'); // relié à amour dans config/hierarchie.json
+    assert.strictEqual(ambianceDe(reve), 'reve');
+    assert.strictEqual(ambianceDe(banal), '');
+    [mariage, reve, banal].forEach((t) => Theme.delete(t.id));
+
+    const css = (await visiteur.get('/css/ambiances.css').expect(200)).text;
+    const { ambiances } = require('../config/ambiances.json');
+    for (const nom of Object.keys(ambiances)) assert.ok(css.includes(`[data-ambiance=${nom}]`), nom);
+    for (const [, police] of css.matchAll(/url\((\/vendor[^)]+)\)/g)) await visiteur.get(police).expect(200);
+  });
+
+  it('repère les mots tout en majuscules, sans laisser passer de HTML', () => {
+    const { capitales } = app.locals;
+    assert.strictEqual(capitales('Le RÊVE d’ANDRÉ, à Paris'), 'Le <span class="capitales">RÊVE</span> d’<span class="capitales">ANDRÉ</span>, à Paris');
+    assert.strictEqual(capitales('<B>&"'), '&lt;B&gt;&amp;&#34;');
+  });
+
+  it('montre un aperçu des PDF et des liens à la fin de la page d’un thème', async () => {
+    const Theme = require('../models/Theme');
+    const Media = require('../models/Media');
+    const { effacerMedias } = require('../middleware/fichiers');
+    const id = Theme.create({ nom: 'thème aux aperçus', categorie: '' });
+    const media = (m) => Media.create({ theme_id: id, user_id: null, titre: '', texte: '', url: '', fichier: '', ...m });
+    media({ type: 'document', titre: 'Mon PDF', fichier: 'abc.pdf' });
+    media({ type: 'document', titre: 'Un tableau', fichier: 'abc.xlsx' });
+    // Le même dossier Drive, sous deux adresses.
+    media({ type: 'lien', url: 'https://drive.google.com/drive/folders/DOSSIER?usp=sharing' });
+    media({ type: 'lien', url: 'https://drive.google.com/drive/u/0/folders/DOSSIER' });
+    media({ type: 'lien', url: 'https://exemple.fr/sans-image' });
+    await visiteur.get(`/themes/${id}`).expect(200).expect((r) => assert.ok(!r.text.includes('id="apercus"')));
+
+    const apercus = path.join(dossier, 'apercus');
+    fs.writeFileSync(path.join(apercus, 'pdf-abc.jpg'), PNG);
+    fs.writeFileSync(path.join(apercus, 'index.json'), JSON.stringify({
+      pdf: { 'abc.pdf': 'pdf-abc.jpg' },
+      liens: {
+        'drive:DOSSIER': { titre: '<b>Photos</b>', source: 'Google Drive', images: ['a.jpg', 'b.jpg'] },
+        'https://exemple.fr/sans-image': null,
+      },
+    }));
+    const { text } = await visiteur.get(`/themes/${id}`).expect(200, /Aperçus \(2\)/);
+    assert.ok(text.includes('href="/medias/abc.pdf"') && text.includes('src="/apercus/pdf-abc.jpg"'));
+    assert.ok(text.includes('&lt;b&gt;Photos') && !text.includes('<b>Photos'));
+    assert.ok(text.indexOf('id="apercus"') > text.indexOf('id="lien"'));
+    await visiteur.get('/apercus/pdf-abc.jpg').expect(200);
+
+    effacerMedias(['abc.pdf']);
+    assert.ok(!fs.existsSync(path.join(apercus, 'pdf-abc.jpg')));
+    Theme.delete(id);
+  });
 });

@@ -44,7 +44,7 @@
   const dessins = {
     theme(n) {
       const t = texte(n.lignes.join('\n'), n.police, {
-        fontWeight: ['800', '700', '600'][n.niveau - 1], letterSpacing: -n.police / 36, lineHeight: n.police, fill: n.couleur,
+        fontWeight: ['800', '700', '600'][n.niveau - 1], letterSpacing: -n.police / 90, lineHeight: n.police, fill: n.couleur,
         padding: 12, align: 'center',
       }, Math.min(FINESSE, (NOM_MAX * PIXELS) / n.police)); // inutile d'être plus fin que l'affichage
       const l = t.width + 24;

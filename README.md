@@ -61,6 +61,17 @@ Traits possibles : thème et thème, post et thème, commentaire et thème, comm
 - `public/js/` : la carte WebGL, dessinée avec PixiJS
 - `config/` : schéma et données de départ
 
+## Mettre à jour les aperçus
+
+À la fin de la page d'un thème, le site montre la première page des PDF et une image des liens qui en proposent une. Après l'ajout de PDF ou de liens, lancez :
+
+```
+pixi run -e apercus apercus           # seulement ce qui manque
+pixi run -e apercus apercus --tout    # tout refaire
+```
+
+Les images vont dans `data/apercus/`, hors de Git. Les pages sont lues sans connexion : un dossier Drive privé ou un site qui refuse n'aura pas d'aperçu.
+
 ## Sauvegarder et restaurer
 
 ```sh

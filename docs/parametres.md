@@ -9,9 +9,11 @@ Après une modification, redémarrer le site.
 | Fichier | Ce qu'il règle |
 |---|---|
 | `config/hierarchie.json` | La carte : émotions, couleurs des catégories, taille et parent des thèmes, relations, noms dans le corps. Lancer ensuite `pixi run npm run hierarchie`, qui **replace tous les éléments** |
+| `config/ambiances.json` | Les thèmes dont la fiche a un fond, une police ou une bordure à part. Les couleurs, les polices et le confort de lecture (`--taille`, `--interligne`, `--lettres`, `--mots`, `--epaisseur`), ainsi que les bandes illustrées (`--motif`, `--bande`, `--hauteur`), sont dans `public/css/ambiances.css` |
 | `config/synonymes.json` | Les synonymes de la recherche |
 | `config/mentions.json` | Le responsable du site, le contact et l'hébergeur, affichés sur la page « Mentions légales » |
 | `data/dossiers-drive.json` | Les dossiers Google Drive liés aux thèmes (hors de Git) |
+| `data/apercus/` | Les images d'aperçu des PDF et des liens (hors de Git). Pour les mettre à jour : `pixi run -e apercus apercus` |
 
 ## Réglages au démarrage
 

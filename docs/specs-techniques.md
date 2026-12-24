@@ -104,8 +104,10 @@ Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de 
 
 - **Ajout d'un élément** : il prend la première place libre, en spirale autour de ses thèmes ou de ce qu'il commente.
 - **Hiérarchie** (`models/Hierarchie.js`) : calcule le niveau, la couleur et le parent de chaque thème, et les relations. Les réglages sont dans `config/hierarchie.json`, modifiable sans programmer ; redémarrer le site ensuite.
+- **Ambiances** (`models/Ambiance.js`) : fond, police, bordure ou bandes illustrées de la fiche de certains thèmes, et de ceux qui leur sont liés. Thèmes concernés : `config/ambiances.json` ; couleurs et polices : `public/css/ambiances.css`. Les polices sont servies par le site, sans appel à Google.
 - **Recherche** (`models/Recherche.js`) : relit tout le contenu à chaque demande, sans index à entretenir. Les synonymes sont dans `config/synonymes.json`, modifiable sans programmer ; redémarrer le site ensuite.
 - **Corps** (`public/js/silhouette.js`) : contour affiché au-delà de 30 thèmes. Place et taille des noms : `silhouette` dans `config/hierarchie.json`.
+- **Aperçus** (`models/Apercu.js`, `scripts/apercus.js`) : première page des PDF (outil `pdftoppm`, environnement Pixi `apercus`) et image des liens (balise `og:image`, ou quatre miniatures d'un dossier Drive public). Ils sont fabriqués à l'avance dans `data/apercus/`, avec `index.json` : les visiteurs ne contactent aucun autre site. Le script refuse les adresses internes et s'arrête après 15 secondes par page.
 - **Dossiers Drive** : `npm run dossiers-drive` crée les liens décrits dans `data/dossiers-drive.json` (hors de Git) et les thèmes manquants. Lancer ensuite `npm run hierarchie`.
 - **Redisposition complète** (`models/disposition.js`) : les thèmes se rangent par catégorie et se rapprochent de ceux auxquels ils sont reliés ; les petits thèmes et les œuvres se placent autour, sans recouvrement. Elle remplace les positions choisies à la main. Elle est lancée par `npm run hierarchie`, qui crée aussi les émotions manquantes, et par `import-notion -- --carte`.
 

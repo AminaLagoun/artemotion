@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
-const { DOSSIER_IMAGES, DOSSIER_MEDIAS } = require('../config/database');
+const { DOSSIER_IMAGES, DOSSIER_MEDIAS, DOSSIER_APERCUS } = require('../config/database');
 
 const MO = 1024 * 1024;
 const IMAGE_MAX = 5 * MO;
@@ -96,6 +96,7 @@ function effacer(dossier, noms) {
 }
 
 module.exports = {
+  extensionImage,
   formulaire,
   formulaireMedia,
   formulaireOeuvre,
@@ -104,5 +105,9 @@ module.exports = {
   enregistrerImage: (fichier) => enregistrer(DOSSIER_IMAGES, fichier),
   enregistrerMedia: (fichier) => enregistrer(DOSSIER_MEDIAS, fichier),
   effacerImages: (noms) => effacer(DOSSIER_IMAGES, noms),
-  effacerMedias: (noms) => effacer(DOSSIER_MEDIAS, noms),
+  effacerMedias(noms) {
+    effacer(DOSSIER_MEDIAS, noms);
+    // L'aperçu d'un PDF disparaît avec lui.
+    effacer(DOSSIER_APERCUS, noms.filter((n) => /\.pdf$/i.test(n)).map((n) => `pdf-${path.basename(n, path.extname(n))}.jpg`));
+  },
 };

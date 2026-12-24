@@ -17,16 +17,18 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--mur); color: var(--encre); font: 400 16px/1.5 Bricolage, system-ui, sans-serif; }
-h1, h2, h3 { line-height: 1.1; margin: 0 0 .6em; text-wrap: balance; overflow-wrap: anywhere; }
-h1 { font-size: 2.5rem; font-weight: 800; letter-spacing: -.03em; }
+/* 17 px par défaut, en suivant la taille choisie dans le navigateur ; lignes de 75 signes au plus. */
+html { font-size: 106.25%; }
+body { margin: 0; background: var(--mur); color: var(--encre); font: 400 1rem/1.6 Bricolage, system-ui, sans-serif; }
+h1, h2, h3 { line-height: 1.2; margin: 0 0 .6em; text-wrap: balance; overflow-wrap: anywhere; }
+h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -.012em; }
 h2 { font-size: 1.5rem; font-weight: 700; }
-h3 { font-size: 1.1rem; }
+h3 { font-size: 1.15rem; }
 a { color: inherit; text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid #2f58c4; outline-offset: 2px; }
 
 .entete { min-height: var(--entete); padding: 8px 20px; display: flex; align-items: center; gap: 8px 28px; background: var(--carton); border-bottom: 1px solid var(--filet); }
-.marque { font-weight: 800; font-size: 1.35rem; letter-spacing: -.03em; text-decoration: none; }
+.marque { font-weight: 800; font-size: 1.3rem; letter-spacing: -.012em; text-decoration: none; }
 .entete nav { display: flex; gap: 20px; align-items: center; flex: 1; overflow-x: auto; white-space: nowrap; padding: 6px 4px; }
 .entete nav a { text-decoration: none; }
 .entete nav a:hover { text-decoration: underline; }
@@ -56,7 +58,7 @@ button.danger { color: var(--rouge); }
 form { margin: 0; }
 .fiche { display: grid; gap: 20px; max-width: 520px; margin-bottom: 24px; }
 label { font-weight: 600; }
-small { font-weight: 400; color: var(--gris); font-size: .875rem; }
+small { font-weight: 400; color: var(--gris); font-size: .925rem; }
 input:not([type=checkbox], [type=radio], [type=hidden]), textarea, select { display: block; width: 100%; margin-top: 4px; padding: 9px 11px; font: inherit; font-weight: 400; color: inherit; background: var(--carton); border: 1px solid #858a96; border-radius: 3px; }
 textarea { resize: vertical; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -71,7 +73,8 @@ fieldset p { margin: 0 0 8px; }
 .erreurs { list-style: none; margin: 0 0 20px; padding: 12px 16px; background: #fbe6ea; color: #8d1430; border-radius: 3px; max-width: 520px; }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
-.discret { color: var(--gris); font-size: .925rem; }
+.discret { color: var(--gris); font-size: .95rem; }
+.page main p, .texte { max-width: 36em; }
 .texte { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 6px; }
 details { margin-bottom: 14px; }
 summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
@@ -154,12 +157,19 @@ mark { background: #ffe58a; color: inherit; }
 .medias-son figure { margin: 0; }
 .medias-son figcaption { overflow-wrap: anywhere; margin-bottom: 4px; }
 .medias-son audio { width: 100%; }
-.medias-texte { max-width: 70ch; }
 .medias-texte .media { margin-bottom: 28px; }
+/* Aperçus des PDF et des liens, à la fin de la page d'un thème */
+.apercus { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 24px 20px; }
+.apercus a { display: block; text-decoration: none; overflow-wrap: anywhere; }
+.apercus a:hover .nom { text-decoration: underline; }
+.apercus .vues { display: grid; gap: 2px; aspect-ratio: 4 / 3; margin-bottom: 8px; overflow: hidden; border: 1px solid var(--filet); border-radius: 3px; background: var(--filet); }
+.apercus .mosaique { grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
+.apercus img { width: 100%; height: 100%; min-height: 0; object-fit: cover; object-position: top; }
+.apercus .nom, .apercus .discret { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .medias-document .media, .medias-lien .media { margin-bottom: 10px; }
 .medias-document p, .medias-lien p { margin: 0; overflow-wrap: anywhere; }
 
 /* Mentions légales */
 .pied { max-width: 820px; margin: 0 auto; padding: 0 20px 32px; font-size: .925rem; }
 .large .pied { max-width: 1200px; }
-.outils .mentions { align-self: center; padding: 4px 6px; font-size: .85rem; background: var(--carton); }
+.outils .mentions { align-self: center; padding: 4px 6px; font-size: .9rem; background: var(--carton); }

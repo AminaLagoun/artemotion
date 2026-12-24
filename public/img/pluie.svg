@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+<g stroke="#f4f8fc" stroke-width="1.6" stroke-linecap="round" opacity=".75">
+<path d="M12 8v20"/>
+<path d="M34 62v26"/>
+<path d="M52 24v18"/>
+<path d="M70 84v24"/>
+<path d="M88 10v28"/>
+<path d="M104 56v20"/>
+<path d="M22 96v16"/>
+<path d="M62 4v14"/>
+</g>
+<g stroke="#4f6b88" stroke-width="1.1" stroke-linecap="round" opacity=".45">
+<path d="M21 51v16"/>
+<path d="M43 15v22"/>
+<path d="M61 67v14"/>
+<path d="M79 37v20"/>
+<path d="M97 53v24"/>
+<path d="M113 9v16"/>
+<path d="M31 49v12"/>
+<path d="M71 47v10"/>
+</g>
+</svg>

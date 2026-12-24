@@ -1,11 +1,11 @@
-<article>
+<article data-nom-ambiance="<%= ambiance %>">
   <h2><%= theme.nom %></h2>
   <% if (medias) { %><p><a class="bouton" href="/themes/<%= theme.id %>">Voir les <%= medias %> médias</a></p><% } %>
   <% dossiers.forEach((url, i) => { %><p><a href="<%= url %>" target="_blank" rel="noopener nofollow">Ouvrir le dossier Google Drive<%= dossiers.length > 1 ? ` ${i + 1}` : '' %></a></p><% }) %>
   <% if (user) { %><p><a href="/themes/<%= theme.id %>/medias/create">Ajouter un média</a></p><% } %>
   <% if (!oeuvres.length) { %><p>Aucune œuvre reliée à ce thème pour l’instant.</p><% } %>
   <ul class="liste">
-    <% oeuvres.forEach((o) => { %><li><a href="/?ouvrir=oeuvre-<%= o.id %>"><%= o.titre %></a><br><span class="discret"><%= o.auteur %>, <%= o.date %></span></li><% }) %>
+    <% oeuvres.forEach((o) => { %><li><a href="/?ouvrir=oeuvre-<%= o.id %>"><%- capitales(o.titre) %></a><br><span class="discret"><%- capitales(`${o.auteur}, ${o.date}`) %></span></li><% }) %>
   </ul>
   <% if (estAdmin(user)) { %>
   <form method="post" action="/admin/themes/<%= theme.id %>/delete" data-confirmer="Supprimer ce thème et tous ses traits, médias et commentaires ?"><button class="lien danger">Supprimer le thème</button></form>

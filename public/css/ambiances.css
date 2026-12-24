@@ -1,0 +1,148 @@
+/* Ambiance de la fiche d'un thème. Les thèmes concernés sont dans config/ambiances.json.
+   size-adjust rapproche la taille apparente des polices fines de celle du reste du site. */
+@font-face { font-family: Caladea; src: url(/vendor/polices/caladea/files/caladea-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Mr De Haviland'; src: url(/vendor/polices/mr-de-haviland/files/mr-de-haviland-latin-400-normal.woff2) format('woff2'); font-display: swap; size-adjust: 175%; }
+@font-face { font-family: Megrim; src: url(/vendor/polices/megrim/files/megrim-latin-400-normal.woff2) format('woff2'); font-display: swap; size-adjust: 115%; }
+@font-face { font-family: Sail; src: url(/vendor/polices/sail/files/sail-latin-400-normal.woff2) format('woff2'); font-display: swap; size-adjust: 112%; }
+@font-face { font-family: 'Dancing Script'; src: url(/vendor/polices/dancing-script/files/dancing-script-latin-400-normal.woff2) format('woff2'); font-display: swap; size-adjust: 120%; }
+@font-face { font-family: Allura; src: url(/vendor/polices/allura/files/allura-latin-400-normal.woff2) format('woff2'); font-display: swap; size-adjust: 145%; }
+@font-face { font-family: Metamorphous; src: url(/vendor/polices/metamorphous/files/metamorphous-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Uncial Antiqua'; src: url(/vendor/polices/uncial-antiqua/files/uncial-antiqua-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'IM Fell English'; src: url(/vendor/polices/im-fell-english/files/im-fell-english-latin-400-normal.woff2) format('woff2'); font-display: swap; size-adjust: 110%; }
+@font-face { font-family: Chewy; src: url(/vendor/polices/chewy/files/chewy-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Grenze Gotisch'; src: url(/vendor/polices/grenze-gotisch/files/grenze-gotisch-latin-400-normal.woff2) format('woff2'); font-display: swap; size-adjust: 118%; }
+@font-face { font-family: 'Old Standard TT'; src: url(/vendor/polices/old-standard-tt/files/old-standard-tt-latin-400-normal.woff2) format('woff2'); font-display: swap; size-adjust: 110%; }
+@font-face { font-family: 'Limelight'; src: url(/vendor/polices/limelight/files/limelight-latin-400-normal.woff2) format('woff2'); font-display: swap; size-adjust: 100%; }
+@font-face { font-family: 'IM Fell DW Pica'; src: url(/vendor/polices/im-fell-dw-pica/files/im-fell-dw-pica-latin-400-italic.woff2) format('woff2'); font-display: swap; size-adjust: 116%; }
+@font-face { font-family: 'Tangerine'; src: url(/vendor/polices/tangerine/files/tangerine-latin-700-normal.woff2) format('woff2'); font-display: swap; size-adjust: 165%; }
+@font-face { font-family: Creepster; src: url(/vendor/polices/creepster/files/creepster-latin-400-normal.woff2) format('woff2'); font-display: swap; size-adjust: 112%; }
+@font-face { font-family: 'Stardos Stencil'; src: url(/vendor/polices/stardos-stencil/files/stardos-stencil-latin-700-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Caveat; src: url(/vendor/polices/caveat/files/caveat-latin-400-normal.woff2) format('woff2'); font-display: swap; size-adjust: 125%; }
+@font-face { font-family: 'Special Elite'; src: url(/vendor/polices/special-elite/files/special-elite-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Gloria Hallelujah'; src: url(/vendor/polices/gloria-hallelujah/files/gloria-hallelujah-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Quicksand; src: url(/vendor/polices/quicksand/files/quicksand-latin-500-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Philosopher; src: url(/vendor/polices/philosopher/files/philosopher-latin-400-normal.woff2) format('woff2'); font-display: swap; size-adjust: 106%; }
+@font-face { font-family: Cinzel; src: url(/vendor/polices/cinzel/files/cinzel-latin-500-normal.woff2) format('woff2'); font-display: swap; }
+
+[data-ambiance=amour] { --fond: #fbd5e0; --police: Cambria, Caladea, 'Imprint MT', Georgia, serif; --taille: 1.1; --interligne: 1.65; }
+[data-ambiance=seduction] { --police: 'Mr De Haviland', cursive; --epaisseur: .35px; --taille: 1.4; --interligne: 1.7; }
+[data-ambiance=peur] { --titres: Creepster, system-ui, sans-serif; }
+[data-ambiance=suspens] { --police: Megrim, system-ui, sans-serif; --epaisseur: .55px; --taille: 1.1; --interligne: 1.7; --lettres: .03em; }
+[data-ambiance=joie] { --fond: #ffe680; --police: Sail, cursive; --taille: 1.18; --interligne: 1.7; }
+[data-ambiance=doute] { --fond: #d2d4d8; --police: 'Dancing Script', cursive; --epaisseur: .2px; --taille: 1.3; --interligne: 1.6; }
+[data-ambiance=jalousie] { --fond: #fbd5e0; }
+[data-ambiance=remords], [data-ambiance=jalousie] { --police: 'Grenze Gotisch', serif; --taille: 1.12; --interligne: 1.65; --lettres: .02em; --mots: .08em; }
+[data-ambiance=etrangete] { --fond: #dccbf3; --texte: #000; --titres: 'Uncial Antiqua', Georgia, serif; --police: Metamorphous, Georgia, serif; --interligne: 1.75; }
+[data-ambiance=colere] { --fond: #a5121b; --texte: #fff; --discret: #ffd9d6; --trait: #cf5a5a; }
+[data-ambiance=rire] { --fond: #ffb35c; --police: Chewy, 'Comic Sans MS', sans-serif; --taille: 1.08; --interligne: 1.7; --lettres: .025em; --mots: .06em; }
+[data-ambiance=reve] { --fond: #b9defb; --police: Allura, cursive; --epaisseur: .25px; --taille: 1.28; --interligne: 1.6; }
+[data-ambiance=melancolie] { --fond: #14264a; --texte: #f1f3fa; --discret: #c3cce2; --trait: #47598a; --police: 'IM Fell English', Georgia, serif; --taille: 1.1; --interligne: 1.65; --lettres: .012em; --mots: .05em; }
+[data-ambiance=tristesse] { --fond: #b7c3cf; --police: 'Old Standard TT', Georgia, serif; --taille: 1.08; --interligne: 1.65; }
+[data-ambiance=cruaute] { --police: Limelight, system-ui, sans-serif; --interligne: 1.75; --lettres: .015em; --mots: .12em; }
+[data-ambiance=mepris] { --fond: #a9cc84; --police: 'IM Fell DW Pica', Georgia, serif; --taille: 1.1; --interligne: 1.65; --lettres: .01em; --mots: .04em; }
+[data-ambiance=honte], [data-ambiance=honte-lies] { --police: Tangerine, cursive; --taille: 1.35; --interligne: 1.55; }
+[data-ambiance=guerre] { --fond: #cbc79f; --texte: #1d1f12; --discret: #45472f; --trait: #96936a; --titres: 'Stardos Stencil', serif; --motif: url(/img/barbele.svg); --bande: #b4b083; --hauteur: 40px; }
+[data-ambiance=incertitude] { --fond: #dfe3e8; --police: Caveat, cursive; --taille: 1.15; --interligne: 1.6; }
+[data-ambiance=tromperie] { --fond: #e5d2a6; --texte: #1c1710; --discret: #54462c; --trait: #b79f6b; --police: 'Special Elite', 'Courier New', monospace; --interligne: 1.7; --motif: url(/img/censure.svg); --bande: #d8c08a; --hauteur: 40px; }
+[data-ambiance=rateaux] { --fond: #ead9dc; --discret: #55404a; --police: 'Gloria Hallelujah', cursive; --interligne: 1.85; --motif: url(/img/coeur-brise.svg); --bande: #d9bfc5; --hauteur: 48px; }
+[data-ambiance=maladie] { --fond: #dcebe6; --texte: #12312e; --discret: #3b5753; --police: Quicksand, system-ui, sans-serif; --taille: 1.03; --interligne: 1.75; --motif: url(/img/fil.svg); --bande: #c6ded7; }
+[data-ambiance=espoir] { --fond: #fdf1d3; --texte: #2d2413; --discret: #5f4f30; --police: Philosopher, Georgia, serif; --taille: 1.08; --interligne: 1.7; --motif: url(/img/aube.svg); --bande: transparent; --hauteur: 130px; }
+[data-ambiance=tragedie] { --fond: #2b0c13; --texte: #f8ead2; --discret: #dcc3a3; --trait: #74404a; --police: 'Old Standard TT', Georgia, serif; --titres: Cinzel, Georgia, serif; --taille: 1.1; --interligne: 1.7; --motif: url(/img/theatre.svg); --bande: #3a0f17; --hauteur: 120px; }
+
+body[data-ambiance] { background-color: var(--fond, var(--mur)); }
+.panneau[data-ambiance] { background-color: var(--fond, var(--carton)); }
+
+/* L'en-tête du site garde son aspect (sauf pour tristesse, plus bas). */
+body[data-ambiance] > main, body[data-ambiance] > .pied, .panneau[data-ambiance] {
+  --gris: var(--discret, #3f434c);
+  --filet: var(--trait, rgb(23 24 28 / .22));
+  --rouge: var(--texte, #9c1532);
+  color: var(--texte, var(--encre));
+}
+
+/* La police change le titre et les textes ; les formulaires, boutons et commentaires restent faciles à lire. */
+[data-ambiance] :is(h1, h2, h3, .liste, .sommaire, .medias, article) {
+  font-family: var(--police, inherit);
+  font-synthesis: none;
+}
+[data-ambiance][data-ambiance] :is(h1, h2, h3) { font-family: var(--titres, var(--police, inherit)); }
+[data-ambiance]:not([data-ambiance=colere]) :is(h1, h2, h3) { font-weight: 400; }
+[data-ambiance] :is(button, .bouton, form, .commentaires, .commentaires h3) { font-family: Bricolage, system-ui, sans-serif; }
+[data-ambiance] :is(input, textarea, select) { color: var(--encre); }
+[data-ambiance] .bouton { border-color: var(--texte, var(--encre)); }
+
+/* Lisibilité, réglée police par police : --taille, --interligne, --lettres et --mots (espaces), --epaisseur du trait.
+   Les écritures attachées gardent leur espacement : séparer les lettres casserait les liaisons. */
+[data-ambiance] :is(.liste, .sommaire, .medias, .texte, article > p:not(:has(.bouton))) { font-size: calc(1rem * var(--taille, 1)); line-height: var(--interligne, 1.6); }
+[data-ambiance] :is(h1, h2, h3, .liste, .sommaire, .medias, article > p) { letter-spacing: var(--lettres, normal); word-spacing: var(--mots, normal); }
+[data-ambiance] :is(.liste, .medias) .discret { font-size: calc(.95rem * var(--taille, 1)); }
+[data-ambiance] .sommaire { gap: 6px 26px; }
+[data-ambiance=peur][data-ambiance] :is(h1, h2, h3) { letter-spacing: .05em; }
+[data-ambiance] h2 { font-size: calc(1.5rem * var(--taille, 1)); }
+[data-ambiance] h3 { font-size: calc(1.15rem * var(--taille, 1)); }
+[data-ambiance] .commentaires h3 { font-size: 1.15rem; }
+[data-ambiance] :is(h1, h2, h3, .liste, .sommaire, .medias, article > p) { -webkit-text-stroke: var(--epaisseur, 0) currentcolor; }
+[data-ambiance] :is(h1, h2, h3) { line-height: 1.3; }
+/* Mots tout en majuscules : les grandes capitales à boucles sont réduites (voir app.js). */
+:is([data-ambiance=reve], [data-ambiance=honte], [data-ambiance=honte-lies]) .capitales { font-size: .66em; letter-spacing: .05em; }
+[data-ambiance] :is(button, .bouton, form, .commentaires) { -webkit-text-stroke: 0; letter-spacing: normal; word-spacing: normal; }
+body[data-ambiance] > main :focus-visible, .panneau[data-ambiance] :focus-visible { outline-color: var(--texte, #2f58c4); }
+
+/* Bandes illustrées, en haut et en bas : --motif (image), --bande (couleur derrière), --hauteur.
+   Espoir et tragédie n'en ont qu'une, en bas. */
+[data-ambiance=tristesse] { --motif: url(/img/pluie.svg); --bande: #93a6b8; }
+body:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie]) { display: flex; flex-direction: column; min-height: 100vh; }
+body:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie]) > .entete { order: -1; }
+body:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie]) > main { width: 100%; }
+body:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie]) > .pied { width: 100%; max-width: none; margin: auto 0 0; padding: 20px 24px calc(var(--hauteur, 56px) + 20px); text-align: center; background: var(--motif) center bottom / auto var(--hauteur, 56px) repeat-x; }
+body:is([data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie])::before { content: ''; height: var(--hauteur, 56px); background: var(--bande) var(--motif) center; }
+
+/* Dans la fiche de la carte, les bandes restent visibles quand on fait défiler le texte. */
+.panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie]):not([hidden]) { display: flex; flex-direction: column; }
+.panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie])::before, .panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie])::after { content: ''; flex: none; position: sticky; z-index: 1; height: var(--hauteur, 56px); background: var(--bande) var(--motif) center bottom repeat-x; }
+.panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie])::before { top: -18px; margin: -18px -24px 14px; }
+.panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie])::after { bottom: -32px; margin: auto -24px -32px; }
+
+/* Une seule image au milieu pour l'aube. */
+body[data-ambiance=espoir] > .pied, .panneau[data-ambiance=espoir]::after { background-repeat: no-repeat; background-size: max(100%, 600px) 130px; }
+body[data-ambiance=espoir], .panneau[data-ambiance=espoir] { background-image: linear-gradient(#d8eaf5, #fdf1d3 340px); background-repeat: no-repeat; }
+.panneau[data-ambiance=tragedie]::after { height: 100px; background-size: auto 100px; }
+
+/* Tristesse : la pluie tombe aussi dans la barre du menu. Elle reste immobile sur téléphone,
+   ou si la personne a demandé moins d'animations. */
+body[data-ambiance=tristesse] > :is(.entete, .pied), .panneau[data-ambiance=tristesse]::before, .panneau[data-ambiance=tristesse]::after { background: var(--bande) var(--motif); }
+body[data-ambiance=tristesse] > .pied { padding: 28px 24px; }
+body[data-ambiance=tristesse] > .entete nav { scrollbar-color: #45586b transparent; }
+@media (min-width: 641px) and (prefers-reduced-motion: no-preference) {
+  body[data-ambiance=tristesse] > :is(.entete, .pied),
+  .panneau[data-ambiance=tristesse]::before, .panneau[data-ambiance=tristesse]::after { animation: pluie 1.6s linear infinite; }
+}
+@keyframes pluie { to { background-position: 0 120px; } }
+
+/* Guerre : titres au pochoir, en capitales. */
+[data-ambiance=guerre] :is(h1, article > h2) { text-transform: uppercase; letter-spacing: .04em; }
+
+/* Doute, incertitude : points d'interrogation effacés, et titre qui hésite entre deux places. */
+body[data-ambiance=incertitude], .panneau[data-ambiance=incertitude] { background-image: url(/img/questions.svg); }
+[data-ambiance=incertitude] :is(h1, article > h2) { text-shadow: 5px 3px 1px rgb(61 70 84 / .28), -5px -2px 2px rgb(61 70 84 / .16); }
+
+/* Tromperie : titre tamponné comme sur un dossier secret. */
+[data-ambiance=tromperie] :is(h1, article > h2) { width: fit-content; padding: 8px 14px 4px; border: 3px solid #9b1c1c; border-radius: 4px; color: #9b1c1c; transform: rotate(-1.2deg); }
+
+/* Bordures : losanges pour honte, griffes pour peur et la plupart de ses thèmes liés. Même largeur pour toutes. */
+[data-ambiance=honte] { --bordure: url(/img/bordure-honte.svg) 20; }
+:is([data-ambiance=peur], [data-ambiance=suspens]) { --bordure: url(/img/bordure-peur.svg) 32; }
+body[data-ambiance] > main { --interieur: var(--fond, var(--mur)); }
+.panneau[data-ambiance] { --interieur: var(--fond, var(--carton)); }
+body:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens]) > main,
+.panneau:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens]) {
+  --largeur: 26px;
+  border: var(--largeur) solid #111;
+  border-image: var(--bordure) / var(--largeur) round;
+  /* Du noir sous le motif : sinon, le fond apparaît en fines lignes entre les cases. */
+  background: linear-gradient(var(--interieur), var(--interieur)) padding-box, #111;
+}
+@media (max-width: 640px) {
+  body:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens]) > main,
+  .panneau:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens]) { --largeur: 16px; }
+}

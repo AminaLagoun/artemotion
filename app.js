@@ -1,7 +1,7 @@
 const path = require('path');
 const express = require('express');
 const ejs = require('ejs');
-const { premierDemarrage, DOSSIER_IMAGES, DOSSIER_MEDIAS } = require('./config/database');
+const { premierDemarrage, DOSSIER_IMAGES, DOSSIER_MEDIAS, DOSSIER_APERCUS } = require('./config/database');
 const { chargerUtilisateur, memeOrigine, erreur } = require('./middleware/auth');
 
 if (premierDemarrage) require('./config/seed')();
@@ -14,6 +14,8 @@ if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PRO
 app.engine('html', ejs.renderFile);
 app.set('view engine', 'html');
 app.set('views', path.join(__dirname, 'views'));
+// Texte sans danger pour la page, où chaque mot tout en majuscules est repéré : certaines ambiances le réduisent.
+app.locals.capitales = (t) => ejs.escapeXML(t).replace(/\p{Lu}[\p{Lu}’-]*\p{Lu}/gu, '<span class="capitales">$&</span>');
 
 app.use((req, res, next) => {
   res.set({
@@ -37,6 +39,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Un fichier envoyé ne change jamais de contenu : le navigateur peut le garder.
 const CACHE = { index: false, maxAge: '30d', immutable: true };
 app.use('/uploads', express.static(DOSSIER_IMAGES, CACHE));
+app.use('/apercus', express.static(DOSSIER_APERCUS, CACHE));
 app.use('/medias', express.static(DOSSIER_MEDIAS, {
   ...CACHE,
   setHeaders(res, fichier) {
@@ -49,6 +52,8 @@ app.use('/medias', express.static(DOSSIER_MEDIAS, {
 }));
 app.use('/vendor/pixi', express.static(path.join(modules, 'pixi.js', 'dist')));
 app.use('/vendor/police', express.static(path.join(modules, '@fontsource-variable', 'bricolage-grotesque', 'files')));
+
+app.use('/vendor/polices', express.static(path.join(modules, '@fontsource')));
 
 app.use(memeOrigine);
 app.use(express.urlencoded({ extended: false, limit: '50kb' }));
