@@ -13,7 +13,7 @@ pixi run install
 pixi run start
 ```
 
-Ou avec Node.js 16.14 à 20 déjà installé : `npm ci` puis `npm start`.
+Ou avec Node.js 22 ou plus récent déjà installé (24 conseillé) : `npm ci` puis `npm start`.
 
 Le site est sur http://localhost:3000. Au premier démarrage, la base est créée dans `data/` avec les sept thèmes et dix œuvres d'exemple.
 
@@ -77,6 +77,10 @@ Pour restaurer :
 4. Copiez `hierarchie.json` et `synonymes.json` vers `config/`.
 5. Relancez le site.
 
+## Mettre en ligne
+
+Le guide pas à pas est dans [docs/mise-en-ligne.md](docs/mise-en-ligne.md).
+
 ## Réglages
 
-`PORT` (3000), `DATA_DIR` (`data/`), `TRUST_PROXY=1` derrière un proxy HTTPS.
+`PORT` (3000), `DATA_DIR` (`data/`), `TRUST_PROXY=1` derrière un proxy HTTPS, `HOST` (`127.0.0.1` pour refuser les accès directs).

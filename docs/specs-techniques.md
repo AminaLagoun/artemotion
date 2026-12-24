@@ -4,7 +4,7 @@
 
 | Rôle | Choix |
 |---|---|
-| Serveur | Node.js 16.14 à 20, Express 4 |
+| Serveur | Node.js 24 (22 au minimum), Express 4 |
 | Base de données | SQLite (`better-sqlite3`), un seul fichier |
 | Pages | HTML rendu par le serveur avec EJS (fichiers `.html`) |
 | Carte | PixiJS 8, WebGL |
@@ -20,11 +20,12 @@ Il n'y a ni framework côté navigateur, ni étape de compilation.
 | `routes/index.js` | Toutes les adresses du site |
 | `controllers/` | Validation, droits, réponses |
 | `models/` | Accès à la base ; `position.js` et `disposition.js` placent les éléments sur la carte |
-| `middleware/` | Session et droits (`auth.js`), lecture des formulaires (`contenu.js`), fichiers envoyés (`fichiers.js`) |
+| `middleware/` | Session et droits (`auth.js`), lecture des formulaires (`contenu.js`), fichiers envoyés (`fichiers.js`), freins contre les abus (`limites.js`) |
 | `views/` | Pages et panneaux |
 | `public/` | Styles, carte (`carte.js`), dessin des éléments (`noeuds.js`) |
 | `config/` | Schéma, migration, données de départ |
 | `scripts/` | Compte administrateur, import Notion |
+| `deploiement/` | Installation sur un serveur |
 | `data/` | Base et fichiers ; **exclu de git** |
 
 ## Base de données
@@ -64,7 +65,7 @@ erDiagram
 
 ### Versions du schéma
 
-`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5), `parametres-admin.sql` (version 6) et `carte-personnelle.sql` (version 7) si nécessaire. Pour une version 8, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 8` et son test dans `database.js`.
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5), `parametres-admin.sql` (version 6) et `carte-personnelle.sql` (version 7) si nécessaire. Pour une version 8, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 8` et l'ajouter à la liste `MIGRATIONS` de `database.js`.
 
 ## Adresses
 
@@ -94,6 +95,7 @@ erDiagram
 | `GET` et `POST` `/comments/:id/update` | auteur |
 | `POST /comments/:id/delete` | auteur ou administrateur |
 | `GET /admin/:section`, `POST /admin/themes`, `/admin/themes/:id/update`, `/admin/themes/:id/delete`, `/admin/liens/:id/update`, `/admin/traits/:id/delete`, `/admin/relations/:a/:b/delete` et `/retablir`, `/admin/users/:id/delete` | administrateur |
+| `GET /recherche`, `GET /mentions-legales` | tous |
 | `GET /uploads/*`, `GET /medias/*` | tous |
 
 Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de la carte.
@@ -111,7 +113,8 @@ Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de 
 
 - **Mots de passe** hachés avec `scrypt` et un sel propre à chaque compte.
 - **Sessions** de 30 jours, dans un cookie `HttpOnly` et `SameSite=Lax`, `Secure` en HTTPS. La base ne garde que l'empreinte du jeton.
-- **Connexion et inscription** limitées à 30 essais par 15 minutes.
+- **Connexion et inscription** limitées à 30 essais par 15 minutes et par adresse IP.
+- **Publications** d'un membre limitées à 60 par heure ; envois refusés s'il reste moins de 2 Go sur le disque.
 - **Requêtes d'autres sites** : une écriture dont l'origine n'est pas le site est refusée.
 - **Politique de contenu (CSP)** : seuls les scripts du site s'exécutent ; seuls les lecteurs `youtube-nocookie.com` et `player.vimeo.com` peuvent être intégrés.
 - **Images et sons envoyés** : type vérifié sur le contenu du fichier, nom remplacé par un identifiant aléatoire.
@@ -123,6 +126,7 @@ Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de 
 | Variable | Défaut | Rôle |
 |---|---|---|
 | `PORT` | `3000` | Port du site |
+| `HOST` | toutes les adresses | `127.0.0.1` en ligne : seul le proxy HTTPS accède au site |
 | `DATA_DIR` | `data/` | Dossier de la base et des fichiers |
 | `TRUST_PROXY` | aucun | `1` derrière un proxy HTTPS |
 | `ADMIN_PASSWORD` | généré | Mot de passe du compte créé par `npm run admin` |

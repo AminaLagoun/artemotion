@@ -25,7 +25,6 @@ Comparaison avec [consignes.md](consignes.md).
 | Garder auteur, source, discipline et droits d'utilisation de chaque contenu | à faire : un média n'a que son titre, son type et son thème ; une œuvre n'a ni source, ni discipline, ni droits |
 | Signaler les contenus peut-être protégés | à faire : aucun contenu n'est marqué |
 | Vérifier qu'un contenu Notion peut être public avant de le publier | à faire avant toute mise en ligne |
-| Versionner `pixi.lock` | à faire : le fichier n'existe pas encore |
 | Expliquer dans le README comment ajouter un contenu | à faire |
 
 ## Limites connues
@@ -35,7 +34,7 @@ Comparaison avec [consignes.md](consignes.md).
 - **Médias non modifiables** : on peut ajouter ou supprimer un média, pas le corriger.
 - **Œuvres sans image** : une œuvre ne peut pas être reliée à un média.
 - **Images lourdes** : les originaux sont affichés sans version réduite ; certains dépassent 5 Mo.
-- **Pas de recherche** ni de pagination.
+- **Pas de pagination** dans les pages de thème.
 - **Compte** : pas de changement ni de récupération de mot de passe.
 - **Qualité des données** : fautes et noms sans accents repris de Notion, photos à l'envers, textes parasites (« Add to favorites »), œuvres au support « Autre » ou à la date inconnue.
 
@@ -43,9 +42,9 @@ Comparaison avec [consignes.md](consignes.md).
 
 1. **Droits d'auteur** : trier les films, musiques, photos, extraits de livres et PDF protégés.
 2. **Images réduites** pour la galerie.
-3. **Hébergement** avec au moins 10 Go de disque, HTTPS (`TRUST_PROXY=1`) et sauvegarde régulière de `data/`.
-4. **Compte administrateur** : à créer avec `npm run admin -- <pseudo>`.
-5. **Données personnelles** : informer les membres (compte, cookie de session, lecteurs YouTube et Vimeo).
+3. **Hébergement** : suivre [mise-en-ligne.md](mise-en-ligne.md), puis rapatrier régulièrement une copie de `data/`.
+4. **Mentions légales** : remplir `editeur` et `contact` dans `config/mentions.json`.
+5. **Contributions des membres** : elles sont publiées sans relecture ; un administrateur peut les supprimer ensuite.
 
 ## Décisions à prendre
 

@@ -5,11 +5,15 @@
   const ENCRE = '#17181c';
   const GRIS = '#5a5e68';
   const MARGE = 14;
+  const NOM_MAX = 84; // hauteur maximale d'un nom de thème à l'écran, en pixels
+  const PIXELS = Math.min(window.devicePixelRatio || 1, 2);
+  // Un téléphone a peu de mémoire graphique : trop de finesse y fait planter la page.
+  const FINESSE = PIXELS * (window.matchMedia('(pointer: coarse)').matches ? 1 : 2);
 
-  function texte(contenu, taille, options = {}) {
+  function texte(contenu, taille, options = {}, resolution = FINESSE) {
     return new PIXI.Text({
       text: contenu,
-      resolution: 2 * Math.min(window.devicePixelRatio || 1, 2),
+      resolution,
       style: { fontFamily: POLICE, fontSize: taille, fill: ENCRE, lineHeight: Math.round(taille * 1.25), ...options },
     });
   }
@@ -42,7 +46,7 @@
       const t = texte(n.lignes.join('\n'), n.police, {
         fontWeight: ['800', '700', '600'][n.niveau - 1], letterSpacing: -n.police / 36, lineHeight: n.police, fill: n.couleur,
         padding: 12, align: 'center',
-      });
+      }, Math.min(FINESSE, (NOM_MAX * PIXELS) / n.police)); // inutile d'être plus fin que l'affichage
       const l = t.width + 24;
       const h = t.height + 12;
       t.anchor.set(0.5);
@@ -98,4 +102,5 @@
   }
 
   window.dessinerNoeud = (n) => dessins[n.type](n);
+  window.NOM_MAX = NOM_MAX;
 })();
