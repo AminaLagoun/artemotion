@@ -34,9 +34,11 @@ app.use((req, res, next) => {
 
 const modules = path.join(__dirname, 'node_modules');
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(DOSSIER_IMAGES));
+// Un fichier envoyé ne change jamais de contenu : le navigateur peut le garder.
+const CACHE = { index: false, maxAge: '30d', immutable: true };
+app.use('/uploads', express.static(DOSSIER_IMAGES, CACHE));
 app.use('/medias', express.static(DOSSIER_MEDIAS, {
-  index: false,
+  ...CACHE,
   setHeaders(res, fichier) {
     const ext = path.extname(fichier).toLowerCase();
     // Le lecteur PDF des navigateurs est bloqué par object-src 'none'.

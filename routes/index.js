@@ -1,5 +1,4 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
 const auth = require('../controllers/authController');
 const carte = require('../controllers/carteController');
 const oeuvres = require('../controllers/oeuvreController');
@@ -8,26 +7,25 @@ const comments = require('../controllers/commentController');
 const themes = require('../controllers/themeController');
 const medias = require('../controllers/mediaController');
 const recherche = require('../controllers/rechercheController');
+const mentions = require('../controllers/mentionsController');
 const administration = require('../controllers/adminController');
 const { connecte, admin } = require('../middleware/auth');
+const { essais, publications, envoi } = require('../middleware/limites');
 const { formulaire, formulaireMedia, formulaireOeuvre } = require('../middleware/fichiers');
 
 const router = express.Router();
-const essais = rateLimit({
-  windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false,
-  message: 'Trop de tentatives. Réessayez dans 15 minutes.',
-});
 
 // Carte
 router.get('/', carte.accueil);
 router.get('/api/carte', carte.donnees);
 router.post('/api/positions', connecte, carte.deplacer);
 router.delete('/api/positions', connecte, carte.retablirPositions);
-router.post('/api/traits', connecte, formulaire, carte.creerTrait);
+router.post('/api/traits', connecte, envoi, formulaire, carte.creerTrait);
 router.delete('/api/traits/:id', connecte, carte.supprimerTrait);
 
-// Recherche
+// Recherche et informations
 router.get('/recherche', recherche.index);
+router.get('/mentions-legales', mentions.index);
 
 // Comptes
 router.get('/inscription', auth.formInscription);
@@ -41,33 +39,33 @@ router.get('/themes', themes.index);
 router.get('/themes/:id', themes.show);
 router.get('/themes/:id/panneau', themes.panneau);
 router.get('/themes/:id/medias/create', connecte, medias.create);
-router.post('/themes/:id/medias', connecte, formulaireMedia, medias.store);
+router.post('/themes/:id/medias', connecte, envoi, formulaireMedia, medias.store);
 router.post('/medias/:id/delete', connecte, medias.destroy);
 
 // Œuvres
 router.get('/oeuvres', oeuvres.index);
 router.get('/oeuvres/create', connecte, oeuvres.create);
-router.post('/oeuvres', connecte, formulaireOeuvre, oeuvres.store);
+router.post('/oeuvres', connecte, envoi, formulaireOeuvre, oeuvres.store);
 router.get('/oeuvres/:id', oeuvres.show);
 router.get('/oeuvres/:id/panneau', oeuvres.panneau);
 router.get('/oeuvres/:id/update', connecte, oeuvres.edit);
-router.post('/oeuvres/:id/update', connecte, formulaireOeuvre, oeuvres.update);
+router.post('/oeuvres/:id/update', connecte, envoi, formulaireOeuvre, oeuvres.update);
 router.post('/oeuvres/:id/delete', connecte, oeuvres.destroy);
 
 // Posts
 router.get('/posts', posts.index);
 router.get('/posts/create', connecte, posts.create);
-router.post('/posts', connecte, formulaire, posts.store);
+router.post('/posts', connecte, envoi, formulaire, posts.store);
 router.get('/posts/:id', posts.show);
 router.get('/posts/:id/panneau', posts.panneau);
 router.get('/posts/:id/update', connecte, posts.edit);
-router.post('/posts/:id/update', connecte, formulaire, posts.update);
+router.post('/posts/:id/update', connecte, envoi, formulaire, posts.update);
 router.post('/posts/:id/delete', connecte, posts.destroy);
 
 // Commentaires
 router.get('/comments', connecte, comments.index);
 router.get('/comments/create', connecte, comments.create);
-router.post('/comments', connecte, comments.store);
+router.post('/comments', connecte, publications, comments.store);
 router.get('/comments/:id/panneau', comments.panneau);
 router.get('/comments/:id/update', connecte, comments.edit);
 router.post('/comments/:id/update', connecte, comments.update);

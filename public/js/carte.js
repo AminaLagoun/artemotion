@@ -1,4 +1,4 @@
-/* global PIXI, dessinerNoeud, dessinerSilhouette, SILHOUETTE */
+/* global PIXI, NOM_MAX, dessinerNoeud, dessinerSilhouette, SILHOUETTE */
 (async () => {
   const $ = (id) => document.getElementById(id);
   const scene = $('scene');
@@ -26,6 +26,10 @@
   app.canvas.setAttribute('aria-label', 'Carte des thèmes et des œuvres. '
     + 'La même information est disponible dans les pages Œuvres et Posts.');
   scene.append(app.canvas);
+  if (window.matchMedia('(pointer: coarse)').matches) app.ticker.maxFPS = 30; // ménage les téléphones
+  app.canvas.addEventListener('webglcontextlost', () => {
+    annoncer('La carte a manqué de mémoire. Rechargez la page, ou passez par le menu « Thèmes ».');
+  });
 
   const monde = new PIXI.Container();
   const silhouette = new PIXI.Graphics(); // contour du corps, sous tout le reste
@@ -243,7 +247,7 @@
       if (n.type !== 'theme') continue;
       const tailleEcran = n.police * zoomAffiche;
       const minimum = n.niveau === 3 ? 15 / tailleEcran : 0;
-      n.vue.scale.set(Math.max(minimum, Math.min(1, 84 / tailleEcran)));
+      n.vue.scale.set(Math.max(minimum, Math.min(1, NOM_MAX / tailleEcran)));
     }
   }
 

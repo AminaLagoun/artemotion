@@ -1,0 +1,30 @@
+<%- include('partials/header.html', { titre: 'Mentions légales et données personnelles' }) %>
+<h1>Mentions légales et données personnelles</h1>
+
+<h2>Le site</h2>
+<p>Artemotion présente des contenus sur les liens entre les émotions, le corps et l’art.</p>
+<p>
+  Responsable du site : <%= mentions.editeur || 'à compléter' %><br>
+  Contact : <% if (mentions.contact) { %><a href="mailto:<%= mentions.contact %>"><%= mentions.contact %></a><% } else { %>à compléter<% } %>
+</p>
+<p>Hébergeur : <%= mentions.hebergeur.nom %>, <%= mentions.hebergeur.adresse %>, téléphone <%= mentions.hebergeur.telephone %>.</p>
+
+<h2>Droits d’auteur et signalement</h2>
+<p>Les œuvres citées appartiennent à leurs auteurs. Pour demander le retrait d’un contenu, ou signaler un contenu illicite, écrivez à l’adresse de contact en indiquant l’adresse de la page.</p>
+
+<h2>Vos données</h2>
+<p>On peut consulter le site sans compte. Si vous créez un compte, le site enregistre :</p>
+<ul>
+  <li>votre pseudo, votre mot de passe sous une forme illisible, et la date de création du compte ;</li>
+  <li>ce que vous ajoutez : œuvres, médias, posts, commentaires, traits, et les places que vous donnez aux thèmes sur votre carte.</li>
+</ul>
+<p>Ces données servent à faire fonctionner votre compte et à afficher vos contributions, qui sont publiques avec votre pseudo. Les traits que vous tracez entre deux thèmes et vos déplacements de thèmes ne sont montrés qu’à vous. Les données sont gardées tant que le compte existe ; des copies de sauvegarde peuvent subsister ensuite.</p>
+<p>Votre adresse IP sert, pour une courte durée, à limiter les tentatives de connexion répétées.</p>
+
+<h2>Cookies et vidéos</h2>
+<p>Le site utilise un seul cookie, pour vous garder connecté pendant 30 jours. Il n’y a ni publicité ni mesure d’audience. Vos filtres de la carte sont gardés dans votre navigateur jusqu’à sa fermeture.</p>
+<p>Les vidéos sont affichées par YouTube et Vimeo. Quand une vidéo se charge, ces services reçoivent votre adresse IP et appliquent leurs propres règles.</p>
+
+<h2>Vos droits</h2>
+<p>Vous pouvez demander à consulter, corriger ou supprimer vos données en écrivant à l’adresse de contact. La suppression du compte efface vos posts, commentaires, traits et médias ; les fiches d’œuvres restent, sans votre nom. Si la réponse ne vous convient pas, vous pouvez vous adresser à la <a href="https://www.cnil.fr" rel="noopener">CNIL</a>.</p>
+<%- include('partials/footer.html') %>

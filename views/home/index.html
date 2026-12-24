@@ -20,6 +20,7 @@
   <% } else { %>
     <a class="bouton" href="/connexion">Se connecter pour participer</a>
   <% } %>
+  <a class="mentions" href="/mentions-legales">Mentions légales</a>
   <span class="zoom">
     <button type="button" id="moins" aria-label="Dézoomer">−</button>
     <button type="button" id="ajuster">Tout voir</button>
@@ -51,4 +52,4 @@
 <script src="/js/noeuds.js" defer></script>
 <script src="/js/silhouette.js" defer></script>
 <script src="/js/carte.js" defer></script>
-<%- include('../partials/footer.html') %>
+<%- include('../partials/footer.html', { accueil: true }) %>

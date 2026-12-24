@@ -1,0 +1,10 @@
+{
+  "aide": "Informations de la page « Mentions légales ». Elles sont publiques. Remplissez editeur et contact avant d'ouvrir le site à tous, puis redémarrez-le.",
+  "editeur": "",
+  "contact": "",
+  "hebergeur": {
+    "nom": "OVH SAS",
+    "adresse": "2 rue Kellermann, 59100 Roubaix, France",
+    "telephone": "1007"
+  }
+}

@@ -524,4 +524,18 @@ describe('Artemotion', () => {
     assert.strictEqual(compter(base), compter(db));
     base.close();
   });
+
+  it('affiche les mentions légales', async () => {
+    const page = await visiteur.get('/mentions-legales').expect(200, /Hébergeur : OVH/);
+    assert.ok(page.text.includes('Vos droits'));
+    await visiteur.get('/').expect(200, /mentions-legales/);
+  });
+
+  it('limite les publications d’un membre, pas celles d’un administrateur', async () => {
+    const presse = await membre('presse');
+    const publier = (agent) => agent.post('/comments').type('form').send({ texte: '' });
+    for (let i = 0; i < 60; i++) await publier(presse).expect(422);
+    await publier(presse).expect(429, /Réessayez dans une heure/);
+    for (let i = 0; i < 61; i++) await publier(admin).expect(422);
+  });
 });
