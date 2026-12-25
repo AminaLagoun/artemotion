@@ -134,6 +134,7 @@ dialog form > * { margin: 0; }
   .filtres { padding-left: 12px; }
   .outils { left: 12px; right: 12px; bottom: 12px; gap: 6px; }
   .outils .bouton, .outils button { padding: 7px 11px; font-size: .9rem; }
+  .outils .aide-carte { margin-left: auto; }
 }
 
 /* Résultats de recherche */
@@ -175,3 +176,25 @@ mark { background: #ffe58a; color: inherit; }
 .pied { max-width: 820px; margin: 0 auto; padding: 0 20px 32px; font-size: .925rem; }
 .large .pied { max-width: 1200px; }
 .outils .mentions { align-self: center; padding: 4px 6px; font-size: .9rem; background: var(--carton); }
+
+/* Aide pas à pas : un petit onglet en bas à droite, et une page aux textes plus grands */
+.onglet-aide { position: fixed; z-index: 5; right: 16px; bottom: 0; padding: 6px 14px; font-family: Bricolage, system-ui, sans-serif; font-size: .9rem; font-weight: 600; letter-spacing: normal; color: #fff; background: #17181c; border: 1px solid #fff; border-bottom: 0; border-radius: 6px 6px 0 0; text-decoration: none; }
+.onglet-aide:hover { text-decoration: underline; }
+.outils .aide-carte { padding: 8px 12px; font-size: .9rem; }
+.aide main { font-size: 1.15rem; line-height: 1.7; }
+.aide section { scroll-margin-top: 12px; padding-top: 28px; border-top: 2px solid var(--encre); }
+.aide section h3 { margin-top: 1.6em; font-size: 1.25rem; }
+.choix-aide { margin-top: 32px; }
+.choix-aide ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.choix-aide li a { display: block; padding: 13px 18px; font-weight: 600; background: var(--carton); border: 1px solid #858a96; border-radius: 3px; }
+.choix-aide li a:hover { border-color: var(--encre); background: #dfe2e7; }
+.etapes { list-style: none; counter-reset: etape; margin: 0 0 24px; padding: 0; max-width: 36em; }
+.etapes li { counter-increment: etape; position: relative; min-height: 38px; padding: 4px 0 0 54px; margin-bottom: 18px; }
+.etapes li::before { content: counter(etape); position: absolute; left: 0; top: 0; width: 38px; height: 38px; display: grid; place-items: center; font-weight: 700; line-height: 1; color: #fff; background: var(--encre); border-radius: 50%; }
+.mots { display: block; max-width: 36em; }
+.mots dt { color: inherit; font-weight: 700; }
+.mots dd { margin: 0 0 18px; }
+.modele { display: inline-block; padding: 1px 11px; font-weight: 600; line-height: 1.5; color: #fff; background: var(--encre); border-radius: 3px; cursor: default; }
+.astuce { padding: 14px 18px; background: var(--carton); border: 1px solid var(--filet); border-radius: 3px; }
+kbd { padding: 1px 8px; font: inherit; font-weight: 600; background: var(--carton); border: 1px solid #858a96; border-radius: 3px; }
+.aide .essayer .bouton { white-space: normal; }

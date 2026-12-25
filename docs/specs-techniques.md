@@ -99,7 +99,7 @@ erDiagram
 | `GET` et `POST` `/comments/:id/update` | auteur |
 | `POST /comments/:id/delete` | auteur ou administrateur |
 | `GET /admin/:section`, `POST /admin/themes`, `/admin/themes/:id/update`, `/admin/themes/:id/delete`, `/admin/liens/:id/update`, `/admin/traits/:id/delete`, `/admin/relations/:a/:b/delete` et `/retablir`, `/admin/users/:id/delete` | administrateur |
-| `GET /recherche`, `GET /mentions-legales` | tous |
+| `GET /recherche`, `GET /mentions-legales`, `GET /aide` | tous |
 | `GET /uploads/*`, `GET /medias/*` | tous |
 
 Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de la carte.

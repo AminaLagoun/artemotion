@@ -26,6 +26,7 @@ router.delete('/api/traits/:id', connecte, carte.supprimerTrait);
 // Recherche et informations
 router.get('/recherche', recherche.index);
 router.get('/mentions-legales', mentions.index);
+router.get('/aide', (req, res) => res.render('aide'));
 
 // Comptes
 router.get('/inscription', auth.formInscription);
