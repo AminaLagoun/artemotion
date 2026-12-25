@@ -540,6 +540,23 @@ describe('Artemotion', () => {
     base.close();
   });
 
+  it('propose une aide pas à pas, accessible de toutes les pages', async () => {
+    const unTheme = `/themes/${(await carte(visiteur)).noeuds.find((n) => n.type === 'theme').cle.split('-')[1]}`;
+    for (const url of ['/', '/themes', unTheme, '/posts', '/inscription']) await visiteur.get(url).expect(200, /href="\/aide"/);
+    const { text } = await visiteur.get('/aide').expect(200);
+    const ancres = [...text.matchAll(/href="#([\w-]+)"/g)].map((a) => a[1]);
+    assert.ok(ancres.length > 8);
+    for (const a of ancres) assert.ok(text.includes(`id="${a}"`), `ancre absente : ${a}`);
+    await alice.get('/aide').expect(200, /déjà connecté, avec le pseudo alice/);
+
+    // Les boutons cités dans l'aide portent bien ces noms sur le site.
+    await alice.get(unTheme).expect(200, /Ajouter un média/).expect(200, /Votre commentaire/);
+    await alice.get(`${unTheme}/medias/create`).expect(200, /Type de contenu/).expect(200, /<button>Ajouter<\/button>/);
+    await alice.get('/posts').expect(200, /Publier un post/);
+    await alice.get('/posts/create').expect(200, /<button>Publier<\/button>/);
+    await visiteur.get('/').expect(200, /Tout voir/);
+  });
+
   it('affiche les mentions légales', async () => {
     const page = await visiteur.get('/mentions-legales').expect(200, /Hébergeur : OVH/);
     assert.ok(page.text.includes('Vos droits'));

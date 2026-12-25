@@ -142,3 +142,9 @@ Toute suppression demande une confirmation et est définitive.
 | une œuvre | ses commentaires, ses traits | ses thèmes |
 | un post | son image, ses commentaires, ses traits | |
 | un compte | ses posts, médias, commentaires et traits | ses œuvres, qui restent au catalogue |
+
+## Aide pas à pas
+
+Un petit onglet « Besoin d'aide ? », en bas à droite de chaque page, ouvre `/aide`. Cette page s'adresse aux personnes en situation d'illectronisme (peu à l'aise avec le numérique). Elle explique une action par étape : les gestes de base, ouvrir un thème, voir les médias, créer un compte, ajouter une source, commenter, publier un post et résoudre un problème.
+
+Le texte est dans `views/aide.html`. Si le nom d'un bouton du site change, il faut le changer aussi dans cette page.
