@@ -1,0 +1,12 @@
+<%- include('../partials/header.html', { titre: 'Mon compte' }) %>
+<h1>Mon compte</h1>
+<p>Vous êtes connecté avec le pseudo <strong><%= user.pseudo %></strong>.</p>
+<% if (enregistre) { %><p role="status"><strong>Vos informations sont enregistrées.</strong></p><% } %>
+<%- include('../partials/erreurs.html', { erreurs }) %>
+<form method="post" action="/compte" class="fiche">
+  <%- include('../partials/contact.html', { contact }) %>
+  <p class="discret">Pour effacer une information, videz sa case puis enregistrez.</p>
+  <div class="actions"><button>Enregistrer</button></div>
+</form>
+<p><a href="/mentions-legales">Ce que le site enregistre</a></p>
+<%- include('../partials/footer.html') %>

@@ -12,13 +12,18 @@ function hacher(motDePasse) {
 const User = {
   DUREE_SESSION,
 
-  all: () => db.prepare('SELECT id, pseudo, role, cree_le FROM users ORDER BY pseudo').all(),
+  // `find` et `parSession` ne donnent jamais l'e-mail ni le téléphone : seuls `all` et `contact` les lisent.
+  all: () => db.prepare('SELECT id, pseudo, role, email, telephone, cree_le FROM users ORDER BY pseudo').all(),
   find: (id) => db.prepare('SELECT id, pseudo, role FROM users WHERE id = ?').get(id),
   findByPseudo: (pseudo) => db.prepare('SELECT id, pseudo, role FROM users WHERE pseudo = ?').get(pseudo),
 
-  create({ pseudo, motDePasse, role = 'user' }) {
-    return db.prepare('INSERT INTO users (pseudo, mot_de_passe, role) VALUES (?, ?, ?)')
-      .run(pseudo, hacher(motDePasse), role).lastInsertRowid;
+  contact: (id) => db.prepare('SELECT email, telephone FROM users WHERE id = ?').get(id),
+  modifierContact: (id, { email, telephone }) =>
+    db.prepare('UPDATE users SET email = ?, telephone = ? WHERE id = ?').run(email, telephone, id),
+
+  create({ pseudo, motDePasse, role = 'user', email = '', telephone = '' }) {
+    return db.prepare('INSERT INTO users (pseudo, mot_de_passe, role, email, telephone) VALUES (?, ?, ?, ?, ?)')
+      .run(pseudo, hacher(motDePasse), role, email, telephone).lastInsertRowid;
   },
 
   promouvoir: (id) => db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(id),

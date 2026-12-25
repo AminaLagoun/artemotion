@@ -70,7 +70,8 @@ const SECTIONS = {
     supprimer: `/posts/${p.id}/delete`, question: 'Supprimer ce post et ses commentaires ?',
   }))],
   utilisateurs: ['Utilisateurs', (moi) => User.all().map((u) => ({
-    nom: u.pseudo, detail: `${u.role === 'admin' ? 'administrateur' : 'membre'}${u.id === moi.id ? ' · vous' : ''}`,
+    nom: u.pseudo,
+    detail: [u.role === 'admin' ? 'administrateur' : 'membre', u.id === moi.id && 'vous', u.email, u.telephone].filter(Boolean).join(' · '),
     supprimer: u.id === moi.id ? '' : `/admin/users/${u.id}/delete`,
     question: `Supprimer le compte ${u.pseudo}, ses posts, ses médias, ses commentaires et ses traits ?`,
   }))],

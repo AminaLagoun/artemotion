@@ -33,6 +33,8 @@ router.post('/inscription', essais, auth.inscription);
 router.get('/connexion', auth.formConnexion);
 router.post('/connexion', essais, auth.connexion);
 router.post('/deconnexion', auth.deconnexion);
+router.get('/compte', connecte, auth.compte);
+router.post('/compte', connecte, auth.enregistrerCompte);
 
 // Thèmes
 router.get('/themes', themes.index);
