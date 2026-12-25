@@ -38,6 +38,8 @@ Une œuvre et un média sont distincts : l'œuvre est une fiche de catalogue, qu
 | Supprimer un trait | | les siens | tous |
 | Créer ou supprimer un thème | | | oui |
 | Supprimer un compte | | | oui, sauf le sien |
+| Voir l'e-mail et le téléphone d'un compte | | les siens | tous |
+| Modifier l'e-mail et le téléphone d'un compte | | les siens | les siens |
 
 Les œuvres importées de Notion n'appartiennent à aucun membre : seul un administrateur peut les modifier.
 
@@ -117,7 +119,7 @@ Réservé aux administrateurs. Chaque section liste ses éléments, avec un filt
 
 | Élément | Règles |
 |---|---|
-| Compte | Pseudo unique de 3 à 24 caractères (lettres, chiffres, `-`, `_`) ; mot de passe d'au moins 8 caractères |
+| Compte | Pseudo unique de 3 à 24 caractères (lettres, chiffres, `-`, `_`) ; mot de passe d'au moins 8 caractères ; e-mail et téléphone facultatifs, jamais publics |
 | Thème | Nom unique, 24 caractères au plus, enregistré en minuscules |
 | Œuvre | Titre, auteur, date, support et au moins un thème obligatoires ; la date est un texte libre (« 1950-1985 ») |
 | Post | Titre obligatoire ; texte de 2 000 caractères au plus |

@@ -50,7 +50,7 @@ erDiagram
 
 | Table | Colonnes principales |
 |---|---|
-| `users` | `pseudo` (unique), `mot_de_passe` (haché), `role` (`user` ou `admin`) |
+| `users` | `pseudo` (unique), `mot_de_passe` (haché), `role` (`user` ou `admin`), `email` et `telephone` (facultatifs, vides par défaut) |
 | `sessions` | `jeton` (empreinte), `user_id`, `expire_le` |
 | `themes` | `nom` (unique), `couleur`, `categorie`, `x`, `y` |
 | `oeuvres` | `user_id` (facultatif), `titre`, `auteur`, `edition`, `date`, `support`, `lien`, `texte`, `image`, `pdf` (fichiers dans `data/medias`), `x`, `y` |
@@ -68,7 +68,7 @@ erDiagram
 
 ### Versions du schéma
 
-`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5), `parametres-admin.sql` (version 6), `carte-personnelle.sql` (version 7) et `posts-themes.sql` (version 8) si nécessaire. Pour une version 9, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 9` et l'ajouter à la liste `MIGRATIONS` de `database.js`.
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5), `parametres-admin.sql` (version 6), `carte-personnelle.sql` (version 7), `posts-themes.sql` (version 8) et `contact-utilisateurs.sql` (version 9) si nécessaire. Pour une version 10, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 10` et l'ajouter à la liste `MIGRATIONS` de `database.js`.
 
 ## Adresses
 
@@ -83,6 +83,7 @@ erDiagram
 | `DELETE /api/traits/:id` | auteur ou administrateur |
 | `GET` et `POST` `/inscription`, `/connexion` | tous |
 | `POST /deconnexion` | tous |
+| `GET` et `POST` `/compte` | connecté : son propre e-mail et son propre téléphone |
 | `GET /themes`, `/themes/:id`, `/themes/:id/panneau` | tous |
 | `GET /themes/:id/medias/create`, `POST /themes/:id/medias` | connecté |
 | `POST /medias/:id/delete` | auteur ou administrateur |

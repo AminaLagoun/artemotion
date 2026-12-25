@@ -614,4 +614,30 @@ describe('Artemotion', () => {
     assert.ok(!fs.existsSync(path.join(apercus, 'pdf-abc.jpg')));
     Theme.delete(id);
   });
+
+  it('garde un e-mail et un téléphone facultatifs, visibles des seuls administrateurs', async () => {
+    const dora = request.agent(app);
+    const inscrire = (contact) => dora.post('/inscription').type('form').send({ pseudo: 'dora', motDePasse: 'motdepasse1', ...contact });
+    await inscrire({ email: 'pas une adresse' }).expect(422, /e-mail n’est pas valide/);
+    await inscrire({ telephone: 'abc' }).expect(422, /téléphone n’est pas valide/);
+    await inscrire({ email: 'dora@example.org', telephone: '+33 6 00 00 00 00' }).expect(302);
+    await visiteur.get('/compte').expect(302).expect('Location', '/connexion');
+    await visiteur.post('/compte').expect(302).expect('Location', '/connexion');
+    await dora.get('/compte').expect(200, /dora@example\.org/);
+
+    await dora.post('/comments').type('form').send({ texte: 'Bonjour de dora' });
+    for (const [agent, url] of [[visiteur, '/api/carte'], [alice, '/api/carte'], [alice, '/compte'], [visiteur, '/recherche?q=dora']]) {
+      const { text } = await agent.get(url).expect(200);
+      assert.ok(!text.includes('dora@example.org') && !text.includes('+33 6 00'));
+    }
+    await alice.get('/admin/utilisateurs').expect(403);
+    await admin.get('/admin/utilisateurs?filtre=dora').expect(200, /dora@example\.org · \+33 6 00 00 00 00/);
+
+    const { id } = User.findByPseudo('dora');
+    await dora.post('/compte').type('form').send({ email: 'faux', telephone: '' }).expect(422);
+    assert.strictEqual(User.contact(id).email, 'dora@example.org');
+    await dora.post('/compte').type('form').send({ email: '', telephone: '' }).expect(302);
+    assert.deepStrictEqual({ ...User.contact(id) }, { email: '', telephone: '' });
+    User.delete(id);
+  });
 });

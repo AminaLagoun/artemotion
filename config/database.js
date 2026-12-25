@@ -15,6 +15,7 @@ fs.mkdirSync(DOSSIER_APERCUS, { recursive: true });
 const MIGRATIONS = [
   'schema.sql', 'medias.sql', 'medias-membres.sql', 'commentaires-themes.sql',
   'oeuvres-contenu.sql', 'parametres-admin.sql', 'carte-personnelle.sql', 'posts-themes.sql',
+  'contact-utilisateurs.sql',
 ];
 
 const db = new Database(path.join(DOSSIER, 'artemotion.db'));

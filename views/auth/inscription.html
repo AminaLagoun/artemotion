@@ -4,6 +4,7 @@
 <form method="post" action="/inscription" class="fiche">
   <label>Pseudo<input name="pseudo" value="<%= pseudo %>" autocomplete="username" maxlength="24" required></label>
   <label>Mot de passe <small>(8 caractères au moins)</small><input type="password" name="motDePasse" autocomplete="new-password" maxlength="200" required></label>
+  <%- include('../partials/contact.html', { contact }) %>
   <div class="actions"><button>Créer un compte</button></div>
 </form>
 <p class="discret">Votre pseudo et vos contributions seront publics. <a href="/mentions-legales">Ce que le site enregistre</a></p>
