@@ -181,6 +181,13 @@ mark { background: #ffe58a; color: inherit; }
 .onglet-aide { position: fixed; z-index: 5; right: 16px; bottom: 0; padding: 6px 14px; font-family: Bricolage, system-ui, sans-serif; font-size: .9rem; font-weight: 600; letter-spacing: normal; color: #fff; background: #17181c; border: 1px solid #fff; border-bottom: 0; border-radius: 6px 6px 0 0; text-decoration: none; }
 .onglet-aide:hover { text-decoration: underline; }
 .outils .aide-carte { padding: 8px 12px; font-size: .9rem; }
+@media (max-width: 640px) {
+  .onglet-aide { right: 6px; padding: 1px 6px; font-size: .625rem; }
+  .outils .aide-carte { position: relative; min-height: 0; padding: 1px 6px; font-size: .625rem; }
+  /* Zone sensible au doigt, plus grande que le bouton visible */
+  .onglet-aide::after, .outils .aide-carte::after { content: ""; position: absolute; inset: -12px -6px -6px -14px; }
+  .outils .aide-carte::after { top: -6px; bottom: -12px; }
+}
 .aide main { font-size: 1.15rem; line-height: 1.7; }
 .aide section { scroll-margin-top: 12px; padding-top: 28px; border-top: 2px solid var(--encre); }
 .aide section h3 { margin-top: 1.6em; font-size: 1.25rem; }
