@@ -56,6 +56,7 @@ module.exports = {
         })),
         ...Post.all().map((p) => noeud('post', p, {
           titre: p.titre, auteur: p.pseudo, contenu: p.type, texte: p.texte, url: p.url, image: p.image,
+          themes: p.themes.map((t) => `theme-${t.id}`),
         })),
         ...Comment.all().map((c) => noeud('comment', c, {
           texte: c.texte, auteur: c.pseudo,

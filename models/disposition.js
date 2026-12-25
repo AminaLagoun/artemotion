@@ -143,10 +143,12 @@ function centreDe({ themes }) {
   return { x: somme(themes, (t) => t.x) / n, y: somme(themes, (t) => t.y) / n };
 }
 
-/** Posts et commentaires retrouvent une place libre, près de ce qu'ils commentent. */
+/** Posts et commentaires retrouvent une place libre, près de leurs thèmes ou de ce qu'ils commentent. */
 function replacerContributions() {
-  for (const { id } of db.prepare('SELECT id FROM posts ORDER BY id').all()) {
-    const { x, y } = placeLibre('post');
+  const posts = db.prepare(`SELECT p.id, COALESCE(AVG(t.x), 0) x, COALESCE(AVG(t.y), 0) y FROM posts p
+    LEFT JOIN post_themes pt ON pt.post_id = p.id LEFT JOIN themes t ON t.id = pt.theme_id GROUP BY p.id ORDER BY p.id`).all();
+  for (const { id, ...centre } of posts) {
+    const { x, y } = placeLibre('post', centre);
     deplacer('post', id, x, y);
   }
   const commentaires = db.prepare(`SELECT c.id, COALESCE(p.x, o.x, t.x, 0) x, COALESCE(p.y, o.y, t.y, 0) y FROM comments c

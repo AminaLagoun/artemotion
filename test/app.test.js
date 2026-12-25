@@ -77,16 +77,31 @@ describe('Artemotion', () => {
     await alice.post('/posts').field({ titre: 'T', type: 'lien', url: 'javascript:alert(1)' }).expect(422);
     await alice.post('/posts').field({ titre: 'T', type: 'image' }).attach('image', Buffer.from('<svg onload=alert(1)>'), 'x.png').expect(422);
     await alice.post('/posts').field({ titre: 'T', type: 'image' }).attach('image', Buffer.alloc(6e6), 'x.png').expect(422, /5 Mo/);
-    await alice.post('/posts').field({ titre: '<b>Photo</b>', type: 'image' }).attach('image', PNG, 'x.png').expect(302);
+    await alice.post('/posts').field({ titre: '<b>Photo</b>', type: 'image', themes: [1, 2] }).attach('image', PNG, 'x.png').expect(302);
     assert.strictEqual(images(), 1);
     const id = dernier(await carte(alice), 'post').cle.split('-')[1];
     await visiteur.get(`/posts/${id}`).expect(200, /&lt;b&gt;Photo/);
     await bob.get(`/posts/${id}/update`).expect(403);
     await alice.get(`/posts/${id}/update`).expect(200);
-    await alice.post(`/posts/${id}/update`).field({ titre: 'Lien', type: 'lien', url: 'https://example.org' }).expect(302);
+    await alice.post(`/posts/${id}/update`).field({ titre: 'Lien', type: 'lien', url: 'https://example.org', themes: [2, 3] }).expect(302);
     assert.strictEqual(images(), 0);
     await bob.post(`/posts/${id}/delete`).expect(403);
     await alice.post(`/posts/${id}/delete`).expect(302);
+  });
+
+  it('relie un post à deux thèmes au moins, quatre au plus', async () => {
+    const envoyer = (themes) => alice.post('/posts').field({ titre: 'Relié', type: 'texte', texte: 'a', themes });
+    for (const themes of [[], [1], [1, 1], [1, 9999], [1, 2, 3, 4, 5]]) await envoyer(themes).expect(422, /2 thèmes au moins et 4 au plus/);
+    await envoyer([1, 2, 3, 4]).expect(302);
+    const post = dernier(await carte(alice), 'post');
+    assert.deepStrictEqual(post.themes, ['theme-1', 'theme-2', 'theme-3', 'theme-4']);
+    const url = `/posts/${post.cle.split('-')[1]}`;
+    await alice.get(`${url}/update`).expect(200).expect((r) => assert.strictEqual(r.text.match(/checked>/g).length, 5)); // 4 thèmes et le type
+    await alice.post(`${url}/update`).field({ titre: 'Relié', type: 'texte', texte: 'a', themes: [1] }).expect(422);
+    await alice.post(`${url}/update`).field({ titre: 'Relié', type: 'texte', texte: 'a', themes: [2, 4] }).expect(302);
+    assert.deepStrictEqual(dernier(await carte(alice), 'post').themes, ['theme-2', 'theme-4']);
+    await visiteur.get(url).expect(200, /href="\/themes\/4"/);
+    await alice.post(`${url}/delete`).expect(302);
   });
 
   it('gère, déplace et relie un commentaire', async () => {
@@ -236,9 +251,9 @@ describe('Artemotion', () => {
     await bob.post('/admin/users/1/delete').expect(403);
     await admin.get('/admin').expect(200);
 
-    await bob.post('/posts').field({ titre: 'A', type: 'texte', texte: 'a' }).expect(302);
+    await bob.post('/posts').field({ titre: 'A', type: 'texte', texte: 'a', themes: [2, 3] }).expect(302);
     await admin.post(`/posts/${dernier(await carte(bob), 'post').cle.split('-')[1]}/delete`).expect(302);
-    await bob.post('/posts').field({ titre: 'B', type: 'image' }).attach('image', PNG, 'x.png').expect(302);
+    await bob.post('/posts').field({ titre: 'B', type: 'image', themes: [2, 3] }).attach('image', PNG, 'x.png').expect(302);
     const post = dernier(await carte(bob), 'post').cle;
     await bob.post('/api/traits').field({ source: post, cible: 'theme-3', type: 'image' }).attach('image', PNG, 'x.png').expect(201);
 

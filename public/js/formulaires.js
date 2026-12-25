@@ -19,6 +19,25 @@ document.querySelectorAll('[data-types]').forEach((groupe) => {
   afficherChamps(form);
 });
 
+// Nombre de thèmes cochés : un minimum, et parfois un maximum.
+document.querySelectorAll('[data-min]').forEach((groupe) => {
+  const cases = [...groupe.querySelectorAll('[name=themes]')];
+  const compte = groupe.querySelector('[data-compte]');
+  const min = Number(groupe.dataset.min);
+  const max = Number(groupe.dataset.max) || Infinity;
+  const verifier = () => {
+    const n = cases.filter((c) => c.checked).length;
+    cases.forEach((c) => { c.disabled = !c.checked && n >= max; });
+    if (compte) compte.textContent = `${n} sur ${max} choisi${n > 1 ? 's' : ''}${n >= max ? '. Décochez-en un pour changer.' : ''}`;
+    const premiere = cases.find((c) => !c.disabled);
+    cases.forEach((c) => c.setCustomValidity(''));
+    if (premiere && n < min) premiere.setCustomValidity(min > 1 ? `Cochez au moins ${min} thèmes.` : 'Cochez au moins un thème.');
+    if (premiere && n > max) premiere.setCustomValidity(`Gardez ${max} thèmes au plus.`);
+  };
+  groupe.addEventListener('change', verifier);
+  verifier();
+});
+
 // Le menu Paramètres se ferme avec Échap ou un clic ailleurs.
 const menu = document.querySelector('.menu');
 if (menu) {

@@ -2,5 +2,6 @@
 <form method="post" action="<%= action %>" enctype="multipart/form-data" class="fiche">
   <label>Titre<input name="titre" value="<%= post.titre %>" maxlength="200" required></label>
   <%- include('../partials/contenu.html', { types: [['texte', 'Texte'], ['lien', 'Lien'], ['image', 'Image']], contenu: post }) %>
+  <%- include('../partials/themes.html', { themes, choisis: post.themes, min, max, aide: 'Un trait reliera le post à chaque thème coché.' }) %>
   <div class="actions"><button><%= bouton %></button><a href="/posts">Annuler</a></div>
 </form>

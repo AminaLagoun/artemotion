@@ -1,11 +1,10 @@
-// Formulaire d'une œuvre : image réduite avant l'envoi, poids du PDF et thèmes vérifiés tout de suite.
+// Formulaire d'une œuvre : image réduite avant l'envoi, poids du PDF vérifié tout de suite.
 (() => {
   const COTE_MAX = 1600; // pixels
   const QUALITE = 0.8;
   const form = document.getElementById('form-oeuvre');
   const { image, pdf } = form.elements;
   const etat = document.getElementById('etat-image');
-  const themes = [...form.querySelectorAll('[name=themes]')];
   const poids = (o) => (o >= 1e6 ? `${(o / 1e6).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(o / 1000))} Ko`);
   let enCours = false;
 
@@ -61,11 +60,6 @@
     pdf.setCustomValidity(lourd ? 'Le PDF dépasse 20 Mo. Choisissez un fichier plus léger.' : '');
     pdf.reportValidity();
   });
-
-  const verifierThemes = () => themes[0]
-    && themes[0].setCustomValidity(themes.some((t) => t.checked) ? '' : 'Cochez au moins un thème.');
-  form.addEventListener('change', verifierThemes);
-  verifierThemes();
 
   form.addEventListener('submit', (e) => {
     if (!enCours) return;
