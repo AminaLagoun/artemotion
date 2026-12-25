@@ -1,6 +1,7 @@
 <article>
   <h2><%= post.titre %></h2>
   <p class="discret">Publié par <%= post.pseudo %></p>
+  <% if (post.themes.length) { %><p>Thèmes : <% post.themes.forEach((t, i) => { %><%= i ? ', ' : '' %><a href="/themes/<%= t.id %>"><%= t.nom %></a><% }) %></p><% } %>
   <% if (post.image) { %><img class="apercu" src="/uploads/<%= post.image %>" alt="<%= post.titre %>"><% } %>
   <% if (post.texte) { %><p class="texte"><%= post.texte %></p><% } %>
   <% if (post.url) { %><p><a href="<%= post.url %>" target="_blank" rel="noopener nofollow"><%= post.url %></a></p><% } %>

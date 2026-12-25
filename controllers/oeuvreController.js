@@ -22,8 +22,6 @@ function chargerModifiable(req) {
 
 /** Lit le formulaire. `actuelle` est l'œuvre modifiée : elle garde ses fichiers, sauf s'ils sont remplacés ou retirés. */
 function lire(req, actuelle = { image: '', pdf: '' }) {
-  const existants = Theme.all().map((t) => t.id);
-  const themes = [].concat(req.body.themes || []).map(Number).filter((id) => existants.includes(id));
   const oeuvre = {
     titre: texte(req.body.titre, 200),
     auteur: texte(req.body.auteur, 200),
@@ -34,7 +32,7 @@ function lire(req, actuelle = { image: '', pdf: '' }) {
     texte: texte(req.body.texte, 10000),
     image: actuelle.image,
     pdf: actuelle.pdf,
-    themes: [...new Set(themes)],
+    themes: Theme.lireChoix(req.body.themes),
   };
   const { fichiers, erreurs: refus } = lireFichiersOeuvre(req);
   const erreurs = [];

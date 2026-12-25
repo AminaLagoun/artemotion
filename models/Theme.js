@@ -4,6 +4,12 @@ const { placeLibre } = require('./position');
 const COULEURS = ['#0b7285', '#a61e6b', '#5c7a12', '#c0392b', '#2f58c4', '#7a4fbf'];
 
 module.exports = {
+  /** Identifiants cochés dans un formulaire : seulement des thèmes qui existent, chacun une fois. */
+  lireChoix(valeurs) {
+    const existants = new Set(db.prepare('SELECT id FROM themes').all().map((t) => t.id));
+    return [...new Set([].concat(valeurs || []).map(Number))].filter((id) => existants.has(id));
+  },
+
   all: () => db.prepare('SELECT * FROM themes ORDER BY id').all(),
   find: (id) => db.prepare('SELECT * FROM themes WHERE id = ?').get(id),
   findByNom: (nom) => db.prepare('SELECT * FROM themes WHERE nom = ?').get(nom),

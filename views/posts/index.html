@@ -5,7 +5,7 @@
   <% posts.forEach((p) => { %>
   <li>
     <h2><a href="/posts/<%= p.id %>"><%= p.titre %></a></h2>
-    <p class="discret"><%= p.pseudo %>, <%= p.type %></p>
+    <p class="discret"><%= p.pseudo %>, <%= p.type %><% if (p.themes.length) { %>, <%= p.themes.map((t) => t.nom).join(' · ') %><% } %></p>
     <% if (p.texte) { %><p class="texte"><%= p.texte.length > 200 ? p.texte.slice(0, 200) + '…' : p.texte %></p><% } %>
   </li>
   <% }) %>

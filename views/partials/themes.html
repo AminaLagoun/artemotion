@@ -1,0 +1,9 @@
+<%# Choix des thèmes d'une œuvre ou d'un post. `max` est facultatif ; le nombre est vérifié par formulaires.js. %>
+<fieldset data-min="<%= min %>" data-max="<%= locals.max || '' %>">
+  <legend>Thèmes <small>(<%= locals.max ? `de ${min} à ${max}` : 'au moins un' %>)</small></legend>
+  <p class="discret"><%= aide %></p>
+  <% if (locals.max) { %><p class="discret" data-compte role="status"></p><% } %>
+  <% themes.forEach((t) => { %>
+    <label class="puce"><input type="checkbox" name="themes" value="<%= t.id %>" <%= choisis.includes(t.id) ? 'checked' : '' %>> <span><%= t.nom %></span></label>
+  <% }) %>
+</fieldset>

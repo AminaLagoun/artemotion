@@ -14,7 +14,7 @@ fs.mkdirSync(DOSSIER_APERCUS, { recursive: true });
 // On ajoute toujours à la fin ; chaque fichier se termine par `PRAGMA user_version = <son numéro>`.
 const MIGRATIONS = [
   'schema.sql', 'medias.sql', 'medias-membres.sql', 'commentaires-themes.sql',
-  'oeuvres-contenu.sql', 'parametres-admin.sql', 'carte-personnelle.sql',
+  'oeuvres-contenu.sql', 'parametres-admin.sql', 'carte-personnelle.sql', 'posts-themes.sql',
 ];
 
 const db = new Database(path.join(DOSSIER, 'artemotion.db'));

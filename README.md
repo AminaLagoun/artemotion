@@ -50,6 +50,8 @@ La commande crée le compte et affiche son mot de passe, ou promeut un compte ex
 | Supprimer un trait | | les siens | tous |
 | Ajouter ou supprimer un thème, supprimer un compte | | | oui |
 
+Un post est relié à 2 thèmes au moins et 4 au plus, choisis dans son formulaire.
+
 Traits possibles : thème et thème, post et thème, commentaire et thème, commentaire et œuvre. Un trait peut porter un texte, un lien ou une image.
 
 ## Organisation

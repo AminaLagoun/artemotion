@@ -39,6 +39,8 @@ erDiagram
   users ||--o{ links : trace
   oeuvres ||--o{ oeuvre_themes : ""
   themes ||--o{ oeuvre_themes : ""
+  posts ||--o{ post_themes : ""
+  themes ||--o{ post_themes : ""
   themes ||--o{ medias : contient
   users |o--o{ medias : ajoute
   posts |o--o{ comments : recoit
@@ -53,6 +55,7 @@ erDiagram
 | `themes` | `nom` (unique), `couleur`, `categorie`, `x`, `y` |
 | `oeuvres` | `user_id` (facultatif), `titre`, `auteur`, `edition`, `date`, `support`, `lien`, `texte`, `image`, `pdf` (fichiers dans `data/medias`), `x`, `y` |
 | `oeuvre_themes` | `oeuvre_id`, `theme_id` |
+| `post_themes` | `post_id`, `theme_id` (de 2 à 4 par post, vérifié à l'enregistrement) |
 | `medias` | `theme_id`, `user_id` (membre) ou `notion_id` (import), `type`, `titre`, `texte`, `url`, `fichier`, `ordre` |
 | `posts` | `user_id`, `titre`, `type`, `texte`, `url`, `image`, `x`, `y` |
 | `positions_membres` | `user_id`, `theme_id`, `x`, `y` : places vues par ce membre seul |
@@ -65,7 +68,7 @@ erDiagram
 
 ### Versions du schéma
 
-`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5), `parametres-admin.sql` (version 6) et `carte-personnelle.sql` (version 7) si nécessaire. Pour une version 8, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 8` et l'ajouter à la liste `MIGRATIONS` de `database.js`.
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5), `parametres-admin.sql` (version 6), `carte-personnelle.sql` (version 7) et `posts-themes.sql` (version 8) si nécessaire. Pour une version 9, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 9` et l'ajouter à la liste `MIGRATIONS` de `database.js`.
 
 ## Adresses
 

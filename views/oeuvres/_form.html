@@ -34,13 +34,7 @@
     <label><%= oeuvre.pdf ? 'Remplacer le PDF' : 'PDF' %> <small>(20 Mo au plus)</small><input type="file" name="pdf" accept="application/pdf"></label>
   </details>
   <p class="discret">N’ajoutez que des contenus que vous avez le droit de partager.</p>
-  <fieldset>
-    <legend>Thèmes <small>(au moins un)</small></legend>
-    <p class="discret">Un trait reliera l’œuvre à chaque thème coché.</p>
-    <% themes.forEach((t) => { %>
-      <label class="puce"><input type="checkbox" name="themes" value="<%= t.id %>" <%= oeuvre.themes.includes(t.id) ? 'checked' : '' %>> <span><%= t.nom %></span></label>
-    <% }) %>
-  </fieldset>
+  <%- include('../partials/themes.html', { themes, choisis: oeuvre.themes, min: 1, aide: 'Un trait reliera l’œuvre à chaque thème coché.' }) %>
   <div class="actions"><button><%= bouton %></button><a href="/oeuvres">Annuler</a></div>
 </form>
 <script src="/js/oeuvre.js" defer></script>

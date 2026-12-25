@@ -73,7 +73,7 @@ En ligne, les images sont des copies légères : WebP, 1600 pixels au plus, qual
 | Outil | Version |
 |---|---|
 | Node.js | 24, fixée par `pixi.lock` |
-| Base de données | SQLite, schéma version 7 |
+| Base de données | SQLite, schéma version 8 |
 | Modules | `package.json` et `package-lock.json` |
 
 ## Commandes
