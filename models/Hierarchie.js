@@ -1,7 +1,7 @@
 const { db } = require('../config/database');
 const reglages = require('../config/hierarchie.json');
 
-const POLICES = { 0: 330, 1: 230, 2: 145, 3: 70 }; // émotion, important, moyen, petit
+const POLICES = { 0: 330, 1: 250, 2: 190, 3: 70 }; // émotion, important, moyen, petit
 const PETITE_BASE = 30; // jusqu'à ce nombre de thèmes, on n'en cache aucun
 
 const normaliser = (nom) => nom.normalize('NFC').toLowerCase();
