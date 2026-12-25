@@ -125,6 +125,7 @@ dialog form { display: grid; gap: 16px; }
 dialog form > * { margin: 0; }
 
 @media (max-width: 640px) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   h1 { font-size: 2rem; }
   .entete { padding: 6px 14px; gap: 4px 16px; flex-wrap: wrap; }
   .entete > nav { flex: 1 0 calc(100% - 140px); min-width: 0; } /* le menu occupe la première ligne */
@@ -134,7 +135,6 @@ dialog form > * { margin: 0; }
   .filtres { padding-left: 12px; }
   .outils { left: 12px; right: 12px; bottom: 12px; gap: 6px; }
   .outils .bouton, .outils button { padding: 7px 11px; font-size: .9rem; }
-  .outils .aide-carte { margin-left: auto; }
 }
 
 /* Résultats de recherche */
@@ -173,14 +173,30 @@ mark { background: #ffe58a; color: inherit; }
 .medias-document p, .medias-lien p { margin: 0; overflow-wrap: anywhere; }
 
 /* Mentions légales */
-.pied { max-width: 820px; margin: 0 auto; padding: 0 20px 32px; font-size: .925rem; }
+.pied { max-width: 820px; margin: 0 auto; padding: 0 20px 32px; font-size: .75rem; }
 .large .pied { max-width: 1200px; }
-.outils .mentions { align-self: center; padding: 4px 6px; font-size: .9rem; background: var(--carton); }
+.outils .mentions { align-self: center; padding: 3px 5px; font-size: .75rem; background: var(--carton); }
 
 /* Aide pas à pas : un petit onglet en bas à droite, et une page aux textes plus grands */
 .onglet-aide { position: fixed; z-index: 5; right: 16px; bottom: 0; padding: 6px 14px; font-family: Bricolage, system-ui, sans-serif; font-size: .9rem; font-weight: 600; letter-spacing: normal; color: #fff; background: #17181c; border: 1px solid #fff; border-bottom: 0; border-radius: 6px 6px 0 0; text-decoration: none; }
 .onglet-aide:hover { text-decoration: underline; }
 .outils .aide-carte { padding: 8px 12px; font-size: .9rem; }
+/* Écrans étroits : le zoom à gauche, l'aide toujours à droite, même seule sur sa ligne */
+@media (max-width: 1100px) {
+  .outils .zoom { margin-left: 0; }
+  .outils .aide-carte { margin-left: auto; }
+}
+/* Téléphones, tenus droit ou tournés à l'horizontale */
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+  .onglet-aide { right: 6px; padding: 0 5px; font-size: .5625rem; }
+  .outils .aide-carte { position: relative; align-self: center; min-height: 0; padding: 0 5px; font-size: .5625rem; }
+  /* Zone sensible au doigt, plus grande que le bouton visible */
+  .onglet-aide::after, .outils .aide-carte::after { content: ""; position: absolute; inset: -12px -6px -6px -14px; }
+  .outils .aide-carte::after { top: -6px; bottom: -12px; }
+  .pied, .outils .mentions { font-size: .5rem; }
+  .pied a, .outils .mentions { position: relative; }
+  .pied a::after, .outils .mentions::after { content: ""; position: absolute; inset: -10px -4px; }
+}
 .aide main { font-size: 1.15rem; line-height: 1.7; }
 .aide section { scroll-margin-top: 12px; padding-top: 28px; border-top: 2px solid var(--encre); }
 .aide section h3 { margin-top: 1.6em; font-size: 1.25rem; }
