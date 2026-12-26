@@ -1,3 +1,7 @@
+// Petites aides des formulaires, chargées sur toutes les pages (views/partials/header.html).
+// Les pages signalent ce qu'elles veulent par des attributs « data-… » : data-confirmer, data-types, data-pour, data-min.
+// Le serveur vérifie toujours tout de son côté : ces aides servent au confort, pas à la sécurité.
+
 // Confirmation des suppressions, y compris dans le panneau chargé après coup.
 document.addEventListener('submit', (e) => {
   const question = e.target.dataset.confirmer;
@@ -25,6 +29,7 @@ document.querySelectorAll('[data-min]').forEach((groupe) => {
   const compte = groupe.querySelector('[data-compte]');
   const min = Number(groupe.dataset.min);
   const max = Number(groupe.dataset.max) || Infinity;
+  // Compte les cases cochées, bloque les autres au maximum, et prépare le message si le compte n'est pas bon.
   const verifier = () => {
     const n = cases.filter((c) => c.checked).length;
     cases.forEach((c) => { c.disabled = !c.checked && n >= max; });

@@ -68,7 +68,7 @@ erDiagram
 
 ### Versions du schéma
 
-`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5), `parametres-admin.sql` (version 6), `carte-personnelle.sql` (version 7), `posts-themes.sql` (version 8) et `contact-utilisateurs.sql` (version 9) si nécessaire. Pour une version 10, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 10` et l'ajouter à la liste `MIGRATIONS` de `database.js`.
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5), `parametres-admin.sql` (version 6), `carte-personnelle.sql` (version 7), `posts-themes.sql` (version 8), `contact-utilisateurs.sql` (version 9) et `visites.sql` (version 10) si nécessaire. Pour une version 11, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 11` et l'ajouter à la liste `MIGRATIONS` de `database.js`.
 
 ## Adresses
 

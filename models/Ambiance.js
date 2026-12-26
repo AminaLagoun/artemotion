@@ -1,6 +1,11 @@
+// Ambiance d'un thème : le nom du style (fond et police) de sa fiche.
+// Les thèmes concernés sont dans config/ambiances.json, les styles dans public/css/ambiances.css.
+// Ce fichier utilise, de Hierarchie : decrire (thèmes et relations), cleDe et normaliser (comparer des noms).
+
 const { decrire, cleDe, normaliser } = require('./Hierarchie');
 const { ambiances } = require('../config/ambiances.json');
 
+// Une ligne par ambiance : son nom, si elle s'étend aux thèmes liés, et les noms de ses thèmes.
 const LISTE = Object.entries(ambiances)
   .map(([nom, { themes, lies = false }]) => ({ nom, lies, themes: new Set(themes.map(normaliser)) }));
 

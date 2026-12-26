@@ -1,3 +1,10 @@
+// Œuvres : la liste, les fiches, et leur ajout, modification et suppression.
+// Ce fichier utilise :
+// - Oeuvre, Theme, Comment, Link : lisent et modifient la base ;
+// - estProprietaire, estAdmin : vérifient les droits ;
+// - texte, urlValide, lireFichiersOeuvre : lisent et contrôlent le formulaire ;
+// - enregistrerMedia, effacerMedias, effacerImages : rangent ou effacent les fichiers.
+
 const Oeuvre = require('../models/Oeuvre');
 const Theme = require('../models/Theme');
 const Comment = require('../models/Comment');
@@ -6,12 +13,14 @@ const { erreur, estAdmin, estProprietaire, retourAdmin } = require('../middlewar
 const { texte, urlValide, lireFichiersOeuvre } = require('../middleware/contenu');
 const { enregistrerMedia, effacerImages, effacerMedias } = require('../middleware/fichiers');
 
+// Trouve l'œuvre demandée, ou répond « introuvable ».
 function charger(req) {
   const oeuvre = Oeuvre.find(req.params.id);
   if (!oeuvre) throw erreur(404, 'Cette œuvre n’existe pas ou a été supprimée.');
   return oeuvre;
 }
 
+// Même chose, et vérifie que la personne a le droit de la modifier.
 function chargerModifiable(req) {
   const oeuvre = charger(req);
   if (!estProprietaire(req.user, oeuvre) && !estAdmin(req.user)) {
@@ -56,19 +65,25 @@ function appliquerFichiers(req, oeuvre, fichiers) {
   }
 }
 
+// Affiche un formulaire de views/oeuvres/, avec la liste des thèmes et des supports à proposer.
 const formulaire = (res, vue, oeuvre, erreurs = []) => res.status(erreurs.length ? 422 : 200)
   .render(`oeuvres/${vue}`, { oeuvre, erreurs, themes: Theme.all(), supports: Oeuvre.SUPPORTS });
 
+// Données d'une fiche : l'œuvre et ses commentaires.
 const detail = (oeuvre) => ({ oeuvre, comments: Comment.deLOeuvre(oeuvre.id) });
 
+// Actions appelées par routes/index.js.
 module.exports = {
+  // Liste, page d'une œuvre, et fiche à côté de la carte.
   index: (req, res) => res.render('oeuvres/index', { oeuvres: Oeuvre.all() }),
   show: (req, res) => res.render('oeuvres/show', { ...detail(charger(req)), carte: false }),
   panneau: (req, res) => res.render('oeuvres/_detail', { ...detail(charger(req)), carte: true }),
 
+  // Formulaire vide.
   create: (req, res) => formulaire(res, 'create',
     { titre: '', auteur: '', edition: '', date: '', support: '', lien: '', texte: '', image: '', pdf: '', themes: [] }),
 
+  // Enregistre une nouvelle œuvre, puis l'ouvre sur la carte.
   store(req, res) {
     const { oeuvre, fichiers, erreurs } = lire(req);
     if (erreurs.length) return formulaire(res, 'create', oeuvre, erreurs);
@@ -77,11 +92,13 @@ module.exports = {
     res.redirect(`/?ouvrir=oeuvre-${id}`);
   },
 
+  // Formulaire de modification, déjà rempli. Il attend les numéros des thèmes, pas les thèmes entiers.
   edit(req, res) {
     const oeuvre = chargerModifiable(req);
     formulaire(res, 'update', { ...oeuvre, themes: oeuvre.themes.map((t) => t.id) });
   },
 
+  // Enregistre la modification, puis efface les fichiers remplacés ou retirés.
   update(req, res) {
     const actuelle = chargerModifiable(req);
     const { id } = actuelle;
@@ -93,6 +110,7 @@ module.exports = {
     res.redirect(`/?ouvrir=oeuvre-${id}`);
   },
 
+  // Supprime l'œuvre, ses fichiers et les images de ses traits.
   destroy(req, res) {
     const { id, image, pdf } = chargerModifiable(req);
     const images = Link.imagesDe('oeuvre', id);

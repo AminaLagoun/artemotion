@@ -1,9 +1,19 @@
+// Tests automatiques : « npm test » joue le rôle de plusieurs visiteurs et vérifie que le site répond comme prévu.
+// Tout se passe dans un dossier temporaire, effacé à la fin : vos données ne sont jamais touchées.
+//
+// Ce fichier utilise :
+// - assert : compare le résultat obtenu avec celui attendu ;
+// - fs, os, path : créent le dossier temporaire ;
+// - supertest (request) : envoie de fausses demandes au site ;
+// - mocha fournit describe (un groupe de tests), it (un test), before et after (avant et après tous les tests).
+
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const Database = require('better-sqlite3');
 
+// À régler avant de charger le site, pour qu'il n'ouvre pas la vraie base.
 const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'artemotion-'));
 process.env.DATA_DIR = dossier;
 const request = require('supertest');
@@ -11,12 +21,15 @@ const app = require('../app');
 const User = require('../models/User');
 const { db } = require('../config/database');
 
+// Une image minuscule, puis de petits outils : nombre d'images enregistrées, données de la carte,
+// dernier élément d'un type, thème d'après son nom.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const images = () => fs.readdirSync(path.join(dossier, 'uploads')).length;
 const carte = async (agent) => (await agent.get('/api/carte').expect(200)).body;
 const dernier = (d, type) => d.noeuds.filter((n) => n.type === type).pop();
 const theme = (d, nom) => d.noeuds.find((n) => n.type === 'theme' && n.titre === nom);
 
+// Crée un compte et renvoie un « agent » : un faux navigateur qui reste connecté.
 async function membre(pseudo) {
   const agent = request.agent(app);
   await agent.post('/inscription').type('form').send({ pseudo, motDePasse: 'motdepasse1' }).expect(302);
@@ -24,6 +37,7 @@ async function membre(pseudo) {
 }
 
 describe('Artemotion', () => {
+  // Quatre personnes : deux membres, un administrateur, et un visiteur sans compte.
   let alice; let bob; let admin;
   const visiteur = request(app);
 
@@ -656,5 +670,38 @@ describe('Artemotion', () => {
     await dora.post('/compte').type('form').send({ email: '', telephone: '' }).expect(302);
     assert.deepStrictEqual({ ...User.contact(id) }, { email: '', telephone: '' });
     User.delete(id);
+  });
+
+  it('compte les pages ouvertes, sans les administrateurs ni les robots, et ne le montre qu’à eux', async () => {
+    const Visite = require('../models/Visite');
+    db.prepare('DELETE FROM visites').run();
+    const ouvrir = (agent, url, navigateur = 'Mozilla/5.0 (Android)') => agent.get(url).set('User-Agent', navigateur);
+    const { id } = db.prepare('SELECT id FROM themes ORDER BY id LIMIT 1').get();
+    await ouvrir(visiteur, '/').expect(200);
+    await ouvrir(alice, `/themes/${id}`).expect(200);
+    await ouvrir(visiteur, `/themes/${id}/panneau`).expect(200);
+    await ouvrir(visiteur, '/recherche?q=secret').expect(200);
+    const { headers } = await ouvrir(visiteur, '/aide').expect(200);
+    await ouvrir(visiteur, '/aide').set('If-None-Match', headers.etag).expect(304);
+    // Rien de tout cela ne compte.
+    await ouvrir(admin, '/').expect(200);
+    await ouvrir(visiteur, '/', 'curl/8').expect(200);
+    await ouvrir(visiteur, '/', 'Mozilla/5.0 (compatible; Googlebot/2.1)').expect(200);
+    await ouvrir(visiteur, '/themes/999999').expect(404);
+    await ouvrir(visiteur, '/compte').expect(302);
+    await ouvrir(visiteur, '/css/style.css').expect(200);
+    await ouvrir(visiteur, '/api/carte').expect(200);
+
+    const lignes = db.prepare('SELECT page, nombre FROM visites ORDER BY page').all();
+    assert.deepStrictEqual(lignes, [{ page: '/', nombre: 1 }, { page: '/aide', nombre: 2 }, { page: '/recherche', nombre: 1 }, { page: `/themes/${id}`, nombre: 2 }]);
+    db.prepare("INSERT INTO visites (jour, page, nombre) VALUES ('2020-01-01', '/themes/888888', 5)").run();
+    assert.strictEqual(Visite.parJour(30).length, 30);
+    assert.strictEqual(Visite.parJour(30)[0].nombre, 6);
+    assert.strictEqual(Visite.total().nombre, 11);
+
+    await visiteur.get('/admin/visites').expect(302);
+    await alice.get('/admin/visites').expect(403);
+    await admin.get('/admin/visites').expect(200, /Thème : /).expect(200, /<strong>11<\/strong> clics/);
+    assert.ok(Visite.pages(5000, 20).some((p) => p.nom === 'Thème : supprimé'));
   });
 });

@@ -1,3 +1,4 @@
+<%# Page pour modifier un commentaire. Elle utilise _form.html, le même formulaire que la création. -%>
 <%- include('../partials/header.html', { titre: 'Modifier un commentaire' }) %>
 <h1>Modifier le commentaire</h1>
 <%- include('_form.html', { action: `/comments/${comment.id}/update`, bouton: 'Enregistrer' }) %>

@@ -1,3 +1,14 @@
+// La carte : sa page, ses données, les déplacements et les traits.
+// Le dessin lui-même se fait dans le navigateur, avec public/js/carte.js.
+//
+// Ce fichier utilise :
+// - decrire (Hierarchie) : les thèmes avec leur taille, leur couleur et leurs relations ;
+// - Oeuvre, Post, Comment, Link : les autres éléments de la carte ;
+// - position : lit et change les places ;
+// - lireContenu, imageAGarder : lisent le texte, le lien ou l'image accrochés à un trait ;
+// - effacerImages : efface l'image d'un trait supprimé.
+// Chaque élément a une « clé », par exemple theme-12 ou post-3 : son type et son numéro.
+
 const { decrire } = require('../models/Hierarchie');
 const Oeuvre = require('../models/Oeuvre');
 const Post = require('../models/Post');
@@ -18,12 +29,14 @@ function cleParent(c) {
 // Traits autorisés, l'élément qui n'est pas un thème toujours en premier.
 const PAIRES = ['theme>theme', 'post>theme', 'comment>theme', 'comment>oeuvre'];
 
+// Cette personne peut-elle déplacer cet élément ?
 function deplacable(user, type, ligne) {
   if (type === 'theme') return Boolean(user); // un membre ne déplace les thèmes que pour lui
   if (type === 'oeuvre') return estProprietaire(user, ligne) || estAdmin(user);
   return estProprietaire(user, ligne);
 }
 
+// Découpe une clé comme « post-3 » et retrouve l'élément dans la base.
 function lireCle(cle) {
   const [, type, id] = /^(theme|oeuvre|post|comment)-(\d+)$/.exec(String(cle)) || [];
   const ligne = type && position.trouver(type, Number(id));
@@ -31,17 +44,22 @@ function lireCle(cle) {
   return { type, id: ligne.id, ligne };
 }
 
+// Actions appelées par routes/index.js.
 module.exports = {
+  // Page d'accueil : la carte et ses filtres.
   accueil: (req, res) => res.render('home/index', {
     // Les filtres suivent l'ordre d'importance : émotions, puis thèmes les plus fournis.
     themes: decrire().themes.sort((a, b) => b.emotion - a.emotion || b.contenus - a.contenus),
   }),
 
+  // Envoie toute la carte au navigateur, en JSON (des données, pas une page) :
+  // `noeuds` (les éléments), `relations` (traits automatiques) et `traits` (tracés à la main).
   donnees(req, res) {
     const noeud = (type, l, reste) => ({
       cle: `${type}-${l.id}`, type, x: l.x, y: l.y, deplacable: deplacable(req.user, type, l), ...reste,
     });
     const { themes, relations } = decrire();
+    // Places choisies par ce membre pour lui seul ; elles remplacent les places communes.
     const places = req.user && !estAdmin(req.user) ? position.personnelles(req.user.id) : new Map();
     res.json({
       personnelle: places.size > 0,
@@ -73,6 +91,7 @@ module.exports = {
     });
   },
 
+  // Enregistre la nouvelle place : pour tout le monde si c'est un administrateur, sinon pour ce membre seulement.
   deplacer(req, res) {
     const { type, id, ligne } = lireCle(req.body.cle);
     const { x, y } = req.body;
@@ -89,6 +108,7 @@ module.exports = {
     res.sendStatus(204);
   },
 
+  // Relie deux éléments. On accepte les deux sens, on vérifie les droits, puis on enregistre.
   creerTrait(req, res) {
     let source = lireCle(req.body.source);
     let cible = lireCle(req.body.cible);
@@ -112,6 +132,7 @@ module.exports = {
     res.status(201).json({ id });
   },
 
+  // Supprime un trait : seulement par la personne qui l'a tracé, ou par un administrateur.
   supprimerTrait(req, res) {
     const trait = Link.find(req.params.id);
     if (!trait || (trait.prive && !estProprietaire(req.user, trait))) throw erreur(404, 'Ce trait n’existe plus.');

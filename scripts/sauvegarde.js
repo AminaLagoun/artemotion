@@ -1,13 +1,16 @@
 // Copie la base et les réglages dans data/sauvegardes/<date>. Usage : npm run sauvegarde
 // Les médias (data/medias, plusieurs Go) ne sont pas copiés. Le site peut rester ouvert.
+// Ce fichier utilise fs et path (copier des fichiers) et better-sqlite3 (copier la base sans l'abîmer, même en service).
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
+// Dossier du projet, dossier des données, et fichiers de réglages à copier.
 const RACINE = path.join(__dirname, '..');
 const DONNEES = process.env.DATA_DIR || path.join(RACINE, 'data');
 const REGLAGES = ['hierarchie.json', 'synonymes.json'].map((f) => path.join(RACINE, 'config', f));
 
+// Écrit un nombre sur deux chiffres, puis la date et l'heure sous la forme 2026-12-25_15-22-39.
 const deux = (n) => String(n).padStart(2, '0');
 function horodatage(d = new Date()) {
   const jour = [d.getFullYear(), deux(d.getMonth() + 1), deux(d.getDate())].join('-');

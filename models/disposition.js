@@ -1,3 +1,11 @@
+// Range toute la carte pour que rien ne se chevauche. Ne sert que sur demande (npm run hierarchie, import de Notion).
+// Idée : les thèmes liés s'attirent, ceux qui se touchent se repoussent, puis tout se resserre vers le centre.
+//
+// Ce fichier utilise :
+// - db : la base ; placeLibre et deplacer (position) : trouvent et enregistrent une place ;
+// - decrire et reglages (Hierarchie) : les thèmes, leurs relations et la zone de chaque catégorie.
+// Pour un élément, x et y sont son centre, l et h son encombrement, w et ht la place réservée à tout son groupe.
+
 const { db } = require('../config/database');
 const { placeLibre, deplacer } = require('./position');
 const { decrire, reglages } = require('./Hierarchie');
@@ -7,6 +15,7 @@ const CARTE = { l: 240, h: 130 }; // encombrement d'une œuvre, marge comprise
 const CORPS = [
   { x: 0, y: -2680, w: 1200, ht: 1400 }, { x: 0, y: -1640, w: 6500, ht: 800 }, { x: 0, y: 1050, w: 1950, ht: 4600 },
 ].map((o) => ({ ...o, l: o.w, h: o.ht }));
+// Réglages du calcul. L'angle d'or répartit des points en spirale, comme les graines d'un tournesol.
 const ANGLE_OR = 2.399963;
 const ETIREMENT = 2.3; // au-dessus de 1, on écarte plutôt en largeur : l'écran est large
 const ECART_MIN = 260; // deux noms côte à côte ne doivent pas se lire comme un seul
@@ -14,8 +23,10 @@ const TOURS_FORCES = 700; // tours pendant lesquels les thèmes s'attirent, de m
 const TOURS_ECARTS = 500; // tours suivants, où l'on supprime seulement les recouvrements
 const PAS_RESSERRAGE = 25;
 
+// Additionne une valeur prise dans chaque élément d'une liste.
 const somme = (liste, valeur) => liste.reduce((s, e) => s + valeur(e), 0);
 
+// Toutes les œuvres, chacune avec ses thèmes.
 function lireOeuvres(parId) {
   const oeuvres = new Map(db.prepare('SELECT id FROM oeuvres ORDER BY id').all().map((o) => [o.id, { id: o.id, themes: [] }]));
   for (const l of db.prepare('SELECT * FROM oeuvre_themes').all()) oeuvres.get(l.oeuvre_id).themes.push(parId.get(l.theme_id));
@@ -68,11 +79,13 @@ function separation(a, b) {
   return tropX < tropY * ETIREMENT ? { x: Math.sign(dx) * tropX, y: 0 } : { x: 0, y: Math.sign(dy) * tropY };
 }
 
+// Déplace un groupe dans une direction, en tout ou en partie.
 function pousser(g, d, part) {
   g.x += d.x * part;
   g.y += d.y * part;
 }
 
+// Sépare les groupes qui se touchent, puis les éloigne du dessin du corps, qui lui ne bouge pas.
 function ecarter(groupes, obstacles) {
   groupes.forEach((a, i) => {
     for (const b of groupes.slice(i + 1)) {

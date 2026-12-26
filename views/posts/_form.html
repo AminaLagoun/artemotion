@@ -1,3 +1,5 @@
+<%# Formulaire d'un post. Reçoit `post`, `themes`, `min` et `max` (nombre de thèmes), `erreurs`, `action` (l'adresse d'envoi) et `bouton`.
+    Il utilise deux morceaux partagés : contenu.html (texte, lien ou image) et themes.html (cases à cocher). -%>
 <%- include('../partials/erreurs.html', { erreurs }) %>
 <form method="post" action="<%= action %>" enctype="multipart/form-data" class="fiche">
   <label>Titre<input name="titre" value="<%= post.titre %>" maxlength="200" required></label>

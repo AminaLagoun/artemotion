@@ -1,4 +1,5 @@
 // Contour du corps dessiné derrière les thèmes du corps et des sens. Centré sur (0, 0).
+// Il prête deux choses à carte.js : SILHOUETTE (les dimensions) et dessinerSilhouette (le dessin).
 (() => {
   // Moitié droite, du sommet du crâne à l'entrejambe ; la moitié gauche est son reflet.
   const MOITIE = [
@@ -10,6 +11,7 @@
     [840, 900], [730, 1600], [735, 1950], [610, 2500], [470, 2960], [560, 3130], [690, 3240], [600, 3300],
     [290, 3300], [215, 3180], [225, 2940], [170, 2300], [190, 1850], [120, 1200], [0, 760],
   ];
+  // Le contour entier : la moitié droite, puis la même en miroir (x devient -x).
   const POINTS = [...MOITIE, ...MOITIE.slice(1, -1).reverse().map(([x, y]) => [-x, y])];
 
   window.SILHOUETTE = { l: 3120, h: 3300 }; // demi-largeur et demi-hauteur

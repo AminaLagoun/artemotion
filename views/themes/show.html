@@ -1,3 +1,6 @@
+<%# Page complète d'un thème. Reçoit `theme`, `sections` (ses médias par type), `oeuvres`, `apercus` et `comments`.
+    Chaque type de média a son affichage : image, vidéo, son, texte, document ou lien. Appelée par themeController.js.
+    `capitales` (voir app.js) écrit un texte en repérant les mots tout en majuscules. -%>
 <%- include('../partials/header.html', { titre: theme.nom }) %>
 <div class="titre-page"><h1><%= theme.nom %></h1><% if (user) { %><a class="bouton" href="/themes/<%= theme.id %>/medias/create">Ajouter un média</a><% } %></div>
 <p><a href="/themes">Tous les thèmes</a></p>

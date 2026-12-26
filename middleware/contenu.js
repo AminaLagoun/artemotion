@@ -1,12 +1,16 @@
 // Lecture et validation des champs communs à plusieurs formulaires.
+// Ce fichier utilise middleware/fichiers.js, pour contrôler et enregistrer les fichiers envoyés.
+// Les fonctions « lire… » renvoient ce qui a été compris, et la liste `erreurs` des points à corriger.
 const { fichierRecu, controler, enregistrerImage } = require('./fichiers');
 
 const ADRESSE_INVALIDE = 'Indiquez une adresse complète, qui commence par https://.';
 
+// Nettoie un texte reçu : retire les espaces au début et à la fin, et coupe ce qui dépasse `max` caractères.
 function texte(valeur, max) {
   return (typeof valeur === 'string' ? valeur : '').trim().slice(0, max);
 }
 
+// Vrai si la valeur est une adresse web complète, en http ou https.
 function urlValide(valeur) {
   try {
     return ['http:', 'https:'].includes(new URL(valeur).protocol);

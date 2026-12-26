@@ -2,6 +2,12 @@
 //   pixi run -e apercus apercus            seulement ce qui manque
 //   pixi run -e apercus apercus --tout     tout refaire
 // Les pages sont lues sans connexion : seul ce qui est public peut avoir un aperçu.
+// Ce fichier utilise :
+// - crypto : donne un nom unique à chaque image ;
+// - dns et net : contrôlent l'adresse des sites avant de les lire ;
+// - fs et path : écrivent les images ;
+// - execFile et promisify : lancent le programme pdftoppm, qui transforme une page de PDF en image ;
+// - db, Apercu et extensionImage : les médias, la liste des aperçus, et le contrôle des images.
 const crypto = require('crypto');
 const dns = require('dns');
 const fs = require('fs');
@@ -13,6 +19,7 @@ const { db, DOSSIER_APERCUS, DOSSIER_MEDIAS } = require('../config/database');
 const { INDEX, index, cleLien, estPdf } = require('../models/Apercu');
 const { extensionImage } = require('../middleware/fichiers');
 
+// Un Mo en octets, et nombre d'images montrées pour un dossier Drive.
 const MO = 1024 * 1024;
 const IMAGES_PAR_DOSSIER = 4;
 // Ces pages répondent, mais avec une image et un titre passe-partout.
@@ -23,8 +30,10 @@ const TITRE_VIDE = /^(instagram|notion|facebook|- youtube|reddit)?$/i;
 const interdites = new net.BlockList();
 for (const [ip, masque] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
   ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3]]) interdites.addSubnet(ip, masque);
+// Vrai si l'adresse est celle d'un site public.
 const ipPublique = ({ address, family }) => (family === 4 ? !interdites.check(address) : /^[23]/.test(address));
 
+// Trouve l'adresse réelle d'un site, et refuse celles du réseau interne.
 function chercherIp(hote, options, suite) {
   dns.lookup(hote, { ...options, all: true }, (err, ips) => {
     if (err) return suite(err);
@@ -62,6 +71,7 @@ function lire(adresse, max, sauts = 5) {
   });
 }
 
+// Remplace les codes HTML (&eacute;) par la vraie lettre (é).
 const ENTITES = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', laquo: '«', raquo: '»', eacute: 'é', egrave: 'è', agrave: 'à' };
 const decoder = (t) => t.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (tout, hexa, nombre, nom) => {
   if (nom) return ENTITES[nom] || tout;
@@ -76,6 +86,7 @@ function meta(html, nom) {
   return decoder(valeur || '');
 }
 
+// Télécharge une image, vérifie que c'en est une, et la range dans data/apercus/.
 async function garderImage(adresse) {
   const { contenu } = await lire(adresse, 2 * MO);
   const ext = extensionImage(contenu);
@@ -85,6 +96,7 @@ async function garderImage(adresse) {
   return nom;
 }
 
+// Aperçu d'un dossier Google Drive : ses premières miniatures.
 async function apercuDossier(id) {
   const { contenu } = await lire(`https://drive.google.com/embeddedfolderview?id=${id}#grid`, 8 * MO);
   const html = contenu.toString('utf8');
@@ -107,6 +119,7 @@ async function apercuFichierDrive(id, url) {
   return { titre: meta(contenu.toString('utf8'), 'og:title'), source: 'Google Drive', images: [image] };
 }
 
+// Aperçu d'une page web : l'image et le titre que le site propose lui-même.
 async function apercuPage(url) {
   const [, fichier] = /^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/.exec(url) || [];
   if (fichier) return apercuFichierDrive(fichier, url);
@@ -120,6 +133,7 @@ async function apercuPage(url) {
   return { titre: titre.slice(0, 140), source: hote.replace(/^www\./, ''), images: [await garderImage(new URL(image, page.adresse).href)] };
 }
 
+// Aperçu d'un PDF : sa première page, en image.
 async function apercuPdf(fichier) {
   const nom = `pdf-${path.basename(fichier, path.extname(fichier))}`;
   await promisify(execFile)('pdftoppm', ['-f', '1', '-l', '1', '-singlefile', '-scale-to', '640', '-jpeg', '-jpegopt', 'quality=78',
@@ -146,6 +160,8 @@ async function traiter(nom, cles, ensemble, groupe, faire) {
   console.log(`${nom} : ${total} traités, ${cles.filter((c) => ensemble[c]).length} aperçus sur ${cles.length}`, echecs);
 }
 
+// Déroulement : liste les PDF et les liens, traite ceux qui manquent, puis enregistre la liste.
+// Écrire d'abord dans un fichier .tmp évite une liste abîmée si le programme s'arrête au milieu.
 async function principal() {
   const resultat = process.argv.includes('--tout') ? { pdf: {}, liens: {} } : structuredClone(index());
   const medias = db.prepare("SELECT type, url, fichier FROM medias WHERE type IN ('document', 'lien')").all();

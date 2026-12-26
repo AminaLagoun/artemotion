@@ -1,3 +1,4 @@
+<%# Liste des erreurs à corriger, en haut d'un formulaire. Reçoit `erreurs` ; n'affiche rien si elle est vide. -%>
 <% if (erreurs.length) { %>
 <ul class="erreurs" role="alert">
   <% erreurs.forEach((e) => { %><li><%= e %></li><% }) %>

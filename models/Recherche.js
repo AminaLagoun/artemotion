@@ -1,18 +1,30 @@
+// Moteur de recherche : trouve des mots dans tout le contenu, sans tenir compte des majuscules ni des accents.
+// Étapes : analyser (comprendre la demande), contenus (tout ce qui se lit), noter (donner des points), surligner (colorer).
+//
+// Ce fichier utilise :
+// - db : la base ; Link : les traits que cette personne a le droit de voir ;
+// - config/synonymes.json : les groupes de mots de sens proche, que l'on peut compléter sans programmer.
+// Les textes entre deux « / » sont des expressions régulières : des modèles qui décrivent une forme de texte.
+
 const { db } = require('../config/database');
 const Link = require('./Link');
 const { groupes } = require('../config/synonymes.json');
 
+// Petits mots ignorés, et nombre maximal de mots pris en compte.
 const VIDES = new Set('a au aux avec ce ces d dans de des du en et l la le les ou par pour qu que qui s sur un une'.split(' '));
 const MOTS_MAX = 8;
 
 /** Texte comparable : sans majuscule, accent ni ponctuation ; « Œdipe » devient « oedipe ». */
 const plier = (s) => s.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase()
   .replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[^\p{L}\p{N}]/gu, ' ');
+// Liste des mots d'un texte.
 const mots = (s) => plier(s).split(/\s+/).filter(Boolean);
 /** Enlève la marque du pluriel, sauf à des mots comme « corps », « bras » ou « dos ». */
 const racine = (mot) => (mot.length > 3 && /[sx]$/.test(mot) && !/[aop]s$/.test(mot) ? mot.slice(0, -1) : mot);
+// Forme simplifiée d'une expression, pour comparer.
 const cle = (s) => mots(s).map(racine).join(' ');
 
+// Synonymes prêts à comparer, puis ceux qui comptent plusieurs mots, les plus longs d'abord.
 const GROUPES = groupes.map((g) => new Map(g.map((mot) => [cle(mot), mot])));
 const EXPRESSIONS = [...new Set(GROUPES.flatMap((g) => [...g.keys()]))].filter((k) => k.includes(' '))
   .sort((a, b) => b.length - a.length);
@@ -47,6 +59,7 @@ function analyser(demande) {
   });
 }
 
+// Vrai si le texte correspond à la règle.
 const contient = (regle, texte) => { regle.lastIndex = 0; return regle.test(texte); };
 
 /** Points d'un élément, 0 si un des termes manque. Le titre compte plus que le texte, puis que le contexte. */
@@ -99,6 +112,7 @@ function surligner(termes, original, longueur = 220) {
   return morceaux;
 }
 
+// Réunit des textes avec un point au milieu, en sautant ceux qui sont vides.
 const joindre = (...textes) => textes.filter(Boolean).join(' · ');
 
 /** Tout ce que cette personne peut voir sur le site, sous une forme commune : { type, titre, texte, contexte, url }. */
@@ -108,12 +122,14 @@ function contenus(user) {
   const classements = db.prepare('SELECT * FROM oeuvre_themes').all();
   for (const l of classements) oeuvres.get(l.oeuvre_id).themes.push(themes.get(l.theme_id).nom);
   const posts = new Map(db.prepare('SELECT * FROM posts').all().map((p) => [p.id, p]));
+  // Nom et adresse de ce qui a été commenté.
   const commente = (c) => {
     if (c.post_id) return [posts.get(c.post_id).titre, `/posts/${c.post_id}`];
     if (c.oeuvre_id) return [oeuvres.get(c.oeuvre_id).titre, `/oeuvres/${c.oeuvre_id}`];
     if (c.theme_id) return [themes.get(c.theme_id).nom, `/themes/${c.theme_id}#commentaires`];
     return ['', `/?ouvrir=comment-${c.id}`];
   };
+  // Nom d'un élément relié par un trait.
   const nommer = (type, id) => ({
     theme: () => themes.get(id).nom,
     oeuvre: () => oeuvres.get(id).titre,

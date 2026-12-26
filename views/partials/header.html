@@ -1,3 +1,12 @@
+<%# Haut commun de toutes les pages : titre de l'onglet, styles, menu, recherche et bouton ⚙️ des administrateurs.
+    Chaque page l'appelle en premier, avec include('../partials/header.html', { titre }).
+
+    Petit lexique des pages (langage EJS), avec « ‹ › » à la place des vrais signes :
+    - ‹%= valeur %›  : écrit une valeur, rendue sans danger ;
+    - ‹%- valeur %›  : écrit du HTML tel quel, seulement s'il vient de nous ;
+    - ‹% code %›     : condition (if) ou répétition (forEach) ;
+    - ‹%# texte %›   : commentaire, jamais envoyé au visiteur.
+    `user` (la personne connectée), estAdmin et estProprietaire viennent de middleware/auth.js. -%>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -35,7 +44,7 @@
     <summary title="Administration et gestion du site">⚙️ Gestion</summary>
     <nav aria-label="Gestion du site">
       <a href="/admin/themes">Thèmes</a><a href="/admin/oeuvres">Œuvres</a><a href="/admin/liens">Liens et vidéos</a><a href="/admin/traits">Traits</a>
-      <a href="/admin/commentaires">Commentaires</a><a href="/admin/posts">Posts</a><a href="/admin/utilisateurs">Utilisateurs</a>
+      <a href="/admin/commentaires">Commentaires</a><a href="/admin/posts">Posts</a><a href="/admin/utilisateurs">Utilisateurs</a><a href="/admin/visites">Visites</a>
     </nav>
   </details>
   <% } %>

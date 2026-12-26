@@ -1,3 +1,5 @@
+<%# Résultats de la recherche. Reçoit `q` (la demande), `sections` (les résultats par rubrique), `synonymes`, `type` et `page`.
+    `marquer` colore les mots trouvés, `adresse` fabrique les liens. Appelée par rechercheController.js. -%>
 <%- include('../partials/header.html', { titre: q ? `Recherche : ${q}` : 'Recherche' }) %>
 <h1>Recherche</h1>
 <% if (!q) { %><p>Écrivez un ou plusieurs mots dans la barre du haut.</p>

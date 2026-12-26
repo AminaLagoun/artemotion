@@ -1,0 +1,32 @@
+<%# Rubrique « Visites » : compteur de clics. Appelée par adminController.js.
+    Reçoit `sections` (le menu), `reperes` (les totaux), `jours` et `pages` (les deux tableaux), `total` et `date` (écrit une date). -%>
+<%- include('../partials/header.html', { titre: 'Gestion : Visites' }) %>
+<h1>Administration et gestion</h1>
+<nav class="sommaire" aria-label="Gestion du site">
+  <% sections.forEach((s) => { %><a href="/admin/<%= s.cle %>" <%- s.cle === 'visites' ? 'aria-current="page"' : '' %>><%= s.nom %></a><% }) %>
+</nav>
+<section>
+  <h2>Visites</h2>
+  <p>Un clic est compté chaque fois qu’une page ou une fiche de la carte est ouverte. Vos clics et ceux des autres administrateurs connectés ne comptent pas.</p>
+  <dl>
+    <% reperes.forEach(([nom, nombre]) => { %><dt><%= nom %></dt><dd><strong><%= nombre.toLocaleString('fr-FR') %></strong> clic<%= nombre > 1 ? 's' : '' %></dd><% }) %>
+  </dl>
+  <p class="discret"><%= total.debut ? `Compteur commencé le ${date(total.debut)}.` : 'Aucun clic compté pour l’instant.' %> Une même personne peut faire plusieurs clics : le site ne sait pas qui vient, ni combien de personnes différentes.</p>
+</section>
+<% if (pages.length) { %>
+<section>
+  <h2>Pages les plus ouvertes en 30 jours</h2>
+  <div class="defile"><table>
+    <thead><tr><th>Page</th><th>Clics</th></tr></thead>
+    <tbody><% pages.forEach((p) => { %><tr><td><a href="<%= p.page %>"><%= p.nom %></a></td><td><%= p.nombre.toLocaleString('fr-FR') %></td></tr><% }) %></tbody>
+  </table></div>
+</section>
+<section>
+  <h2>Jour par jour</h2>
+  <div class="defile"><table class="visites">
+    <thead><tr><th>Jour</th><th>Clics</th><th><span class="invisible">Comparaison</span></th></tr></thead>
+    <tbody><% jours.forEach((j) => { %><tr><td><%= date(j.jour) %></td><td><%= j.nombre.toLocaleString('fr-FR') %></td><td><progress max="<%= plus %>" value="<%= j.nombre %>" aria-hidden="true"></progress></td></tr><% }) %></tbody>
+  </table></div>
+</section>
+<% } %>
+<%- include('../partials/footer.html') %>

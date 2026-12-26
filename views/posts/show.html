@@ -1,3 +1,4 @@
+<%# Page complète d'un post. Son contenu est dans _detail.html, partagé avec la fiche de la carte. -%>
 <%- include('../partials/header.html', { titre: post.titre }) %>
 <%- include('_detail.html') %>
 <p><a href="/?ouvrir=post-<%= post.id %>">Voir sur la carte</a></p>
