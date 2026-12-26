@@ -115,6 +115,10 @@ Réservé aux administrateurs. Chaque section liste ses éléments, avec un filt
 - Un thème renommé garde sa place dans la hiérarchie, et l'import Notion le retrouve par son nom d'origine.
 - Un nouvel import Notion rétablit les liens importés de Notion qui ont été modifiés ou supprimés sur le site.
 
+### Visites (`/admin/visites`)
+
+Compteur de clics, réservé aux administrateurs : totaux (aujourd'hui, 7 jours, 30 jours, depuis le début), pages les plus ouvertes et clics de chaque jour. Un clic est une page ou une fiche de la carte ouverte. Les clics des administrateurs connectés et des programmes automatiques ne comptent pas. Rien n'est enregistré sur les personnes, donc le nombre de visiteurs différents reste inconnu.
+
 ## Règles de saisie
 
 | Élément | Règles |

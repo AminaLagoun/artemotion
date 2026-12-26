@@ -671,4 +671,37 @@ describe('Artemotion', () => {
     assert.deepStrictEqual({ ...User.contact(id) }, { email: '', telephone: '' });
     User.delete(id);
   });
+
+  it('compte les pages ouvertes, sans les administrateurs ni les robots, et ne le montre qu’à eux', async () => {
+    const Visite = require('../models/Visite');
+    db.prepare('DELETE FROM visites').run();
+    const ouvrir = (agent, url, navigateur = 'Mozilla/5.0 (Android)') => agent.get(url).set('User-Agent', navigateur);
+    const { id } = db.prepare('SELECT id FROM themes ORDER BY id LIMIT 1').get();
+    await ouvrir(visiteur, '/').expect(200);
+    await ouvrir(alice, `/themes/${id}`).expect(200);
+    await ouvrir(visiteur, `/themes/${id}/panneau`).expect(200);
+    await ouvrir(visiteur, '/recherche?q=secret').expect(200);
+    const { headers } = await ouvrir(visiteur, '/aide').expect(200);
+    await ouvrir(visiteur, '/aide').set('If-None-Match', headers.etag).expect(304);
+    // Rien de tout cela ne compte.
+    await ouvrir(admin, '/').expect(200);
+    await ouvrir(visiteur, '/', 'curl/8').expect(200);
+    await ouvrir(visiteur, '/', 'Mozilla/5.0 (compatible; Googlebot/2.1)').expect(200);
+    await ouvrir(visiteur, '/themes/999999').expect(404);
+    await ouvrir(visiteur, '/compte').expect(302);
+    await ouvrir(visiteur, '/css/style.css').expect(200);
+    await ouvrir(visiteur, '/api/carte').expect(200);
+
+    const lignes = db.prepare('SELECT page, nombre FROM visites ORDER BY page').all();
+    assert.deepStrictEqual(lignes, [{ page: '/', nombre: 1 }, { page: '/aide', nombre: 2 }, { page: '/recherche', nombre: 1 }, { page: `/themes/${id}`, nombre: 2 }]);
+    db.prepare("INSERT INTO visites (jour, page, nombre) VALUES ('2020-01-01', '/themes/888888', 5)").run();
+    assert.strictEqual(Visite.parJour(30).length, 30);
+    assert.strictEqual(Visite.parJour(30)[0].nombre, 6);
+    assert.strictEqual(Visite.total().nombre, 11);
+
+    await visiteur.get('/admin/visites').expect(302);
+    await alice.get('/admin/visites').expect(403);
+    await admin.get('/admin/visites').expect(200, /Thème : /).expect(200, /<strong>11<\/strong> clics/);
+    assert.ok(Visite.pages(5000, 20).some((p) => p.nom === 'Thème : supprimé'));
+  });
 });

@@ -89,6 +89,7 @@ router.post('/comments/:id/delete', connecte, comments.destroy);
 
 // Administration
 router.get('/admin', admin, administration.index);
+router.get('/admin/visites', admin, administration.visites);
 router.post('/admin/themes', admin, administration.creerTheme);
 router.get('/admin/themes/:id/update', admin, administration.modifierTheme);
 router.post('/admin/themes/:id/update', admin, administration.enregistrerTheme);

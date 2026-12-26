@@ -3,6 +3,7 @@
 //
 // Ce fichier utilise :
 // - db et les modèles User, Theme, Oeuvre, Post, Comment, Link, Media : lisent et modifient la base ;
+// - Visite : le compteur de clics ;
 // - decrire (Hierarchie) : les thèmes avec leur couleur et leurs relations sur la carte ;
 // - plier (Recherche) : compare des textes sans tenir compte des accents ni des majuscules ;
 // - erreur, retourAdmin : signalent un problème, retrouvent la page d'où l'on vient ;
@@ -17,6 +18,7 @@ const Post = require('../models/Post');
 const Comment = require('../models/Comment');
 const Link = require('../models/Link');
 const Media = require('../models/Media');
+const Visite = require('../models/Visite');
 const { decrire } = require('../models/Hierarchie');
 const { plier } = require('../models/Recherche');
 const { erreur, retourAdmin } = require('../middleware/auth');
@@ -90,7 +92,7 @@ const SECTIONS = {
   }))],
 };
 // Liste des rubriques, pour le menu en haut de la page.
-const noms = Object.entries(SECTIONS).map(([cle, [nom]]) => ({ cle, nom }));
+const noms = [...Object.entries(SECTIONS).map(([cle, [nom]]) => ({ cle, nom })), { cle: 'visites', nom: 'Visites' }];
 
 // Affiche une rubrique : vérifie qu'elle existe, applique le filtre écrit, puis ne montre qu'une page de 50 lignes.
 function page(req, res, section, erreurs = []) {
@@ -144,6 +146,18 @@ function relation(req) {
 // Actions appelées par routes/index.js.
 module.exports = {
   index: (req, res) => page(req, res, req.params.section || 'themes'),
+
+  // Rubrique « Visites » : totaux, pages les plus ouvertes et clics de chaque jour, sur 30 jours.
+  visites(req, res) {
+    const jours = Visite.parJour(30);
+    const total = Visite.total();
+    const somme = (n) => jours.slice(0, n).reduce((s, j) => s + j.nombre, 0);
+    res.render('admin/visites', {
+      sections: noms, jours, total, pages: Visite.pages(30, 20), plus: Math.max(1, ...jours.map((j) => j.nombre)),
+      reperes: [['Aujourd’hui', somme(1)], ['7 derniers jours', somme(7)], ['30 derniers jours', somme(30)], ['Depuis le début', total.nombre]],
+      date: (jour) => new Date(jour).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }),
+    });
+  },
 
   // Ajoute un thème, après avoir vérifié que son nom n'est pas déjà pris.
   creerTheme(req, res) {

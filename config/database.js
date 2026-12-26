@@ -22,7 +22,7 @@ fs.mkdirSync(DOSSIER_APERCUS, { recursive: true });
 const MIGRATIONS = [
   'schema.sql', 'medias.sql', 'medias-membres.sql', 'commentaires-themes.sql',
   'oeuvres-contenu.sql', 'parametres-admin.sql', 'carte-personnelle.sql', 'posts-themes.sql',
-  'contact-utilisateurs.sql',
+  'contact-utilisateurs.sql', 'visites.sql',
 ];
 
 // `db` est la connexion à la base. WAL permet de lire pendant qu'on écrit ; foreign_keys fait respecter

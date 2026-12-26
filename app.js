@@ -15,13 +15,15 @@
 // - express : la bibliothèque qui reçoit les demandes web et y répond ;
 // - ejs : remplit les pages HTML du dossier views/ avec les données ;
 // - config/database : la base de données et les dossiers de fichiers ;
-// - middleware/auth : reconnaît la personne connectée et protège les actions.
+// - middleware/auth : reconnaît la personne connectée et protège les actions ;
+// - middleware/visites : compte les pages ouvertes.
 
 const path = require('path');
 const express = require('express');
 const ejs = require('ejs');
 const { premierDemarrage, DOSSIER_IMAGES, DOSSIER_MEDIAS, DOSSIER_APERCUS } = require('./config/database');
 const { chargerUtilisateur, memeOrigine, erreur } = require('./middleware/auth');
+const compterVisites = require('./middleware/visites');
 
 // Tout premier lancement : la base est vide, on y met quelques thèmes et œuvres d'exemple.
 if (premierDemarrage) require('./config/seed')();
@@ -80,12 +82,13 @@ app.use('/vendor/police', express.static(path.join(modules, '@fontsource-variabl
 
 app.use('/vendor/polices', express.static(path.join(modules, '@fontsource')));
 
-// Étapes communes à toutes les pages : refuser les autres sites, lire les formulaires, reconnaître la personne,
+// Étapes communes à toutes les pages : refuser les autres sites, lire les formulaires, reconnaître la personne, compter la visite,
 // puis laisser routes/index.js choisir la bonne page.
 app.use(memeOrigine);
 app.use(express.urlencoded({ extended: false, limit: '50kb' }));
 app.use(express.json({ limit: '10kb' }));
 app.use(chargerUtilisateur);
+app.use(compterVisites);
 app.use(require('./routes'));
 
 // Aucune page n'a répondu : l'adresse n'existe pas.
