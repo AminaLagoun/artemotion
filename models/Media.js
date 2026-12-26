@@ -1,10 +1,16 @@
+// Médias des thèmes : images, vidéos, sons, documents, textes et liens.
+// La base ne garde que le nom du fichier ; le fichier lui-même est dans data/medias/.
+// Ce fichier utilise db, la base de données.
+
 const { db } = require('../config/database');
 
+// Adresse du lecteur Vimeo, à partir du numéro de la vidéo.
 function lecteurVimeo(u) {
   const [, id] = /^\/(\d+)/.exec(u.pathname) || [];
   return id ? `https://player.vimeo.com/video/${id}` : null;
 }
 
+// Adresse du lecteur YouTube sans cookies publicitaires. `debut` garde le moment choisi dans le lien (t=90).
 function lecteurYoutube(u, id) {
   if (!/^[\w-]{11}$/.test(id || '')) return null;
   const debut = parseInt(u.searchParams.get('t') || u.searchParams.get('start'), 10);
@@ -28,8 +34,10 @@ function lecteur(adresse) {
 module.exports = {
   lecteur,
 
+  // Un seul média, d'après son numéro.
   find: (id) => db.prepare('SELECT * FROM medias WHERE id = ?').get(id),
 
+  // Médias d'un thème : d'abord ceux venus de Notion, puis ceux des membres. Les vidéos reçoivent leur lecteur.
   duTheme: (id) => db.prepare(`SELECT m.*, u.pseudo FROM medias m LEFT JOIN users u ON u.id = m.user_id
     WHERE m.theme_id = ? ORDER BY m.user_id IS NOT NULL, m.ordre, m.id`).all(id)
     .map((m) => ({ ...m, lecteur: m.type === 'video' ? lecteur(m.url) : null })),
@@ -38,8 +46,10 @@ module.exports = {
   adresses: () => db.prepare(`SELECT m.*, t.nom AS theme FROM medias m JOIN themes t ON t.id = m.theme_id
     WHERE m.type IN ('lien', 'video') AND m.fichier = '' ORDER BY t.nom, m.ordre, m.id`).all(),
 
+  // Change le titre, l'adresse et le texte d'un lien.
   modifier: (m) => db.prepare('UPDATE medias SET titre = ?, url = ?, texte = ? WHERE id = ?').run(m.titre, m.url, m.texte, m.id),
 
+  // Nombre de médias d'un thème.
   compter: (id) => db.prepare('SELECT COUNT(*) n FROM medias WHERE theme_id = ?').get(id).n,
 
   /** Dossiers Google Drive liés à un thème, chacun une seule fois. */
@@ -52,16 +62,19 @@ module.exports = {
     return [...vus.values()];
   },
 
+  // Noms des fichiers d'un thème, puis d'un membre : à effacer du disque quand on supprime l'un ou l'autre.
   fichiersDe: (id) => db.prepare("SELECT fichier FROM medias WHERE theme_id = ? AND fichier <> ''")
     .all(id).map((m) => m.fichier),
 
   fichiersDuMembre: (id) => db.prepare("SELECT fichier FROM medias WHERE user_id = ? AND fichier <> ''")
     .all(id).map((m) => m.fichier),
 
+  // Enregistre un média et renvoie son numéro.
   create: (m) => db.prepare(`
     INSERT INTO medias (theme_id, user_id, type, titre, texte, url, fichier)
     VALUES (@theme_id, @user_id, @type, @titre, @texte, @url, @fichier)`).run(m).lastInsertRowid,
 
+  // Supprime un média de la base (le fichier est effacé par le contrôleur).
   delete: (id) => db.prepare('DELETE FROM medias WHERE id = ?').run(id),
 
   /** Ajoute les médias importés, ou met à jour ceux déjà présents. */

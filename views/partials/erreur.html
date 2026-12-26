@@ -1,3 +1,4 @@
+<%# Page affichée quand une demande échoue. Reçoit `status` (le numéro de l'erreur) et `message`. Appelée par app.js. -%>
 <%- include('header.html', { titre: 'Erreur' }) %>
 <h1><%= status === 404 ? 'Introuvable' : status === 403 ? 'Accès refusé' : 'Action impossible' %></h1>
 <p><%= message %></p>

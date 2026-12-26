@@ -1,3 +1,10 @@
+// Commentaires : les lire, en écrire, les modifier, les supprimer.
+// Ce fichier utilise :
+// - Comment : les commentaires eux-mêmes ; Oeuvre, Post, Theme : ce qui est commenté ;
+// - Link : les traits accrochés au commentaire ;
+// - estProprietaire, estAdmin : vérifient les droits ;
+// - texte : nettoie ce qui a été écrit ; effacerImages : efface les images devenues inutiles.
+
 const Comment = require('../models/Comment');
 const Oeuvre = require('../models/Oeuvre');
 const Post = require('../models/Post');
@@ -7,12 +14,14 @@ const { erreur, estAdmin, estProprietaire, retourAdmin } = require('../middlewar
 const { texte } = require('../middleware/contenu');
 const { effacerImages } = require('../middleware/fichiers');
 
+// Trouve le commentaire demandé, ou répond « introuvable ».
 function charger(req) {
   const comment = Comment.find(req.params.id);
   if (!comment) throw erreur(404, 'Ce commentaire n’existe pas ou a été supprimé.');
   return comment;
 }
 
+// Même chose, et vérifie que c'est bien la personne qui l'a écrit.
 function chargerLeMien(req) {
   const comment = charger(req);
   if (!estProprietaire(req.user, comment)) {
@@ -21,6 +30,7 @@ function chargerLeMien(req) {
   return comment;
 }
 
+// Ce qui est commenté : { type, element }, ou null pour un commentaire posé librement sur la carte.
 function parentDe({ post_id, oeuvre_id, theme_id }) {
   if (post_id) return { type: 'post', element: Post.find(post_id) };
   if (oeuvre_id) return { type: 'oeuvre', element: Oeuvre.find(oeuvre_id) };
@@ -38,22 +48,28 @@ function retour(req, cle) {
   return `/${type}s/${id}`;
 }
 
+// Affiche un formulaire de views/comments/, avec les erreurs à corriger s'il y en a.
 const formulaire = (res, vue, donnees, erreurs = []) =>
   res.status(erreurs.length ? 422 : 200).render(`comments/${vue}`, { erreurs, ...donnees });
 
+// Actions appelées par routes/index.js.
 module.exports = {
+  // Page « Mes commentaires » : seulement ceux de la personne connectée.
   index: (req, res) => res.render('comments/index', {
     comments: Comment.all().filter((c) => estProprietaire(req.user, c)),
   }),
 
+  // Fiche d'un commentaire, à côté de la carte.
   panneau(req, res) {
     const comment = charger(req);
     res.render('comments/_detail', { comment, parent: parentDe(comment) });
   },
 
+  // Formulaire vide, pour un commentaire posé librement sur la carte.
   create: (req, res) => formulaire(res, 'create',
     { comment: { texte: '', post_id: '', oeuvre_id: '', theme_id: '' }, parent: null, carte: '1' }),
 
+  // Enregistre un nouveau commentaire (« store » veut dire « ranger »).
   store(req, res) {
     const comment = {
       texte: texte(req.body.texte, 1000),
@@ -72,11 +88,13 @@ module.exports = {
     res.redirect(retour(req, parent ? `${parent.type}-${parent.element.id}` : `comment-${id}`));
   },
 
+  // Formulaire de modification, déjà rempli.
   edit(req, res) {
     const comment = chargerLeMien(req);
     formulaire(res, 'update', { comment, parent: parentDe(comment) });
   },
 
+  // Enregistre la modification.
   update(req, res) {
     const ancien = chargerLeMien(req);
     const comment = { ...ancien, texte: texte(req.body.texte, 1000) };
@@ -87,6 +105,7 @@ module.exports = {
     res.redirect(`/?ouvrir=comment-${ancien.id}`);
   },
 
+  // Supprime le commentaire : son auteur ou un administrateur seulement.
   destroy(req, res) {
     const comment = charger(req);
     if (!estProprietaire(req.user, comment) && !estAdmin(req.user)) {

@@ -1,3 +1,12 @@
+<%# Haut commun de toutes les pages : titre de l'onglet, styles, menu, recherche et bouton ⚙️ des administrateurs.
+    Chaque page l'appelle en premier, avec include('../partials/header.html', { titre }).
+
+    Petit lexique des pages (langage EJS), avec « ‹ › » à la place des vrais signes :
+    - ‹%= valeur %›  : écrit une valeur, rendue sans danger ;
+    - ‹%- valeur %›  : écrit du HTML tel quel, seulement s'il vient de nous ;
+    - ‹% code %›     : condition (if) ou répétition (forEach) ;
+    - ‹%# texte %›   : commentaire, jamais envoyé au visiteur.
+    `user` (la personne connectée), estAdmin et estProprietaire viennent de middleware/auth.js. -%>
 <!DOCTYPE html>
 <html lang="fr">
 <head>

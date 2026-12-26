@@ -1,3 +1,5 @@
+<%# Formulaire d'un commentaire. Reçoit `comment`, `parent` (ce qui est commenté), `action` (l'adresse d'envoi) et `bouton`.
+    Les champs « hidden » sont invisibles : ils disent au serveur ce qui est commenté. -%>
 <%- include('../partials/erreurs.html', { erreurs }) %>
 <% if (parent) { %><p class="discret">À propos de « <%= parent.element.titre %> »</p><% } %>
 <form method="post" action="<%= action %>" class="fiche">

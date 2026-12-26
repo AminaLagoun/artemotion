@@ -1,8 +1,10 @@
 // Aperçus des PDF et des liens, fabriqués à l'avance par scripts/apercus.js dans data/apercus/.
+// Ce fichier utilise fs et path pour lire la liste des aperçus, rangée dans index.json.
 const fs = require('fs');
 const path = require('path');
 const { DOSSIER_APERCUS } = require('../config/database');
 
+// `lu` garde en mémoire la dernière lecture, pour ne pas rouvrir le fichier à chaque page.
 const INDEX = path.join(DOSSIER_APERCUS, 'index.json');
 let lu = { date: -1, index: { pdf: {}, liens: {} } };
 
@@ -19,6 +21,7 @@ function cleLien(url) {
   return dossier ? `drive:${dossier}` : url;
 }
 
+// Vrai si ce média est un document PDF.
 const estPdf = (m) => m.type === 'document' && /\.pdf$/i.test(m.fichier);
 
 /** Aperçus à montrer pour ces médias, chacun une seule fois. Ceux qui n'en ont pas sont ignorés. */

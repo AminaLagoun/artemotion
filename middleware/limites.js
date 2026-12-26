@@ -1,4 +1,5 @@
 // Freins contre les abus : essais de mots de passe, publications en masse, disque plein.
+// Ce fichier utilise fs (place libre sur le disque) et express-rate-limit (compte les demandes de chacun).
 const fs = require('fs');
 const rateLimit = require('express-rate-limit');
 const { DOSSIER } = require('../config/database');
@@ -7,6 +8,7 @@ const { erreur, estAdmin } = require('./auth');
 const MINUTE = 60 * 1000;
 const PLACE_MIN = 2 * 1024 ** 3; // 2 Go gardés libres pour la base et le système
 
+// Fabrique un frein : au-delà de la limite, la personne reçoit l'erreur 429 (« trop de demandes ») avec ce message.
 const limiter = (reglages, message) => rateLimit({
   standardHeaders: true,
   legacyHeaders: false,

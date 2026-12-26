@@ -1,3 +1,4 @@
+<%# Liste des œuvres, dans un tableau. Reçoit `oeuvres`. Appelée par oeuvreController.js. -%>
 <%- include('../partials/header.html', { titre: 'Œuvres' }) %>
 <div class="titre-page"><h1>Œuvres</h1><a class="bouton" href="/oeuvres/create">Ajouter une œuvre</a></div>
 <% if (!oeuvres.length) { %><p>Aucune œuvre pour l’instant. Ajoutez la première.</p><% } else { %>

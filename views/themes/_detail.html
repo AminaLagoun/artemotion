@@ -1,3 +1,5 @@
+<%# Fiche courte d'un thème, à côté de la carte. Reçoit `theme`, `oeuvres`, `medias` (leur nombre), `dossiers` (Google Drive),
+    `comments` et `ambiance` (le style de la fiche). -%>
 <article data-nom-ambiance="<%= ambiance %>">
   <h2><%= theme.nom %></h2>
   <% if (medias) { %><p><a class="bouton" href="/themes/<%= theme.id %>">Voir les <%= medias %> médias</a></p><% } %>

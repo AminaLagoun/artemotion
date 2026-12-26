@@ -1,3 +1,14 @@
+// Table des adresses du site. Chaque ligne dit : « pour cette adresse, exécute ces fonctions, dans l'ordre ».
+// - router.get    : afficher quelque chose ;
+// - router.post   : envoyer un formulaire (créer, modifier, supprimer) ;
+// - router.delete : supprimer, utilisé par la carte ;
+// - :id           : morceau variable de l'adresse. Pour /themes/12, req.params.id vaut 12.
+//
+// Ce fichier utilise un contrôleur par sujet (dossier controllers/), et des gardiens placés avant lui :
+// - connecte : il faut être connecté ; admin : il faut être administrateur ;
+// - essais, publications, envoi : limitent le nombre d'essais et d'ajouts ;
+// - formulaire, formulaireMedia, formulaireOeuvre : reçoivent les formulaires qui contiennent un fichier.
+
 const express = require('express');
 const auth = require('../controllers/authController');
 const carte = require('../controllers/carteController');
@@ -16,6 +27,7 @@ const { formulaire, formulaireMedia, formulaireOeuvre } = require('../middleware
 const router = express.Router();
 
 // Carte
+// Les adresses /api/… sont appelées par public/js/carte.js, pas par une personne.
 router.get('/', carte.accueil);
 router.get('/api/carte', carte.donnees);
 router.post('/api/positions', connecte, carte.deplacer);
@@ -38,6 +50,7 @@ router.get('/compte', connecte, auth.compte);
 router.post('/compte', connecte, auth.enregistrerCompte);
 
 // Thèmes
+// Dans tout ce qui suit, « panneau » est la fiche qui s'ouvre à côté de la carte.
 router.get('/themes', themes.index);
 router.get('/themes/:id', themes.show);
 router.get('/themes/:id/panneau', themes.panneau);
@@ -86,6 +99,7 @@ router.post('/admin/traits/:id/delete', admin, administration.supprimerTrait);
 router.post('/admin/relations/:a/:b/delete', admin, administration.masquerRelation);
 router.post('/admin/relations/:a/:b/retablir', admin, administration.retablirRelation);
 router.post('/admin/users/:id/delete', admin, administration.supprimerUser);
+// Toujours en dernier : cette adresse accepte n'importe quel nom de rubrique.
 router.get('/admin/:section', admin, administration.index);
 
 module.exports = router;

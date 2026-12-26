@@ -1,4 +1,6 @@
 // Lecture des tableaux « Auteur / Titre / Édition / Année / Support » des pages Notion.
+// Utilisé par import-notion.js --carte. Ce fichier n'utilise aucun autre fichier : il ne fait que lire et trier du texte.
+// Texte sans mise en forme, puis valeurs qui ne veulent rien dire (« n/a », « auteur »…).
 const brut = (riche) => (riche || []).map((m) => m[0]).join('');
 
 const INCONNU = /^(n\/?a|auteur|titre|site|reddit|forum|youtube|inconnu|tv series)$/i;
@@ -11,6 +13,7 @@ function nettoyer(valeur) {
   return INCONNU.test(v) ? '' : v;
 }
 
+// Devine le support du site (Film, Livre…) d'après le mot écrit dans Notion.
 const FAMILLES = [
   ['Jeu vidéo', /\bjeu/], ['Série', /s[ée]rie(?! de romans)|\btv\b/], ['BD', /^bd\b|bande dessin|manga/],
   ['Théâtre', /th[ée][âa]tre/], ['Musique', /op[ée]ra|oratorio|musi[cq]|chanson/], ['Danse', /danse|ballet/],
@@ -23,6 +26,7 @@ function support(valeur) {
   return trouve ? trouve[0] : null;
 }
 
+// Reconnaissent une date et une adresse web.
 const DATE = /\d{3,4}/;
 const url = (v) => /https?:|www\./i.test(v);
 
@@ -32,6 +36,7 @@ function lireDate(cellule, colonnes, reste) {
   return (reste.map((v) => /\b(1\d{3}|20\d{2})\b/.exec(v)).find(Boolean) || [''])[0];
 }
 
+// Édition, sauf si la cellule contient une adresse ou le nom d'un support.
 function lireEdition(cellule, colonnes) {
   let edition = url(cellule) ? '' : nettoyer(cellule);
   if (colonnes.devine) edition = edition.replace(/,?\s*\b(1\d{3}|20\d{2})$/, '');
@@ -61,6 +66,7 @@ function lireLigne(cellules, colonnes) {
   };
 }
 
+// Repère les colonnes grâce à l'en-tête, puis lit chaque ligne.
 function lireTableau(lignes) {
   const entetes = (lignes[0] || []).map((e) => e.trim().toLowerCase());
   const cherche = (motif) => entetes.findIndex((e) => motif.test(e));
@@ -100,6 +106,7 @@ function lireOeuvres(pageId, blocs) {
   return { oeuvres, ecartees };
 }
 
+// Forme simplifiée d'un texte, pour comparer deux titres.
 const cle = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim();
 
 /** Même œuvre : même titre, et auteur compatible (« Dolan », « Xavier Dolan ») ou titre assez long. */

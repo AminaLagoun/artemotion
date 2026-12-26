@@ -1,14 +1,21 @@
+// Importance des thèmes sur la carte : lesquels sont gros, petits ou cachés, leur couleur et leurs relations.
+// Ce fichier utilise db (la base) et les réglages de config/hierarchie.json, que l'on peut changer sans programmer.
+
 const { db } = require('../config/database');
 const reglages = require('../config/hierarchie.json');
 
+// Taille des lettres selon l'importance du thème.
 const POLICES = { 0: 330, 1: 250, 2: 190, 3: 70 }; // émotion, important, moyen, petit
 const PETITE_BASE = 30; // jusqu'à ce nombre de thèmes, on n'en cache aucun
 
+// Petites fonctions de comparaison : un nom sans majuscule, le nom d'origine d'un thème, une paire de thèmes
+// écrite toujours dans le même ordre, et « ce thème se voit-il sans zoom ? ».
 const normaliser = (nom) => nom.normalize('NFC').toLowerCase();
 const cleDe = (t) => normaliser(t.nom_origine || t.nom); // les réglages citent les noms d'origine
 const clePaire = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 const visible = (t) => Boolean(t) && t.niveau < 3;
 
+// Transforme chaque partie des réglages en table « nom du thème → valeur », rapide à consulter.
 const parNom = (reglage) => new Map(Object.entries(reglage).map(([nom, valeur]) => [normaliser(nom), valeur]));
 const EMOTIONS = parNom(reglages.emotions);
 const NIVEAUX = parNom(reglages.niveaux);
@@ -33,6 +40,7 @@ const encombrement = (lignes, police) => ({
   h: lignes.length * police * 1.25 + 30,
 });
 
+// Tous les thèmes, avec leur nombre de contenus (médias et œuvres).
 const lireThemes = () => db.prepare(`SELECT t.*, (SELECT COUNT(*) FROM medias m WHERE m.theme_id = t.id)
   + (SELECT COUNT(*) FROM oeuvre_themes o WHERE o.theme_id = t.id) AS contenus FROM themes t ORDER BY t.id`).all();
 
@@ -65,6 +73,7 @@ function niveauDe(t, petiteBase) {
   return petiteBase || t.contenus >= reglages.seuils.moyen ? 2 : 3;
 }
 
+// Couleur d'un thème, par ordre de priorité : choisie par un administrateur, émotion, catégorie, couleur de départ.
 function couleurDe(t) {
   const { couleur } = reglages.categories[t.categorie] || {};
   return t.couleur_choisie || EMOTIONS.get(cleDe(t)) || couleur || t.couleur;
@@ -125,6 +134,7 @@ function decrire({ masquees = false } = {}) {
   return { themes, relations: masquees ? relations : relations.filter((r) => !r.masquee) };
 }
 
+// Noms de tous les thèmes de la base, pour repérer ceux qui manquent.
 const trouverNoms = () => new Set(db.prepare('SELECT nom, nom_origine FROM themes').all().map(cleDe));
 
 module.exports = { decrire, reglages, trouverNoms, normaliser, cleDe };

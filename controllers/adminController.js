@@ -1,3 +1,14 @@
+// Page « Administration et gestion » (⚙️), réservée aux administrateurs : listes, modifications et suppressions.
+// Un contrôleur reçoit la demande, appelle les modèles, puis affiche une page ou renvoie vers une autre.
+//
+// Ce fichier utilise :
+// - db et les modèles User, Theme, Oeuvre, Post, Comment, Link, Media : lisent et modifient la base ;
+// - decrire (Hierarchie) : les thèmes avec leur couleur et leurs relations sur la carte ;
+// - plier (Recherche) : compare des textes sans tenir compte des accents ni des majuscules ;
+// - erreur, retourAdmin : signalent un problème, retrouvent la page d'où l'on vient ;
+// - texte, urlValide : nettoient et vérifient ce qui a été écrit ;
+// - effacerImages, effacerMedias : effacent les fichiers devenus inutiles.
+
 const { db } = require('../config/database');
 const User = require('../models/User');
 const Theme = require('../models/Theme');
@@ -12,6 +23,7 @@ const { erreur, retourAdmin } = require('../middleware/auth');
 const { ADRESSE_INVALIDE, texte, urlValide } = require('../middleware/contenu');
 const { effacerImages, effacerMedias } = require('../middleware/fichiers');
 
+// Lignes par page, longueur maximale d'un nom de thème, et une fonction qui raccourcit un texte trop long avec « … ».
 const PAR_PAGE = 50;
 const NOM_MAX = 60;
 const couper = (s, max) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
@@ -21,6 +33,7 @@ function nommer(type, id) {
   const e = { theme: Theme, oeuvre: Oeuvre, post: Post, comment: Comment }[type].find(id);
   return e ? e.nom || e.titre || couper(e.texte, 40) : 'élément supprimé';
 }
+// Nom de ce qui a été commenté : un post, une œuvre, un thème, ou rien.
 const parentDe = (c) => {
   const [type, id] = [['post', c.post_id], ['oeuvre', c.oeuvre_id], ['theme', c.theme_id]].find(([, i]) => i) || [];
   return type ? nommer(type, id) : 'libre sur la carte';
@@ -76,8 +89,10 @@ const SECTIONS = {
     question: `Supprimer le compte ${u.pseudo}, ses posts, ses médias, ses commentaires et ses traits ?`,
   }))],
 };
+// Liste des rubriques, pour le menu en haut de la page.
 const noms = Object.entries(SECTIONS).map(([cle, [nom]]) => ({ cle, nom }));
 
+// Affiche une rubrique : vérifie qu'elle existe, applique le filtre écrit, puis ne montre qu'une page de 50 lignes.
 function page(req, res, section, erreurs = []) {
   if (!Object.prototype.hasOwnProperty.call(SECTIONS, section)) throw erreur(404, 'Cette page n’existe pas.');
   const [nom, lister] = SECTIONS[section];
@@ -94,18 +109,21 @@ function page(req, res, section, erreurs = []) {
   });
 }
 
+// Trouve le thème demandé, ou répond « introuvable ».
 function chargerTheme(id) {
   const theme = Theme.find(id);
   if (!theme) throw erreur(404, 'Ce thème n’existe plus.');
   return theme;
 }
 
+// Trouve un lien ou une vidéo en ligne. Les fichiers envoyés ne se modifient pas ici.
 function chargerLien(req) {
   const media = Media.find(req.params.id);
   if (!media || !['lien', 'video'].includes(media.type) || media.fichier) throw erreur(404, 'Ce lien n’existe plus.');
   return media;
 }
 
+// Affichent les formulaires de modification. S'il y a des erreurs, la réponse porte le numéro 422 (« à corriger »).
 const formTheme = (res, theme, erreurs = []) => res.status(erreurs.length ? 422 : 200)
   .render('admin/theme', {
     theme, erreurs, couleur: theme.couleur_choisie || decrire().themes.find((t) => t.id === theme.id).couleur,
@@ -116,15 +134,18 @@ const formLien = (res, media, erreurs = []) => res.status(erreurs.length ? 422 :
 /** Un nom est pris s'il est porté par un autre thème, ou s'il l'était avant un renommage. */
 const nomPris = (nom, id) => [Theme.findByNom(nom), Theme.retrouver(nom)].some((t) => t && t.id !== id);
 
+// Lit les deux thèmes d'une relation, toujours rangés du plus petit numéro au plus grand, comme dans la base.
 function relation(req) {
   const [a, b] = [req.params.a, req.params.b].map((id) => chargerTheme(id).id).sort((x, y) => x - y);
   if (a === b) throw erreur(422, 'Choisissez deux thèmes différents.');
   return [a, b];
 }
 
+// Actions appelées par routes/index.js.
 module.exports = {
   index: (req, res) => page(req, res, req.params.section || 'themes'),
 
+  // Ajoute un thème, après avoir vérifié que son nom n'est pas déjà pris.
   creerTheme(req, res) {
     const nom = texte(req.body.nom, NOM_MAX).toLowerCase();
     if (!nom) return page(req, res, 'themes', ['Donnez un nom au thème.']);
@@ -133,6 +154,7 @@ module.exports = {
     res.redirect('/admin/themes');
   },
 
+  // Affiche le formulaire d'un thème, puis (fonction suivante) enregistre les changements.
   modifierTheme: (req, res) => formTheme(res, chargerTheme(req.params.id)),
 
   enregistrerTheme(req, res) {
@@ -152,6 +174,7 @@ module.exports = {
     res.redirect('/admin/themes');
   },
 
+  // On note d'abord les fichiers du thème : une fois la ligne supprimée de la base, on ne saurait plus lesquels effacer.
   supprimerTheme(req, res) {
     const theme = chargerTheme(req.params.id);
     const images = Link.imagesDe('theme', theme.id);
@@ -162,6 +185,7 @@ module.exports = {
     res.redirect(retourAdmin(req) || '/admin/themes');
   },
 
+  // Affiche le formulaire d'un lien, puis (fonction suivante) l'enregistre.
   modifierLien: (req, res) => formLien(res, chargerLien(req)),
 
   enregistrerLien(req, res) {
@@ -181,6 +205,7 @@ module.exports = {
     res.redirect(`/themes/${media.theme_id}#media-${media.id}`);
   },
 
+  // Supprime un trait tracé à la main. Les traits privés d'un membre ne se voient pas ici.
   supprimerTrait(req, res) {
     const trait = Link.find(req.params.id);
     if (!trait || trait.prive) throw erreur(404, 'Ce trait n’existe plus.');
@@ -189,16 +214,19 @@ module.exports = {
     res.redirect(retourAdmin(req) || '/admin/traits');
   },
 
+  // Une relation automatique serait recalculée à chaque fois : on ne la supprime pas, on la note comme « masquée ».
   masquerRelation(req, res) {
     db.prepare('INSERT OR IGNORE INTO relations_masquees (a, b) VALUES (?, ?)').run(...relation(req));
     res.redirect(retourAdmin(req) || '/admin/traits');
   },
 
+  // Retire cette note : la relation revient sur la carte.
   retablirRelation(req, res) {
     db.prepare('DELETE FROM relations_masquees WHERE a = ? AND b = ?').run(...relation(req));
     res.redirect(retourAdmin(req) || '/admin/traits');
   },
 
+  // Supprime un compte et tout ce qu'il a ajouté, sauf les œuvres, qui restent au catalogue.
   supprimerUser(req, res) {
     const user = User.find(req.params.id);
     if (!user) throw erreur(404, 'Ce compte n’existe plus.');

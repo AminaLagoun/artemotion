@@ -1,3 +1,10 @@
+// Thèmes : la liste, la page complète d'un thème, et sa fiche à côté de la carte.
+// Ce fichier utilise :
+// - Theme, Media, Comment : le thème, ses médias et ses commentaires ;
+// - Apercu : les petites images des PDF et des liens ;
+// - ambianceDe : le style de la fiche (fond et police) ;
+// - erreur : répond « introuvable ».
+
 const Theme = require('../models/Theme');
 const Media = require('../models/Media');
 const Comment = require('../models/Comment');
@@ -5,18 +12,22 @@ const Apercu = require('../models/Apercu');
 const { ambianceDe } = require('../models/Ambiance');
 const { erreur } = require('../middleware/auth');
 
+// Rubriques de la page d'un thème, dans l'ordre d'affichage.
 const SECTIONS = [
   ['image', 'Images'], ['video', 'Vidéos'], ['son', 'Sons'],
   ['texte', 'Textes'], ['document', 'Documents'], ['lien', 'Liens'],
 ];
 
+// Trouve le thème demandé, ou répond « introuvable ».
 function charger(req) {
   const theme = Theme.find(req.params.id);
   if (!theme) throw erreur(404, 'Ce thème n’existe plus.');
   return theme;
 }
 
+// Actions appelées par routes/index.js.
 module.exports = {
+  // Liste de tous les thèmes, regroupés par catégorie.
   index(req, res) {
     const groupes = new Map();
     for (const t of Theme.all()) {
@@ -27,6 +38,7 @@ module.exports = {
     res.render('themes/index', { groupes: [...groupes] });
   },
 
+  // Page complète d'un thème. Les rubriques sans média ne sont pas affichées.
   show(req, res) {
     const theme = charger(req);
     const medias = Media.duTheme(theme.id);
@@ -39,6 +51,7 @@ module.exports = {
     });
   },
 
+  // Fiche courte d'un thème, à côté de la carte.
   panneau(req, res) {
     const theme = charger(req);
     res.render('themes/_detail', {

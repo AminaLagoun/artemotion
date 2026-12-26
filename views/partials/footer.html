@@ -1,3 +1,5 @@
+<%# Bas commun de toutes les pages : mentions légales et onglet « Besoin d'aide ? ».
+    `accueil` : page de la carte, qui a ses propres boutons. `sansAide` : page d'aide, qui n'a pas besoin de l'onglet. -%>
 </main>
 <% if (!locals.accueil) { %><footer class="pied"><a href="/mentions-legales">Mentions légales et données personnelles</a></footer>
 <% if (!locals.sansAide) { %><a class="onglet-aide" href="/aide">Besoin d’aide ?</a><% } %><% } %>

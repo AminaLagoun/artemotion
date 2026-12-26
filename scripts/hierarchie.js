@@ -1,11 +1,13 @@
 // Applique config/hierarchie.json : crée les émotions manquantes, puis redispose toute la carte.
 // Usage : npm run hierarchie      (les déplacements faits à la main sont remplacés)
+// Ce fichier utilise app.js (prépare la base), db, Theme, Hierarchie (les réglages) et models/disposition (le rangement).
 require('../app');
 const { db } = require('../config/database');
 const Theme = require('../models/Theme');
 const { decrire, reglages, trouverNoms, normaliser } = require('../models/Hierarchie');
 
 db.transaction(() => {
+  // Première étape : créer les émotions qui manquent, puis ranger la carte.
   const noms = trouverNoms();
   for (const nom of Object.keys(reglages.emotions)) {
     if (!noms.has(normaliser(nom))) {
@@ -17,6 +19,7 @@ db.transaction(() => {
 })();
 
 const noms = trouverNoms();
+// Seconde étape : signaler les noms des réglages qui n'existent pas sur le site (souvent une faute de frappe), et le bilan.
 const cites = [
   ...reglages.relations.flatMap(([a, b]) => [a, b]),
   ...Object.entries(reglages.parents).flat(),

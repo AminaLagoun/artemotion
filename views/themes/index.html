@@ -1,3 +1,4 @@
+<%# Liste des thèmes, par catégorie. Reçoit `groupes` : des couples [catégorie, thèmes]. Appelée par themeController.js. -%>
 <%- include('../partials/header.html', { titre: 'Thèmes' }) %>
 <h1>Thèmes</h1>
 <% groupes.forEach(([nom, themes]) => { %>

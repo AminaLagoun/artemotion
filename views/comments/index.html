@@ -1,3 +1,4 @@
+<%# Page « Mes commentaires ». Reçoit `comments`, ceux de la personne connectée. Appelée par commentController.js. -%>
 <%- include('../partials/header.html', { titre: 'Mes commentaires' }) %>
 <div class="titre-page"><h1>Mes commentaires</h1><a class="bouton" href="/comments/create">Écrire un commentaire</a></div>
 <% if (!comments.length) { %><p>Vous n’avez encore rien commenté.</p><% } %>

@@ -66,6 +66,18 @@ Traits possibles : thème et thème, post et thème, commentaire et thème, comm
 - `public/js/` : la carte WebGL, dessinée avec PixiJS
 - `config/` : schéma et données de départ
 
+### Lire le code
+
+Chaque fichier commence par une explication : à quoi il sert et ce qu'il utilise. Chaque fonction ou objet important a la sienne, juste au-dessus. Pour suivre un exemple complet, celui d'un post, lisez dans cet ordre :
+
+1. `app.js` : le départ, avec un petit lexique des mots du code.
+2. `routes/index.js` : quelle adresse appelle quelle fonction.
+3. `controllers/postController.js` : ce qui se passe quand on publie un post.
+4. `models/Post.js` : comment il est enregistré dans la base.
+5. `views/posts/_detail.html` : comment il s'affiche. Le lexique des pages est dans `views/partials/header.html`.
+
+Une ligne qui commence par `//` est une explication : l'ordinateur ne la lit pas.
+
 ## Mettre à jour les aperçus
 
 À la fin de la page d'un thème, le site montre la première page des PDF et une image des liens qui en proposent une. Après l'ajout de PDF ou de liens, lancez :

@@ -1,3 +1,6 @@
+<%# Page d'accueil : la carte. Reçoit `themes`, pour les filtres du haut. Appelée par controllers/carteController.js.
+    La zone « scene » est vide : public/js/carte.js y dessine la carte. « panneau » accueille la fiche ouverte.
+    « dialogue-trait » est la fenêtre qui s'ouvre quand on trace un trait. -%>
 <%- include('../partials/header.html', { titre: 'Carte des œuvres', classe: 'accueil' }) %>
 <h1 class="invisible">Carte des œuvres par thème</h1>
 <form class="filtres" id="filtres" aria-label="Filtrer la carte par thème">

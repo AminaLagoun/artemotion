@@ -1,3 +1,4 @@
+<%# Page complète d'une œuvre. Son contenu est dans _detail.html, partagé avec la fiche de la carte. -%>
 <%- include('../partials/header.html', { titre: oeuvre.titre }) %>
 <%- include('_detail.html') %>
 <p><a href="/?ouvrir=oeuvre-<%= oeuvre.id %>">Voir sur la carte</a></p>

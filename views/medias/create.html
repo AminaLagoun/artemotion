@@ -1,3 +1,5 @@
+<%# Formulaire pour ajouter un média à un thème. Reçoit `theme`, `media` et `erreurs`. Appelé par mediaController.js.
+    « data-pour » indique pour quels types un champ est utile : public/js/formulaires.js cache les autres. -%>
 <%- include('../partials/header.html', { titre: 'Ajouter un média' }) %>
 <h1>Ajouter au thème « <%= theme.nom %> »</h1>
 <%- include('../partials/erreurs.html', { erreurs }) %>

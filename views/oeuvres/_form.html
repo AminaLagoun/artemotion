@@ -1,3 +1,5 @@
+<%# Formulaire d'une œuvre. Reçoit `oeuvre`, `themes`, `supports`, `erreurs`, `action` (l'adresse d'envoi) et `bouton`.
+    public/js/oeuvre.js y compresse l'image avant l'envoi. enctype="multipart/form-data" permet d'envoyer des fichiers. -%>
 <%- include('../partials/erreurs.html', { erreurs }) %>
 <form method="post" action="<%= action %>" enctype="multipart/form-data" class="fiche" id="form-oeuvre">
   <label>Auteur<input name="auteur" value="<%= oeuvre.auteur %>" maxlength="200" required></label>

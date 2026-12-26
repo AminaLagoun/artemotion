@@ -6,11 +6,15 @@
 //                                                         puis redispose toute la carte)
 // Relançable : les fichiers déjà copiés ne sont pas retéléchargés, rien n'est dupliqué.
 // Un média retiré de Notion reste sur le site.
+// Ce script lit Notion, il n'y change jamais rien.
+// Il utilise https (lire Notion), fs et path (écrire les fichiers) et pipeline (copier un gros fichier petit à petit).
+// Un « bloc » est un morceau de page Notion : paragraphe, image, tableau…
 const fs = require('fs');
 const https = require('https');
 const path = require('path');
 const { pipeline } = require('stream/promises');
 
+// Adresse et identifiants de la base Notion publique, et nombre de téléchargements en même temps.
 const SITE = 'https://mina-collaboration.notion.site';
 const ESPACE = 'f6bac6ac-9eed-4e76-a6d7-b08623ebce80';
 const COLLECTION = '4d579219-35cf-4a30-a51e-d053affaf0b2';
@@ -18,11 +22,13 @@ const VUE = '9b0b0eae-5c7f-46df-bafa-280b9afb9740';
 const PROP_TAGS = 'aA]v';
 const PARALLELE = 6;
 
+// Petits outils : texte sans mise en forme, nom simplifié, attente, et données sorties de leur emballage Notion.
 const brut = (riche) => (riche || []).map((m) => m[0]).join('');
 const normaliser = (nom) => nom.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 const pause = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 const deplier = (e) => (e && e.value && e.value.value) || (e && e.value);
 
+// Demande une adresse et suit les redirections. Renvoie la réponse, ou une erreur après 60 secondes sans nouvelles.
 function requete(url, { corps, redirections = 5 } = {}) {
   return new Promise((ok, ko) => {
     const req = https.request(url, {
@@ -44,6 +50,7 @@ function requete(url, { corps, redirections = 5 } = {}) {
   });
 }
 
+// Tente une action trois fois, avec une pause de plus en plus longue entre deux essais.
 async function essayer(action) {
   for (let essai = 1; ; essai++) {
     try { return await action(); } catch (e) {
@@ -53,6 +60,7 @@ async function essayer(action) {
   }
 }
 
+// Pose une question à Notion et renvoie sa réponse.
 const api = (nom, corps) => essayer(async () => {
   const res = await requete(`${SITE}/api/v3/${nom}`, { corps });
   const morceaux = [];
@@ -62,6 +70,7 @@ const api = (nom, corps) => essayer(async () => {
   return json;
 });
 
+// Toutes les pages de la base Notion : identifiant, nom et catégorie.
 async function listerPages() {
   const rep = await api('queryCollection', {
     source: { type: 'collection', id: COLLECTION, spaceId: ESPACE },
@@ -104,6 +113,7 @@ async function chargerPage(id, blocs = {}) {
   return blocs;
 }
 
+// Reconnaissent une adresse web, un fichier hébergé par Notion, et le nom d'un fichier dans son adresse.
 const estHttp = (s) => /^https?:\/\//i.test(s);
 const estFichierNotion = (s) => /^attachment:/.test(s) || /secure\.notion-static|prod-files-secure/.test(s);
 const nomDe = (source) => decodeURIComponent(source.split('?')[0].split(/[/:]/).pop().replace(/%(?![\da-f]{2})/gi, '%25'));
@@ -123,6 +133,7 @@ const texteRiche = (riche) => (riche || []).map(([t, styles]) => {
 // Chargé à la demande : ouvrir la base n'est pas nécessaire pour lire Notion.
 const lecteurVideo = (url) => require('../models/Media').lecteur(url);
 
+// Correspondance entre les blocs de Notion et les types de médias du site, puis familles de blocs traitées pareil.
 const TYPES_FICHIERS = { image: 'image', audio: 'son', video: 'video', file: 'document', pdf: 'document' };
 const INTEGRATIONS = ['embed', 'bookmark', 'external_object_instance', 'drive', 'tweet', 'figma', 'maps'];
 const LISTES = ['bulleted_list', 'numbered_list', 'to_do'];
@@ -182,6 +193,7 @@ function convertirIntegration(recueil, id, b) {
   else if (url) recueil.lien(id, url, brut(p.title) || f.link_title || '', brut(p.description));
 }
 
+// Tableau : chaque ligne devient une ligne de texte, avec les cellules séparées par « | ».
 function convertirTableau(recueil, id, b, blocs) {
   const colonnes = (b.format || {}).table_block_column_order || [];
   for (const ligne of b.content || []) {
@@ -197,6 +209,7 @@ function convertir(pageId, blocs) {
   const vus = new Set();
   const ignorer = (raison) => { ignores[raison] = (ignores[raison] || 0) + 1; };
 
+  // Texte ordinaire. S'il ne contient qu'une adresse, il devient un lien.
   function convertirTexte(id, b, texte, retrait) {
     if (id !== pageId && texte) {
       if (/^https?:\/\/\S+$/i.test(texte)) recueil.lien(id, texte);
@@ -204,6 +217,7 @@ function convertir(pageId, blocs) {
     } else if (!b.content && !SANS_CONTENU.includes(b.type)) ignorer(b.type);
   }
 
+  // Choisit la bonne conversion selon le type du bloc.
   function convertirBloc(id, b, retrait) {
     const texte = texteRiche((b.properties || {}).title).trim();
     if (TYPES_FICHIERS[b.type]) convertirFichier(recueil, id, b);
@@ -218,6 +232,7 @@ function convertir(pageId, blocs) {
     } else convertirTexte(id, b, texte, retrait);
   }
 
+  // Parcourt un bloc, puis ceux qu'il contient. `retrait` décale les listes imbriquées.
   function visiter(id, retrait = '') {
     if (vus.has(id)) return;
     vus.add(id);
@@ -239,6 +254,7 @@ function convertir(pageId, blocs) {
   return { medias: recueil.medias.filter((m) => m.type !== 'texte' || m.texte || m.titre), ignores };
 }
 
+// Extension du fichier selon le type annoncé par le serveur.
 const EXT_PAR_TYPE = {
   'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp', 'image/avif': '.avif',
   'audio/mpeg': '.mp3', 'audio/mp4': '.m4a', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'application/pdf': '.pdf',
@@ -279,6 +295,8 @@ async function telecharger(m, dossier, existants) {
   return m.type === 'image' ? copier('image').catch(() => copier('signed')) : copier('signed');
 }
 
+// Importe un thème : convertit ses pages, télécharge les fichiers, puis enregistre le tout dans la base.
+// Un fichier qui échoue est signalé, les autres sont gardés.
 async function importer(nom, pages) {
   const { DOSSIER_MEDIAS } = require('../config/database');
   const Theme = require('../models/Theme');
@@ -373,6 +391,7 @@ async function regenererCarte(themes) {
     + `${bilan.ecartees} lignes écartées (sans titre ou sans auteur).`);
 }
 
+// Point de départ : comprend la commande écrite, puis liste, importe, ou refait la carte.
 async function principal() {
   const demandes = process.argv.slice(2);
   const themes = new Map();
@@ -402,6 +421,7 @@ async function principal() {
   }
 }
 
+// Ne s'exécute que si on lance ce fichier directement, pas quand les tests l'utilisent.
 if (require.main === module) principal().catch((e) => { console.error(e.message); process.exitCode = 1; });
 
 module.exports = { convertir };

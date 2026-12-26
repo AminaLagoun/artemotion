@@ -1,15 +1,19 @@
 /* global PIXI */
 // Dessin des éléments de la carte. Chaque fonction renvoie un conteneur centré sur (0, 0).
+// Il utilise PIXI, et prête deux choses à carte.js : dessinerNoeud et NOM_MAX.
 (() => {
+  // Police, couleurs et marges communes.
   const POLICE = 'Bricolage, system-ui, sans-serif';
   const ENCRE = '#17181c';
   const GRIS = '#5a5e68';
   const MARGE = 14;
   const NOM_MAX = 84; // hauteur maximale d'un nom de thème à l'écran, en pixels
+  // Finesse de l'écran : 2 ou plus sur les écrans très nets.
   const PIXELS = Math.min(window.devicePixelRatio || 1, 2);
   // Un téléphone a peu de mémoire graphique : trop de finesse y fait planter la page.
   const FINESSE = PIXELS * (window.matchMedia('(pointer: coarse)').matches ? 1 : 2);
 
+  // Fabrique un texte dessinable. `options` complète ou remplace le style de base.
   function texte(contenu, taille, options = {}, resolution = FINESSE) {
     return new PIXI.Text({
       text: contenu,
@@ -18,6 +22,7 @@
     });
   }
 
+  // Raccourcit un texte trop long avec « … ».
   const couper = (s, max) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
 
   /** Empile des éléments dans un carton rectangulaire. */
@@ -39,9 +44,12 @@
     return noeud;
   }
 
+  // Style des textes longs : retour à la ligne automatique.
   const style = { wordWrap: true, wordWrapWidth: 188, breakWords: true };
 
+  // Une fonction de dessin par type d'élément.
   const dessins = {
+    // Thème : son nom en couleur, sans carton.
     theme(n) {
       const t = texte(n.lignes.join('\n'), n.police, {
         fontWeight: ['800', '700', '600'][n.niveau - 1], letterSpacing: -n.police / 90, lineHeight: n.police, fill: n.couleur,
@@ -58,12 +66,14 @@
       return noeud;
     },
 
+    // Œuvre : carton blanc avec titre, auteur, date et support.
     oeuvre: (n) => carton([
       texte(couper(n.titre, 60), 17, { ...style, fontWeight: '700' }),
       texte(couper(`${n.auteur}, ${n.date}`, 60), 14, style),
       texte(n.support, 13, { fill: GRIS }),
     ], { fond: '#ffffff', bordure: '#c9cdd4' }),
 
+    // Post : carton sombre avec titre, image ou extrait, et auteur.
     post(n) {
       const elements = [texte(couper(n.titre, 60), 16, { ...style, fontWeight: '700', fill: '#ffffff' })];
       const extrait = n.contenu === 'lien' ? n.url : n.texte;
@@ -79,6 +89,7 @@
       return carton(elements, { fond: '#24262d', bordure: '#24262d', largeur: 188 + MARGE * 2 });
     },
 
+    // Commentaire : carton jaune, comme une note.
     comment: (n) => carton([
       texte(couper(n.texte, 110), 15, style),
       texte(n.auteur, 13, { ...style, fill: '#5f5a3c' }),
@@ -101,6 +112,7 @@
     image.src = src;
   }
 
+  // « window » rend ces noms utilisables par les autres scripts de la page.
   window.dessinerNoeud = (n) => dessins[n.type](n);
   window.NOM_MAX = NOM_MAX;
 })();

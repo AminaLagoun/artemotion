@@ -1,8 +1,14 @@
+// Comptes : inscription, connexion, déconnexion et page « Mon compte ».
+// Il utilise le modèle User (comptes et sessions) et, de middleware/auth, le nom et la lecture du cookie de connexion.
+
 const User = require('../models/User');
 const { COOKIE, lireCookie } = require('../middleware/auth');
 
+// Garantit d'avoir du texte, même si le champ manque.
 const texte = (v) => (typeof v === 'string' ? v : '');
 
+// Ouvre une session et donne son cookie au navigateur, puis revient à la carte.
+// httpOnly : aucun script de la page ne peut lire ce cookie. secure : en ligne, il ne circule qu'en HTTPS.
 function connecter(req, res, id) {
   res.cookie(COOKIE, User.ouvrirSession(id), {
     httpOnly: true, sameSite: 'lax', secure: req.secure, maxAge: User.DUREE_SESSION,
@@ -12,6 +18,7 @@ function connecter(req, res, id) {
 
 const SANS_CONTACT = { email: '', telephone: '' };
 
+// Affiche une page de views/auth/, en remettant ce qui avait déjà été écrit.
 const afficher = (res, vue, { pseudo = '', contact = SANS_CONTACT, erreurs = [], enregistre = false } = {}) =>
   res.status(erreurs.length ? 422 : 200).render(`auth/${vue}`, { pseudo, contact, erreurs, enregistre });
 
@@ -29,10 +36,12 @@ function lireContact(body) {
   return { contact, erreurs };
 }
 
+// Actions appelées par routes/index.js.
 module.exports = {
   formConnexion: (req, res) => afficher(res, 'connexion'),
   formInscription: (req, res) => afficher(res, 'inscription'),
 
+  // Même message si le pseudo ou le mot de passe est faux : on ne révèle pas quels pseudos existent.
   connexion(req, res) {
     const pseudo = texte(req.body.pseudo).trim();
     const user = User.authentifier(pseudo, texte(req.body.motDePasse));
@@ -40,6 +49,7 @@ module.exports = {
     connecter(req, res, user.id);
   },
 
+  // Vérifie tous les champs, montre toutes les erreurs d'un coup, sinon crée le compte et connecte la personne.
   inscription(req, res) {
     const pseudo = texte(req.body.pseudo).trim();
     const motDePasse = texte(req.body.motDePasse);
@@ -54,8 +64,10 @@ module.exports = {
     connecter(req, res, User.create({ pseudo, motDePasse, ...contact }));
   },
 
+  // Page « Mon compte ». ?ok=1 dans l'adresse indique que les informations viennent d'être enregistrées.
   compte: (req, res) => afficher(res, 'compte', { contact: User.contact(req.user.id), enregistre: req.query.ok === '1' }),
 
+  // Enregistre l'e-mail et le téléphone. Une case vidée efface l'information.
   enregistrerCompte(req, res) {
     const { contact, erreurs } = lireContact(req.body);
     if (erreurs.length) return afficher(res, 'compte', { contact, erreurs });
@@ -63,6 +75,7 @@ module.exports = {
     res.redirect('/compte?ok=1');
   },
 
+  // Ferme la session dans la base et retire le cookie.
   deconnexion(req, res) {
     const jeton = lireCookie(req);
     if (jeton) User.fermerSession(jeton);

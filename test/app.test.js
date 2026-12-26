@@ -1,9 +1,19 @@
+// Tests automatiques : « npm test » joue le rôle de plusieurs visiteurs et vérifie que le site répond comme prévu.
+// Tout se passe dans un dossier temporaire, effacé à la fin : vos données ne sont jamais touchées.
+//
+// Ce fichier utilise :
+// - assert : compare le résultat obtenu avec celui attendu ;
+// - fs, os, path : créent le dossier temporaire ;
+// - supertest (request) : envoie de fausses demandes au site ;
+// - mocha fournit describe (un groupe de tests), it (un test), before et after (avant et après tous les tests).
+
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const Database = require('better-sqlite3');
 
+// À régler avant de charger le site, pour qu'il n'ouvre pas la vraie base.
 const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'artemotion-'));
 process.env.DATA_DIR = dossier;
 const request = require('supertest');
@@ -11,12 +21,15 @@ const app = require('../app');
 const User = require('../models/User');
 const { db } = require('../config/database');
 
+// Une image minuscule, puis de petits outils : nombre d'images enregistrées, données de la carte,
+// dernier élément d'un type, thème d'après son nom.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const images = () => fs.readdirSync(path.join(dossier, 'uploads')).length;
 const carte = async (agent) => (await agent.get('/api/carte').expect(200)).body;
 const dernier = (d, type) => d.noeuds.filter((n) => n.type === type).pop();
 const theme = (d, nom) => d.noeuds.find((n) => n.type === 'theme' && n.titre === nom);
 
+// Crée un compte et renvoie un « agent » : un faux navigateur qui reste connecté.
 async function membre(pseudo) {
   const agent = request.agent(app);
   await agent.post('/inscription').type('form').send({ pseudo, motDePasse: 'motdepasse1' }).expect(302);
@@ -24,6 +37,7 @@ async function membre(pseudo) {
 }
 
 describe('Artemotion', () => {
+  // Quatre personnes : deux membres, un administrateur, et un visiteur sans compte.
   let alice; let bob; let admin;
   const visiteur = request(app);
 

@@ -1,7 +1,14 @@
+// Ouvre la base de données et la met à jour si besoin. Tous les modèles (dossier models/) passent par ce fichier.
+// Il utilise :
+// - fs : lit et écrit des fichiers et des dossiers ;
+// - path : fabrique les chemins ;
+// - better-sqlite3 : parle à la base SQLite, qui tient dans un seul fichier, data/artemotion.db.
+
 const fs = require('fs');
 const path = require('path');
 const Database = require('better-sqlite3');
 
+// Dossiers des données, hors de Git. DATA_DIR permet aux tests d'utiliser un autre dossier, sans toucher à vos données.
 const DOSSIER = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const DOSSIER_IMAGES = path.join(DOSSIER, 'uploads');
 const DOSSIER_MEDIAS = path.join(DOSSIER, 'medias');
@@ -18,10 +25,13 @@ const MIGRATIONS = [
   'contact-utilisateurs.sql',
 ];
 
+// `db` est la connexion à la base. WAL permet de lire pendant qu'on écrit ; foreign_keys fait respecter
+// les liens entre les tables (par exemple : supprimer un post supprime ses commentaires).
 const db = new Database(path.join(DOSSIER, 'artemotion.db'));
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
+// Compare la version de la base avec la liste ci-dessus, et n'exécute que les fichiers manquants.
 const version = db.pragma('user_version', { simple: true });
 for (const fichier of MIGRATIONS.slice(version)) db.exec(fs.readFileSync(path.join(__dirname, fichier), 'utf8'));
 

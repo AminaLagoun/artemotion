@@ -1,10 +1,22 @@
 /* global PIXI, NOM_MAX, dessinerNoeud, dessinerSilhouette, SILHOUETTE */
+// Carte interactive. Ce fichier s'exécute dans le navigateur de la personne, pas sur le serveur.
+// Tout est dans une fonction lancée aussitôt, pour ne pas mélanger ses noms avec ceux des autres scripts.
+//
+// Il utilise :
+// - PIXI : la bibliothèque qui dessine vite, avec la carte graphique ;
+// - dessinerNoeud et NOM_MAX (noeuds.js) : le dessin de chaque élément ;
+// - dessinerSilhouette et SILHOUETTE (silhouette.js) : le contour du corps ;
+// - les adresses /api/… du serveur : les données, les déplacements et les traits.
+// La page qui l'accueille est views/home/index.html.
 (async () => {
+  // Raccourci : $('scene') trouve l'élément de la page dont l'identifiant est « scene ».
   const $ = (id) => document.getElementById(id);
   const scene = $('scene');
   const connecte = Boolean(scene.dataset.connecte);
   const personnel = connecte && !scene.dataset.admin; // les thèmes et leurs traits ne changent que pour ce membre
+  // Vrai si la personne a demandé moins d'animations dans les réglages de son appareil.
   const immobile = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Noms utilisés dans les messages, puis paires que l'on peut relier par un trait.
   const NOMS = { theme: 'le thème', oeuvre: 'l’œuvre', post: 'le post', comment: 'le commentaire' };
   const PAIRES = ['theme>theme', 'post>theme', 'comment>theme', 'comment>oeuvre'];
 
@@ -31,6 +43,7 @@
     annoncer('La carte a manqué de mémoire. Rechargez la page, ou passez par le menu « Thèmes ».');
   });
 
+  // `monde` contient tout ce qui bouge et zoome. Ses couches vont de l'arrière vers l'avant : corps, fils, éléments, pastilles.
   const monde = new PIXI.Container();
   const silhouette = new PIXI.Graphics(); // contour du corps, sous tout le reste
   silhouette.visible = false;
@@ -50,6 +63,7 @@
   let ouvert = null; // clé de l'élément affiché dans le panneau
   let traits = []; // tous les fils à dessiner : { a, b, couleur, largeur, donnees? }
 
+  // Demande quelque chose au serveur. En cas de refus, le message du serveur devient une erreur à afficher.
   async function api(url, options) {
     const r = await fetch(url, options);
     if (r.ok) return r.status === 204 || r.status === 201 ? null : r.json();
@@ -57,6 +71,7 @@
     throw new Error(corps.erreur || 'La connexion au serveur a échoué. Réessayez.');
   }
 
+  // Charge ou recharge toute la carte : vide le dessin, crée chaque élément, puis la liste des fils.
   async function charger() {
     const donnees = await api('/api/carte');
     coucheNoeuds.removeChildren().forEach((v) => v.destroy({ children: true }));
@@ -79,6 +94,7 @@
       coucheNoeuds.addChild(n.vue);
     }
 
+    // Trois sortes de fils : un élément et ses thèmes, les relations automatiques, les traits tracés à la main.
     traits = [];
     for (const n of noeuds.values()) {
       for (const t of n.themes || []) traits.push({ a: n, b: noeuds.get(t), couleur: noeuds.get(t).couleur, largeur: 3 });
@@ -101,6 +117,7 @@
   }
 
   // ---------- Fils ----------
+  // Petit rond au milieu d'un trait tracé à la main : on clique dessus pour voir son contenu.
   function pastille(trait) {
     const g = new PIXI.Graphics().circle(0, 0, 9).fill('#ffffff').stroke({ width: 3, color: trait.couleur });
     if (trait.donnees.type !== 'aucun') g.circle(0, 0, 4).fill(trait.couleur);
@@ -134,6 +151,7 @@
       if (t.pastille) t.pastille.position.set((ax + 2 * cx + bx) / 4, (ay + 2 * cy + by) / 4);
     }
   }
+  // Exécuté à chaque image, plusieurs dizaines de fois par seconde : fondus et mouvement des fils.
   app.ticker.add(() => {
     if (monde.scale.x !== zoomAffiche) filtrer();
     for (const n of noeuds.values()) {
@@ -144,10 +162,12 @@
   });
 
   // ---------- Filtre par thème ----------
+  // Cases des filtres. sessionStorage retient les choix tant que l'onglet reste ouvert.
   const cases = [...$('filtres').querySelectorAll('input')];
   const memorises = JSON.parse(sessionStorage.getItem('themes') || '[]');
   cases.forEach((c) => { c.checked = memorises.includes(c.value); });
 
+  // Vrai si les deux bouts du fil sont de ce type.
   const estTrait = (t, type) => t.a.type === type && t.b.type === type;
 
   /** Éléments retenus par le filtre. Sans case cochée, tout est retenu. */
@@ -174,12 +194,14 @@
     return !n.parent || estMontre(noeuds.get(n.parent), coches, proches);
   }
 
+  // Transparence d'un élément : 1 bien visible, 0 invisible.
   function opacite(n, retenu, proches) {
     if (trace && trace.premier === n) return 0.55;
     if (!retenu) return 0.22;
     return proches && !proches.has(n.cle) ? 0.15 : 1;
   }
 
+  // Applique la visibilité et la transparence à chaque élément.
   function afficherNoeuds(coches, retenus, proches) {
     for (const n of noeuds.values()) {
       const retenu = retenus.has(n.cle);
@@ -189,11 +211,13 @@
     }
   }
 
+  // Un fil s'efface presque quand on regarde un élément auquel il n'est pas relié.
   function opaciteTrait(t, centre) {
     if (centre) return t.a === centre || t.b === centre ? 1 : 0.06;
     return t.relation ? 0.5 : 1;
   }
 
+  // Applique la visibilité et la transparence à chaque fil.
   function afficherTraits(coches, retenus, centre) {
     for (const t of traits) {
       const retenu = estTrait(t, 'theme')
@@ -283,6 +307,7 @@
     }
   }
 
+  // Retient l'élément sous la souris, et redessine la carte autour de lui.
   let sortie;
   function survoler(n) {
     if (geste) return;
@@ -292,16 +317,19 @@
     if (n) changer(); else sortie = setTimeout(changer, 700);
   }
 
+  // Garde un élément en valeur tant que sa fiche est ouverte (null : plus aucun).
   function epingler(cle) {
     ouvert = cle;
     filtrer();
   }
 
+  // Boutons des filtres : cocher un thème, ou « Tout afficher ».
   $('filtres').addEventListener('change', filtrer);
   $('filtres').addEventListener('submit', (e) => e.preventDefault());
   $('tout').addEventListener('click', () => { cases.forEach((c) => { c.checked = false; }); filtrer(); });
 
   // ---------- Caméra ----------
+  // Zoome en gardant fixe le point (x, y) de l'écran : celui sous la souris, entre les doigts, ou le centre.
   function zoomer(facteur, x = app.screen.width / 2, y = app.screen.height / 2) {
     const avant = monde.scale.x;
     const apres = Math.min(2.5, Math.max(0.06, avant * facteur));
@@ -309,6 +337,7 @@
     monde.scale.set(apres);
   }
 
+  // Bouton « Tout voir » : calcule le cadre qui contient tout, puis le zoom qui le fait tenir à l'écran.
   function ajuster() {
     // Le cadrage se fait sur la vue d'ensemble : thèmes visibles sans zoom, ou éléments filtrés.
     monde.scale.set(SEUIL_DETAIL / 2);
@@ -329,6 +358,7 @@
     monde.position.set(L / 2 - ((g + d) / 2) * echelle, haut + (H - haut - bas) / 2 - ((h + b) / 2) * echelle);
   }
 
+  // Amène un élément dans la partie de l'écran que la fiche ne cache pas.
   function centrer(n) {
     if (monde.scale.x < 0.5) monde.scale.set(0.5);
     const mobile = window.innerWidth <= 640;
@@ -337,6 +367,7 @@
     monde.position.set(x - n.x * monde.scale.x, y - n.y * monde.scale.x);
   }
 
+  // Molette de la souris, puis boutons +, − et « Tout voir ».
   scene.addEventListener('wheel', (e) => {
     e.preventDefault();
     const r = scene.getBoundingClientRect();
@@ -347,14 +378,17 @@
   $('ajuster').addEventListener('click', ajuster);
 
   // ---------- Pointeurs : cliquer, déplacer un élément, déplacer la carte, pincer ----------
+  // `doigts` : les doigts (ou la souris) posés sur la carte. `geste` : le déplacement en cours.
   const doigts = new Map();
   let geste = null; // { n, depart, origine, bouge }
 
+  // Appui sur un élément : l'arrêter ici évite de déplacer aussi la carte.
   function saisir(e, n) {
     e.stopPropagation();
     commencer(e, n);
   }
 
+  // Début d'un geste. Un second doigt annule le déplacement : on passe au zoom.
   function commencer(e, n) {
     doigts.set(e.pointerId, { x: e.global.x, y: e.global.y });
     if (doigts.size > 1) {
@@ -368,6 +402,8 @@
   }
   app.stage.on('pointerdown', (e) => commencer(e, null));
 
+  // Mouvement : avec deux doigts, on zoome ; avec un seul, on déplace l'élément ou la carte.
+  // En dessous de 5 pixels, c'est un clic un peu tremblé, pas un déplacement.
   app.stage.on('globalpointermove', (e) => {
     const doigt = doigts.get(e.pointerId);
     if (!doigt) return;
@@ -387,6 +423,7 @@
     geste.cible.position.set(geste.origine.x + dx / k, geste.origine.y + dy / k);
   });
 
+  // Fin du déplacement d'un élément : enregistre sa place, ou le remet où il était si le serveur refuse.
   async function deposer({ n, bouge }) {
     if (!bouge) return;
     const ancienne = { x: n.x, y: n.y };
@@ -409,6 +446,7 @@
     }
   }
 
+  // Le doigt se lève : fin d'un déplacement, ou clic qui ouvre une fiche ou choisit un élément à relier.
   function relacher(e) {
     doigts.delete(e.pointerId);
     const g = geste;
@@ -428,6 +466,7 @@
   window.addEventListener('pointercancel', relacher);
 
   // ---------- Messages et panneau ----------
+  // Affiche un message en haut de la carte, effacé après 6 secondes (duree = 0 : il reste).
   let minuterie;
   function annoncer(message, duree = 6000) {
     clearTimeout(minuterie);
@@ -436,6 +475,7 @@
     if (message && duree) minuterie = setTimeout(() => { $('message').hidden = true; }, duree);
   }
 
+  // Ouvre la fiche à côté de la carte.
   function montrerPanneau() {
     // La fiche d'un thème peut avoir son ambiance : fond et police.
     const fiche = $('panneau-contenu').querySelector('[data-nom-ambiance]');
@@ -446,6 +486,7 @@
     $('fermer').focus({ preventScroll: true });
   }
 
+  // Demande au serveur la fiche d'un élément et l'affiche.
   async function ouvrir(cle) {
     const [type, id] = cle.split('-');
     try {
@@ -459,8 +500,10 @@
     }
   }
 
+  // Nom d'un élément, ou début de son texte pour un commentaire.
   const nommer = (n) => n.titre || (n.texte.length > 40 ? `${n.texte.slice(0, 39)}…` : n.texte);
 
+  // Construit la fiche d'un trait. Les textes sont placés avec textContent : ils ne peuvent pas devenir du code.
   function ouvrirTrait({ a, b, donnees: l }) {
     const ajout = (balise, texte, props = {}) => Object.assign(document.createElement(balise), { textContent: texte, ...props });
     const origine = l.prive ? 'Trait visible par vous seulement' : `Trait tracé par ${l.auteur}`;
@@ -489,6 +532,7 @@
     montrerPanneau();
   }
 
+  // Ferme la fiche.
   function fermerPanneau() {
     $('panneau').hidden = true;
     epingler(null);
@@ -498,6 +542,7 @@
   // ---------- Tracer un trait ----------
   let trace = null; // { premier, second }
 
+  // Entre dans le mode « Tracer un trait », ou en sort.
   function modeTrace(actif) {
     trace = actif ? {} : null;
     filtrer();
@@ -506,6 +551,7 @@
     annoncer(actif ? 'Choisissez le premier élément à relier.' : '', 0);
   }
 
+  // Premier clic : le départ du trait. Second clic : son arrivée, puis la fenêtre pour ajouter un contenu.
   function choisir(n) {
     if (!trace.premier) {
       if (['post', 'comment'].includes(n.type) && !n.deplacable) {
@@ -527,6 +573,7 @@
     $('dialogue-trait').showModal();
   }
 
+  // Boutons réservés aux personnes connectées.
   if (connecte) {
     $('retablir').addEventListener('click', async () => {
       if (!window.confirm('Remettre tous les thèmes à leur place commune ? Vos traits sont conservés.')) return;
@@ -565,6 +612,7 @@
     });
   }
 
+  // La touche Échap annule le trait en cours, ou ferme la fiche.
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (trace && !trace.second) { modeTrace(false); filtrer(); } else fermerPanneau();
@@ -574,6 +622,7 @@
   try {
     await charger();
     ajuster();
+    // Une adresse comme /?ouvrir=post-3 ouvre directement cet élément.
     const parametres = new URLSearchParams(window.location.search);
     const cle = parametres.get('ouvrir');
     if (cle) {

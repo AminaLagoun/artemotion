@@ -1,5 +1,10 @@
+-- Version 1 : les tables de départ. Une table est comme un tableau : une colonne par information, une ligne par élément.
+-- PRIMARY KEY : numéro unique. NOT NULL : obligatoire. REFERENCES : renvoie à une ligne d'une autre table.
+-- ON DELETE CASCADE : supprimé en même temps que cette ligne. x et y : place sur la carte.
+
 BEGIN;
 
+-- Comptes. `mot_de_passe` contient une empreinte, jamais le mot de passe lui-même.
 CREATE TABLE users (
   id INTEGER PRIMARY KEY,
   pseudo TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -8,12 +13,14 @@ CREATE TABLE users (
   cree_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Personnes connectées, jusqu'à la date `expire_le`.
 CREATE TABLE sessions (
   jeton TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expire_le INTEGER NOT NULL
 );
 
+-- Thèmes de la carte.
 CREATE TABLE themes (
   id INTEGER PRIMARY KEY,
   nom TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -35,12 +42,14 @@ CREATE TABLE oeuvres (
   y REAL NOT NULL
 );
 
+-- Quelle œuvre appartient à quels thèmes : une ligne par couple.
 CREATE TABLE oeuvre_themes (
   oeuvre_id INTEGER NOT NULL REFERENCES oeuvres(id) ON DELETE CASCADE,
   theme_id INTEGER NOT NULL REFERENCES themes(id) ON DELETE CASCADE,
   PRIMARY KEY (oeuvre_id, theme_id)
 );
 
+-- Posts publiés par les membres.
 CREATE TABLE posts (
   id INTEGER PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

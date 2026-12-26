@@ -1,3 +1,4 @@
+<%# Formulaire pour modifier un lien ou une vidéo. Reçoit `media` et `erreurs`. Appelé par adminController.js. -%>
 <%- include('../partials/header.html', { titre: 'Modifier un lien' }) %>
 <h1>Modifier <%= media.type === 'video' ? 'la vidéo' : 'le lien' %></h1>
 <%- include('../partials/erreurs.html', { erreurs }) %>
