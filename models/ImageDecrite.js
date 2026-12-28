@@ -1,9 +1,9 @@
 // Images décrites : copies d'images venues de Google Drive, avec sujet, symboles, émotion, mouvement et couleurs.
 // Les fichiers sont dans data/images-decrites/. Seuls les administrateurs les voient.
-// Ce fichier utilise db (la base) et Recherche (compare les mots sans accents ni majuscules,
+// Ce fichier utilise db (la base) et mots.js (compare les mots sans accents ni majuscules,
 // avec les synonymes et les familles de mots, comme la barre 🔍).
 const { db } = require('../config/database');
-const { analyser, noter } = require('./Recherche');
+const { analyser, noter, synonymesDe } = require('./mots');
 
 // Champs d'une description, avec leur nom à l'écran.
 const CHAMPS = [
@@ -23,16 +23,19 @@ module.exports = {
 
   /** Images d'un dossier (tous s'il est vide) qui répondent à tous les mots cherchés, les plus proches d'abord. */
   chercher(demande, dossier) {
-    const images = db.prepare("SELECT * FROM images_decrites WHERE ? IN ('', dossier) ORDER BY dossier, nom COLLATE NOCASE, id").all(dossier);
+    const images = db.prepare(`SELECT * FROM images_decrites WHERE ? IN ('', dossier)
+      ORDER BY dossier, nom COLLATE NOCASE, id`).all(dossier);
     const termes = analyser(demande);
     if (!termes.length) return { images, synonymes: [] };
-    // Le sujet compte plus que le reste de la description, puis que le nom du fichier. Un nom de fichier exact passe en premier.
+    // Le sujet compte plus que le reste de la description, puis que le nom du fichier.
+    // Un nom de fichier exact passe en premier.
     const points = (i) => (i.nom === demande ? Infinity : noter(termes, {
       titre: i.sujet, texte: [i.symboles, i.emotion, i.mouvement, i.couleurs].join(' · '), contexte: `${i.nom} ${i.dossier}`,
     }));
     return {
-      images: images.map((i) => ({ ...i, points: points(i) })).filter((i) => i.points).sort((a, b) => (a.points < b.points) - (a.points > b.points)),
-      synonymes: [...new Set(termes.flatMap((x) => x.synonymes))],
+      images: images.map((i) => ({ ...i, points: points(i) })).filter((i) => i.points)
+        .sort((a, b) => (a.points < b.points) - (a.points > b.points)),
+      synonymes: synonymesDe(termes),
     };
   },
 

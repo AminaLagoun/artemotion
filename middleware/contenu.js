@@ -19,6 +19,13 @@ function urlValide(valeur) {
   }
 }
 
+/** Garde une page d'une longue liste. `demande` est le numéro reçu dans l'adresse, ramené entre 1 et la dernière page. */
+function paginer(liste, demande, parPage) {
+  const pages = Math.max(1, Math.ceil(liste.length / parPage));
+  const page = Math.min(pages, Math.max(1, parseInt(demande, 10) || 1));
+  return { page, pages, lignes: liste.slice((page - 1) * parPage, page * parPage) };
+}
+
 /** Contrôle le fichier d'un champ obligatoire. Renvoie { fichier } ou { erreur }. */
 function lireFichier(req, type, champ) {
   return req.erreurFichier ? { erreur: req.erreurFichier } : controler(type, fichierRecu(req, champ));
@@ -83,4 +90,4 @@ function lireFichiersOeuvre(req) {
   return { fichiers, erreurs };
 }
 
-module.exports = { ADRESSE_INVALIDE, texte, urlValide, lireContenu, imageAGarder, lireMedia, lireFichiersOeuvre };
+module.exports = { ADRESSE_INVALIDE, texte, urlValide, paginer, lireContenu, imageAGarder, lireMedia, lireFichiersOeuvre };

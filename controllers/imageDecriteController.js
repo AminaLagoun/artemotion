@@ -1,8 +1,9 @@
 // Page « Images décrites » de ⚙️ Gestion : parcourir, chercher et corriger les descriptions.
-// Ce fichier utilise ImageDecrite (les descriptions), erreur (répond « introuvable ») et texte (nettoie ce qui a été écrit).
+// Ce fichier utilise ImageDecrite (les descriptions), erreur (répond « introuvable ») et texte (nettoie ce qui a été écrit)
+// et paginer (découpe la liste en pages).
 const ImageDecrite = require('../models/ImageDecrite');
 const { erreur } = require('../middleware/auth');
-const { texte } = require('../middleware/contenu');
+const { texte, paginer } = require('../middleware/contenu');
 
 const PAR_PAGE = 24;
 
@@ -24,11 +25,11 @@ module.exports = {
     const q = texte(req.query.mots, 100);
     const dossier = texte(req.query.dossier, 200);
     const { images: toutes, synonymes } = ImageDecrite.chercher(q, dossier);
-    const pages = Math.max(1, Math.ceil(toutes.length / PAR_PAGE));
-    const page = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
+    const { page, pages, lignes } = paginer(toutes, req.query.page, PAR_PAGE);
     res.render('admin/images', {
-      mots: q, synonymes, dossier, dossiers: ImageDecrite.dossiers(), total: toutes.length, page, pages, champs: ImageDecrite.CHAMPS.slice(1),
-      images: toutes.slice((page - 1) * PAR_PAGE, page * PAR_PAGE).map((i) => ({ ...i, titre: ImageDecrite.titre(i) })),
+      mots: q, synonymes, dossier, dossiers: ImageDecrite.dossiers(), champs: ImageDecrite.CHAMPS.slice(1),
+      total: toutes.length, page, pages,
+      images: lignes.map((i) => ({ ...i, titre: ImageDecrite.titre(i) })),
       adresse: (n) => `/admin/images?${new URLSearchParams({ mots: q, dossier, page: n })}`,
     });
   },

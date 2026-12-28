@@ -1,0 +1,9 @@
+<%# Liens « page précédente » et « page suivante ». Reçoit `page` sur `pages`, `nom` (pour les lecteurs d'écran)
+    et `adresse`, qui fabrique l'adresse d'une page à partir de son numéro. N'affiche rien s'il n'y a qu'une page. -%>
+<% if (pages > 1) { %>
+<nav class="actions" aria-label="<%= nom %>">
+  <% if (page > 1) { %><a href="<%= adresse(page - 1) %>">Page précédente</a><% } %>
+  <span>Page <%= page %> sur <%= pages %></span>
+  <% if (page < pages) { %><a href="<%= adresse(page + 1) %>">Page suivante</a><% } %>
+</nav>
+<% } %>

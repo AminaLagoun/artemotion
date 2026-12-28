@@ -9,7 +9,7 @@
   <button>Chercher</button>
 </form>
 <p role="status"><%= total %> image<%= total > 1 ? 's' : '' %></p>
-<% if (synonymes.length) { %><p class="discret">Mots proches cherchés aussi : <%= synonymes.slice(0, 25).join(', ') %><%= synonymes.length > 25 ? ` et ${synonymes.length - 25} autres` : '' %>.</p><% } %>
+<%- include('../partials/mots-proches.html', { synonymes }) %>
 <ul class="images-decrites">
   <% images.forEach((i) => { %>
   <li>
@@ -24,11 +24,5 @@
   </li>
   <% }) %>
 </ul>
-<% if (pages > 1) { %>
-<nav class="actions" aria-label="Pages de la liste">
-  <% if (page > 1) { %><a href="<%= adresse(page - 1) %>">Page précédente</a><% } %>
-  <span>Page <%= page %> sur <%= pages %></span>
-  <% if (page < pages) { %><a href="<%= adresse(page + 1) %>">Page suivante</a><% } %>
-</nav>
-<% } %>
+<%- include('../partials/pagination.html', { page, pages, adresse, nom: 'Pages de la liste' }) %>
 <%- include('../partials/footer.html') %>

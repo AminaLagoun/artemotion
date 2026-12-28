@@ -1,0 +1,4 @@
+<%# Menu des rubriques, en haut des pages de gestion. Reçoit `section`, la rubrique ouverte. `rubriques` vient de app.js. -%>
+<nav class="sommaire" aria-label="Gestion du site">
+  <% rubriques.forEach((r) => { %><a href="/admin/<%= r.cle %>" <%- r.cle === section ? 'aria-current="page"' : '' %>><%= r.nom %></a><% }) %>
+</nav>

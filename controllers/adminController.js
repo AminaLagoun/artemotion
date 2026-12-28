@@ -2,15 +2,14 @@
 // Un contrôleur reçoit la demande, appelle les modèles, puis affiche une page ou renvoie vers une autre.
 //
 // Ce fichier utilise :
-// - db et les modèles User, Theme, Oeuvre, Post, Comment, Link, Media : lisent et modifient la base ;
+// - les modèles User, Theme, Oeuvre, Post, Comment, Link, Media : lisent et modifient la base ;
 // - Visite : le compteur de clics ;
-// - decrire (Hierarchie) : les thèmes avec leur couleur et leurs relations sur la carte ;
-// - plier (Recherche) : compare des textes sans tenir compte des accents ni des majuscules ;
+// - decrire, masquerRelation, retablirRelation (Hierarchie) : les thèmes et leurs relations sur la carte ;
+// - plier (mots.js) : compare des textes sans tenir compte des accents ni des majuscules ;
 // - erreur, retourAdmin : signalent un problème, retrouvent la page d'où l'on vient ;
-// - texte, urlValide : nettoient et vérifient ce qui a été écrit ;
+// - texte, urlValide : nettoient et vérifient ce qui a été écrit ; paginer : découpe une longue liste en pages ;
 // - effacerImages, effacerMedias : effacent les fichiers devenus inutiles.
 
-const { db } = require('../config/database');
 const User = require('../models/User');
 const Theme = require('../models/Theme');
 const Oeuvre = require('../models/Oeuvre');
@@ -19,10 +18,10 @@ const Comment = require('../models/Comment');
 const Link = require('../models/Link');
 const Media = require('../models/Media');
 const Visite = require('../models/Visite');
-const { decrire } = require('../models/Hierarchie');
-const { plier } = require('../models/Recherche');
+const { decrire, masquerRelation, retablirRelation } = require('../models/Hierarchie');
+const { plier } = require('../models/mots');
 const { erreur, retourAdmin } = require('../middleware/auth');
-const { ADRESSE_INVALIDE, texte, urlValide } = require('../middleware/contenu');
+const { ADRESSE_INVALIDE, texte, urlValide, paginer } = require('../middleware/contenu');
 const { effacerImages, effacerMedias } = require('../middleware/fichiers');
 
 // Lignes par page, longueur maximale d'un nom de thème, et une fonction qui raccourcit un texte trop long avec « … ».
@@ -91,8 +90,8 @@ const SECTIONS = {
     question: `Supprimer le compte ${u.pseudo}, ses posts, ses médias, ses commentaires et ses traits ?`,
   }))],
 };
-// Liste des rubriques, pour le menu en haut de la page.
-const noms = [...Object.entries(SECTIONS).map(([cle, [nom]]) => ({ cle, nom })), { cle: 'visites', nom: 'Visites' },
+// Liste des rubriques, pour le menu ⚙️ et celui en haut des pages de gestion.
+const RUBRIQUES = [...Object.entries(SECTIONS).map(([cle, [nom]]) => ({ cle, nom })), { cle: 'visites', nom: 'Visites' },
   { cle: 'images', nom: 'Images décrites' }];
 
 // Affiche une rubrique : vérifie qu'elle existe, applique le filtre écrit, puis ne montre qu'une page de 50 lignes.
@@ -103,12 +102,10 @@ function page(req, res, section, erreurs = []) {
   const cherche = plier(filtre).trim();
   const toutes = lister(req.user);
   const lignes = cherche ? toutes.filter((l) => plier(`${l.nom} ${l.detail}`).includes(cherche)) : toutes;
-  const pages = Math.max(1, Math.ceil(lignes.length / PAR_PAGE));
-  const numero = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
+  const { page: numero, pages, lignes: visibles } = paginer(lignes, req.query.page, PAR_PAGE);
   const adresse = (n) => `/admin/${section}?${new URLSearchParams({ ...(filtre && { filtre }), page: n })}`;
   res.status(erreurs.length ? 422 : 200).render('admin/index', {
-    sections: noms, section, nom, filtre, erreurs, total: lignes.length, pages, numero, adresse,
-    lignes: lignes.slice((numero - 1) * PAR_PAGE, numero * PAR_PAGE),
+    section, nom, filtre, erreurs, total: lignes.length, pages, numero, adresse, lignes: visibles,
   });
 }
 
@@ -146,6 +143,8 @@ function relation(req) {
 
 // Actions appelées par routes/index.js.
 module.exports = {
+  RUBRIQUES,
+
   index: (req, res) => page(req, res, req.params.section || 'themes'),
 
   // Rubrique « Visites » : totaux, pages les plus ouvertes et clics de chaque jour, sur 30 jours.
@@ -154,7 +153,7 @@ module.exports = {
     const total = Visite.total();
     const somme = (n) => jours.slice(0, n).reduce((s, j) => s + j.nombre, 0);
     res.render('admin/visites', {
-      sections: noms, jours, total, pages: Visite.pages(30, 20), plus: Math.max(1, ...jours.map((j) => j.nombre)),
+      jours, total, pages: Visite.pages(30, 20), plus: Math.max(1, ...jours.map((j) => j.nombre)),
       reperes: [['Aujourd’hui', somme(1)], ['7 derniers jours', somme(7)], ['30 derniers jours', somme(30)], ['Depuis le début', total.nombre]],
       date: (jour) => new Date(jour).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }),
     });
@@ -229,15 +228,15 @@ module.exports = {
     res.redirect(retourAdmin(req) || '/admin/traits');
   },
 
-  // Une relation automatique serait recalculée à chaque fois : on ne la supprime pas, on la note comme « masquée ».
+  // Cache un trait automatique de la carte.
   masquerRelation(req, res) {
-    db.prepare('INSERT OR IGNORE INTO relations_masquees (a, b) VALUES (?, ?)').run(...relation(req));
+    masquerRelation(...relation(req));
     res.redirect(retourAdmin(req) || '/admin/traits');
   },
 
-  // Retire cette note : la relation revient sur la carte.
+  // Remet un trait automatique sur la carte.
   retablirRelation(req, res) {
-    db.prepare('DELETE FROM relations_masquees WHERE a = ? AND b = ?').run(...relation(req));
+    retablirRelation(...relation(req));
     res.redirect(retourAdmin(req) || '/admin/traits');
   },
 
