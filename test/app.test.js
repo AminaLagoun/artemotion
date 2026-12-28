@@ -704,4 +704,30 @@ describe('Artemotion', () => {
     await admin.get('/admin/visites').expect(200, /Thème : /).expect(200, /<strong>11<\/strong> clics/);
     assert.ok(Visite.pages(5000, 20).some((p) => p.nom === 'Thème : supprimé'));
   });
+
+  it('réserve les images décrites aux administrateurs, et garde leurs corrections', async () => {
+    const ImageDecrite = require('../models/ImageDecrite');
+    const image = {
+      source: 'a'.repeat(24), dossier: 'essai', nom: 'DSC1.png', fichier: 'essai.png', sujet: 'Forêt <b>',
+      symboles: 'arbres', emotion: 'sérénité', mouvement: '', couleurs: 'vert',
+    };
+    fs.writeFileSync(path.join(dossier, 'images-decrites', 'essai.png'), PNG);
+    ImageDecrite.importer(image);
+    const { id } = db.prepare('SELECT id FROM images_decrites').get();
+    for (const url of ['/admin/images', '/admin/images/fichiers/essai.png', `/admin/images/${id}/update`]) {
+      await visiteur.get(url).expect(302);
+      await alice.get(url).expect(403);
+      await admin.get(url).expect(200);
+    }
+    await alice.post(`/admin/images/${id}/update`).type('form').send({ sujet: 'x' }).expect(403);
+    await visiteur.get('/images-decrites/essai.png').expect(404);
+    await admin.get('/admin/images/fichiers/rien.png').expect(404);
+    await admin.get('/admin/images?mots=SERENITE').expect(200, /Forêt &lt;b&gt;/);
+    await admin.get('/admin/images?mots=serenite+rouge').expect(200, /0 image</);
+
+    await admin.post(`/admin/images/${id}/update`).type('form').send({ sujet: '' }).expect(422);
+    await admin.post(`/admin/images/${id}/update`).type('form').send({ sujet: 'Bois', couleurs: 'brun' }).expect(302);
+    ImageDecrite.importer(image);
+    assert.strictEqual(ImageDecrite.titre(ImageDecrite.find(id)), 'Bois · couleurs : brun');
+  });
 });

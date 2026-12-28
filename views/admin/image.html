@@ -1,0 +1,11 @@
+<%# Formulaire pour corriger la description d'une image. Reçoit `image`, `champs` et `erreurs`. -%>
+<%- include('../partials/header.html', { titre: 'Corriger une description' }) %>
+<h1>Corriger la description</h1>
+<%- include('../partials/erreurs.html', { erreurs }) %>
+<img class="apercu" src="/admin/images/fichiers/<%= image.fichier %>" alt="">
+<p class="discret"><%= image.dossier %>/<%= image.nom %></p>
+<form method="post" action="/admin/images/<%= image.id %>/update" class="fiche">
+  <% champs.forEach(([champ, nom]) => { %><label><%= nom %><input name="<%= champ %>" value="<%= image[champ] %>" maxlength="300" <%= champ === 'sujet' ? 'required' : '' %>></label><% }) %>
+  <div class="actions"><button>Enregistrer</button><a href="/admin/images">Annuler</a></div>
+</form>
+<%- include('../partials/footer.html') %>

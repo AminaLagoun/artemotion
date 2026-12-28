@@ -49,6 +49,7 @@ La commande crée le compte et affiche son mot de passe, ou promeut un compte ex
 | Tracer un autre trait | | oui | oui |
 | Supprimer un trait | | les siens | tous |
 | Ajouter ou supprimer un thème, supprimer un compte | | | oui |
+| Voir et corriger les images décrites (« ⚙️ Gestion », « Images décrites ») | | | oui |
 | Voir le compteur de clics (« ⚙️ Gestion », « Visites ») | | | oui |
 | Voir l'e-mail et le téléphone d'un compte | | les siens | tous |
 

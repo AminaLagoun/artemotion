@@ -1,0 +1,33 @@
+<%# Page « Images décrites », réservée aux administrateurs. Appelée par imageDecriteController.js.
+    Reçoit `images`, `mots` et `dossier` (la recherche), `dossiers`, `champs`, et `page` sur `pages`. -%>
+<%- include('../partials/header.html', { titre: 'Gestion : Images décrites', classe: 'page large' }) %>
+<h1>Images décrites</h1>
+<p>Ces images ne sont visibles que par les administrateurs. L’émotion et le mouvement sont des propositions : corrigez-les librement.</p>
+<form action="/admin/images" class="en-ligne">
+  <label>Chercher<input type="search" name="mots" value="<%= mots %>" maxlength="100" placeholder="joie, fleurs, bleu…"></label>
+  <label>Dossier<select name="dossier"><option value="">Tous</option><% dossiers.forEach((d) => { %><option value="<%= d %>" <%= d === dossier ? 'selected' : '' %>><%= d %></option><% }) %></select></label>
+  <button>Chercher</button>
+</form>
+<p role="status"><%= total %> image<%= total > 1 ? 's' : '' %></p>
+<ul class="images-decrites">
+  <% images.forEach((i) => { %>
+  <li>
+    <a href="/admin/images/fichiers/<%= i.fichier %>" target="_blank"><img src="/admin/images/fichiers/<%= i.fichier %>" alt="" loading="lazy" decoding="async"></a>
+    <h2><%= i.sujet %></h2>
+    <dl><% champs.forEach(([champ, nom]) => { if (i[champ]) { %><dt><%= nom %></dt><dd><%= i[champ] %></dd><% } }) %></dl>
+    <p class="discret"><%= i.dossier %>/<%= i.nom %></p>
+    <div class="actions">
+      <a href="/admin/images/<%= i.id %>/update">Corriger</a>
+      <a href="/admin/images/fichiers/<%= i.fichier %>" download="<%= i.titre.replace(/[\\/:*?"<>|]+/g, ' -').slice(0, 180) %>">Télécharger avec son titre</a>
+    </div>
+  </li>
+  <% }) %>
+</ul>
+<% if (pages > 1) { %>
+<nav class="actions" aria-label="Pages de la liste">
+  <% if (page > 1) { %><a href="<%= adresse(page - 1) %>">Page précédente</a><% } %>
+  <span>Page <%= page %> sur <%= pages %></span>
+  <% if (page < pages) { %><a href="<%= adresse(page + 1) %>">Page suivante</a><% } %>
+</nav>
+<% } %>
+<%- include('../partials/footer.html') %>

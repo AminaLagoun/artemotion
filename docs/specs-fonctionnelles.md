@@ -119,6 +119,12 @@ Réservé aux administrateurs. Chaque section liste ses éléments, avec un filt
 
 Compteur de clics, réservé aux administrateurs : totaux (aujourd'hui, 7 jours, 30 jours, depuis le début), pages les plus ouvertes et clics de chaque jour. Un clic est une page ou une fiche de la carte ouverte. Les clics des administrateurs connectés et des programmes automatiques ne comptent pas. Rien n'est enregistré sur les personnes, donc le nombre de visiteurs différents reste inconnu.
 
+### Images décrites (`/admin/images`)
+
+Copies d'images venues de Google Drive, réservées aux administrateurs et à part des médias du site. Chaque image a un sujet, des symboles, une émotion, un mouvement artistique et des couleurs. On peut chercher un mot, choisir un dossier, corriger une description, et télécharger l'image avec son titre. Une information incertaine porte la mention « à préciser » ou « à vérifier ». Une personne n'est nommée que si son nom est écrit sur l'image ou dans le nom du fichier.
+
+`npm run images-decrites` copie les images listées dans `data/images-decrites.json` (hors de Git). Une description corrigée à la main n'est jamais remplacée.
+
 ## Règles de saisie
 
 | Élément | Règles |

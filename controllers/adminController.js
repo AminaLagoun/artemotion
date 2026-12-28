@@ -92,7 +92,8 @@ const SECTIONS = {
   }))],
 };
 // Liste des rubriques, pour le menu en haut de la page.
-const noms = [...Object.entries(SECTIONS).map(([cle, [nom]]) => ({ cle, nom })), { cle: 'visites', nom: 'Visites' }];
+const noms = [...Object.entries(SECTIONS).map(([cle, [nom]]) => ({ cle, nom })), { cle: 'visites', nom: 'Visites' },
+  { cle: 'images', nom: 'Images décrites' }];
 
 // Affiche une rubrique : vérifie qu'elle existe, applique le filtre écrit, puis ne montre qu'une page de 50 lignes.
 function page(req, res, section, erreurs = []) {
