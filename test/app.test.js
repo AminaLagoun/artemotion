@@ -396,6 +396,16 @@ describe('Artemotion', () => {
     assert.ok((await cherche('melancolie', '&type=video')).includes('Vidéos (1)'), 'vidéo sans titre, trouvée par son thème');
     assert.ok((await cherche('chanson')).includes('<mark>Chanson</mark>-du_soir'));
     assert.ok((await cherche('musique soir')).includes('<mark>Chanson</mark>-du_<mark>soir</mark>'), 'synonyme');
+    for (const q of ['nostalgique', 'cafard', 'nostalgi', 'nostalgiques']) assert.ok((await cherche(q)).includes(themes), `synonyme : ${q}`);
+    for (const q of ['NOSTALGIE', 'Nostalgie', 'nostalgïe', 'nostalgie\u0301', 'VAGUE À L’ÂME', 'vague a l\'ame']) assert.ok((await cherche(q)).includes(themes), `casse et accents : ${q}`);
+    // Familles : du général au précis et l'inverse, mais pas d'un mot précis à son voisin.
+    const [matou, foret] = [Theme.create({ nom: 'Zaza la chatte' }), Theme.create({ nom: 'Zaza et ses chevaux' })];
+    const trouve = async (q, n) => (await cherche(q)).includes(`/themes/${n}"`);
+    for (const q of ['zaza chat', 'zaza félin', 'zaza MAMMIFERES', 'zaza animaux']) assert.ok(await trouve(q, matou), q);
+    assert.ok(await trouve('zaza cheval', foret) && await trouve('zaza mammifère', foret));
+    assert.ok(!(await trouve('zaza lion', matou)) && !(await trouve('zaza chat', foret)));
+    [matou, foret].forEach((x) => Theme.delete(x));
+    assert.ok(!(await cherche('nosta')).includes('Aucun résultat') && !(await cherche('nost')).includes(themes), 'début trop court');
     assert.ok((await cherche('zanzibar introuvable')).includes('Aucun résultat'), 'tous les mots sont exigés');
     for (const q of ['', '  ', '.*(', '<b>', '%', 'le']) await cherche(q, '&type=lien&page=-3');
     await visiteur.get('/recherche?q=a&q=b&type[]=x').expect(200);
@@ -521,7 +531,7 @@ describe('Artemotion', () => {
     const dossierMedias = path.join(dossier, 'medias');
     fs.writeFileSync(path.join(dossierMedias, 'i.png'), PNG);
     fs.writeFileSync(path.join(dossierMedias, 'x.html'), '<script>1</script>');
-    const lignes = medias.map(({ source, ext, ...m }, ordre) => ({ ...m, ordre, fichier: source ? 'i.png' : '' }));
+    const lignes = medias.map(({ source, ...m }, ordre) => ({ ...m, ordre, fichier: source ? 'i.png' : '' }));
     Media.importer(id, lignes);
     Media.importer(id, lignes);
     assert.strictEqual(Media.compter(id), 6);
@@ -703,5 +713,35 @@ describe('Artemotion', () => {
     await alice.get('/admin/visites').expect(403);
     await admin.get('/admin/visites').expect(200, /Thème : /).expect(200, /<strong>11<\/strong> clics/);
     assert.ok(Visite.pages(5000, 20).some((p) => p.nom === 'Thème : supprimé'));
+  });
+
+  it('réserve les images décrites aux administrateurs, et garde leurs corrections', async () => {
+    const ImageDecrite = require('../models/ImageDecrite');
+    const image = {
+      source: 'a'.repeat(24), dossier: 'essai', nom: 'DSC1.png', fichier: 'essai.png', sujet: 'Forêt <b>',
+      symboles: 'arbres', emotion: 'sérénité', mouvement: '', couleurs: 'vert',
+    };
+    fs.writeFileSync(path.join(dossier, 'images-decrites', 'essai.png'), PNG);
+    ImageDecrite.importer(image);
+    const { id } = db.prepare('SELECT id FROM images_decrites').get();
+    for (const url of ['/admin/images', '/admin/images/fichiers/essai.png', `/admin/images/${id}/update`]) {
+      await visiteur.get(url).expect(302);
+      await alice.get(url).expect(403);
+      await admin.get(url).expect(200);
+    }
+    await alice.post(`/admin/images/${id}/update`).type('form').send({ sujet: 'x' }).expect(403);
+    await visiteur.get('/images-decrites/essai.png').expect(404);
+    await admin.get('/admin/images/fichiers/rien.png').expect(404);
+    await admin.get('/admin/images?mots=SERENITE').expect(200, /Forêt &lt;b&gt;/);
+    for (const q of ['chêne', 'VEGETAL', 'quiétude', 'dsc1.png']) {
+      await admin.get(`/admin/images?mots=${encodeURIComponent(q)}`).expect(200, /1 image</);
+    }
+    await admin.get('/admin/images?mots=geste').expect(200, /0 image</);
+    await admin.get('/admin/images?mots=serenite+rouge').expect(200, /0 image</);
+
+    await admin.post(`/admin/images/${id}/update`).type('form').send({ sujet: '' }).expect(422);
+    await admin.post(`/admin/images/${id}/update`).type('form').send({ sujet: 'Bois', couleurs: 'brun' }).expect(302);
+    ImageDecrite.importer(image);
+    assert.strictEqual(ImageDecrite.titre(ImageDecrite.find(id)), 'Bois · couleurs : brun');
   });
 });

@@ -20,8 +20,8 @@ Il n'y a ni framework côté navigateur, ni étape de compilation.
 | `routes/index.js` | Toutes les adresses du site |
 | `controllers/` | Validation, droits, réponses |
 | `models/` | Accès à la base ; `position.js` et `disposition.js` placent les éléments sur la carte |
-| `middleware/` | Session et droits (`auth.js`), lecture des formulaires (`contenu.js`), fichiers envoyés (`fichiers.js`), freins contre les abus (`limites.js`) |
-| `views/` | Pages et panneaux |
+| `middleware/` | Session et droits (`auth.js`), lecture des formulaires (`contenu.js`), fichiers envoyés (`fichiers.js`), freins contre les abus (`limites.js`), compteur (`visites.js`) |
+| `views/` | Pages et panneaux ; morceaux communs dans `views/partials/` |
 | `public/` | Styles, carte (`carte.js`), dessin des éléments (`noeuds.js`) |
 | `config/` | Schéma, migration, données de départ |
 | `scripts/` | Compte administrateur, import Notion |
@@ -68,7 +68,7 @@ erDiagram
 
 ### Versions du schéma
 
-`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5), `parametres-admin.sql` (version 6), `carte-personnelle.sql` (version 7), `posts-themes.sql` (version 8), `contact-utilisateurs.sql` (version 9) et `visites.sql` (version 10) si nécessaire. Pour une version 11, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 11` et l'ajouter à la liste `MIGRATIONS` de `database.js`.
+`PRAGMA user_version` donne la version. Au démarrage, `config/database.js` applique `schema.sql` (version 1) à une base neuve, puis `medias.sql` (version 2), `medias-membres.sql` (version 3), `commentaires-themes.sql` (version 4), `oeuvres-contenu.sql` (version 5), `parametres-admin.sql` (version 6), `carte-personnelle.sql` (version 7), `posts-themes.sql` (version 8), `contact-utilisateurs.sql` (version 9), `visites.sql` (version 10) et `images-decrites.sql` (version 11) si nécessaire. Pour une version 12, ajouter un fichier SQL qui se termine par `PRAGMA user_version = 12` et l'ajouter à la liste `MIGRATIONS` de `database.js`.
 
 ## Adresses
 
@@ -109,7 +109,7 @@ Les adresses `/panneau` renvoient un fragment HTML, affiché dans le panneau de 
 - **Ajout d'un élément** : il prend la première place libre, en spirale autour de ses thèmes ou de ce qu'il commente.
 - **Hiérarchie** (`models/Hierarchie.js`) : calcule le niveau, la couleur et le parent de chaque thème, et les relations. Les réglages sont dans `config/hierarchie.json`, modifiable sans programmer ; redémarrer le site ensuite.
 - **Ambiances** (`models/Ambiance.js`) : fond, police, bordure ou bandes illustrées de la fiche de certains thèmes, et de ceux qui leur sont liés. Thèmes concernés : `config/ambiances.json` ; couleurs et polices : `public/css/ambiances.css`. Les polices sont servies par le site, sans appel à Google.
-- **Recherche** (`models/Recherche.js`) : relit tout le contenu à chaque demande, sans index à entretenir. Les synonymes sont dans `config/synonymes.json`, modifiable sans programmer ; redémarrer le site ensuite.
+- **Recherche** (`models/Recherche.js` rassemble le contenu, `models/mots.js` compare les mots) : relit tout le contenu à chaque demande, sans index à entretenir. Les synonymes (`groupes`) et les familles du général au précis (`familles`) sont dans `config/synonymes.json`, modifiable sans programmer ; redémarrer le site ensuite.
 - **Corps** (`public/js/silhouette.js`) : contour affiché au-delà de 30 thèmes. Place et taille des noms : `silhouette` dans `config/hierarchie.json`.
 - **Aperçus** (`models/Apercu.js`, `scripts/apercus.js`) : première page des PDF (outil `pdftoppm`, environnement Pixi `apercus`) et image des liens (balise `og:image`, ou quatre miniatures d'un dossier Drive public). Ils sont fabriqués à l'avance dans `data/apercus/`, avec `index.json` : les visiteurs ne contactent aucun autre site. Le script refuse les adresses internes et s'arrête après 15 secondes par page.
 - **Dossiers Drive** : `npm run dossiers-drive` crée les liens décrits dans `data/dossiers-drive.json` (hors de Git) et les thèmes manquants. Lancer ensuite `npm run hierarchie`.

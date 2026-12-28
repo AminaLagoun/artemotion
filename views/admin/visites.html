@@ -1,10 +1,8 @@
 <%# Rubrique « Visites » : compteur de clics. Appelée par adminController.js.
-    Reçoit `sections` (le menu), `reperes` (les totaux), `jours` et `pages` (les deux tableaux), `total` et `date` (écrit une date). -%>
+    Reçoit `reperes` (les totaux), `jours` et `pages` (les deux tableaux), `total` et `date` (écrit une date). -%>
 <%- include('../partials/header.html', { titre: 'Gestion : Visites' }) %>
 <h1>Administration et gestion</h1>
-<nav class="sommaire" aria-label="Gestion du site">
-  <% sections.forEach((s) => { %><a href="/admin/<%= s.cle %>" <%- s.cle === 'visites' ? 'aria-current="page"' : '' %>><%= s.nom %></a><% }) %>
-</nav>
+<%- include('_rubriques.html', { section: 'visites' }) %>
 <section>
   <h2>Visites</h2>
   <p>Un clic est compté chaque fois qu’une page ou une fiche de la carte est ouverte. Vos clics et ceux des autres administrateurs connectés ne comptent pas.</p>

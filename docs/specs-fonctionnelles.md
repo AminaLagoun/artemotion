@@ -93,7 +93,7 @@ Un membre peut y ajouter une image, un texte, un lien, une vidéo ou un son. Ses
 
 ### Œuvres, posts, commentaires
 
-- La **recherche** (🔍, barre du haut, `/recherche`) porte sur les thèmes, œuvres, textes, liens, vidéos, sons, images, documents, posts, commentaires et traits. Elle ignore majuscules, accents et pluriels simples, et cherche aussi les synonymes. Tous les mots demandés doivent être présents. Le contenu des fichiers (PDF, sons, vidéos) n'est pas lu : un média sans titre se trouve par le nom de son thème.
+- La **recherche** (🔍, barre du haut, `/recherche`) porte sur les thèmes, œuvres, textes, liens, vidéos, sons, images, documents, posts, commentaires et traits. Elle ignore majuscules, accents et pluriels simples, et cherche aussi les synonymes, même si on tape le début d'un mot (cinq lettres) ou une terminaison proche (« effrayante » pour « effrayant »). Des familles de mots vont du général au précis : « mammifère » trouve aussi « chat » ; « chat » trouve aussi « mammifère » (classé après), mais pas « baleine ». La page indique les mots proches utilisés (25 au plus). Tous les mots demandés doivent être présents. Le contenu des fichiers (PDF, sons, vidéos) n'est pas lu : un média sans titre se trouve par le nom de son thème.
 - Une œuvre est liée à **au moins un thème** : le formulaire refuse l'envoi sinon.
 - L'image d'une œuvre est réduite dans le navigateur avant l'envoi : 1 600 pixels au plus, en WebP. Les GIF ne sont pas compressés, pour garder leur animation.
 - `/oeuvres` et `/posts` listent les éléments ; chacun a sa page de détail avec ses commentaires.
@@ -118,6 +118,12 @@ Réservé aux administrateurs. Chaque section liste ses éléments, avec un filt
 ### Visites (`/admin/visites`)
 
 Compteur de clics, réservé aux administrateurs : totaux (aujourd'hui, 7 jours, 30 jours, depuis le début), pages les plus ouvertes et clics de chaque jour. Un clic est une page ou une fiche de la carte ouverte. Les clics des administrateurs connectés et des programmes automatiques ne comptent pas. Rien n'est enregistré sur les personnes, donc le nombre de visiteurs différents reste inconnu.
+
+### Images décrites (`/admin/images`)
+
+Copies d'images venues de Google Drive, réservées aux administrateurs et à part des médias du site. Chaque image a un sujet, des symboles, une émotion, un mouvement artistique et des couleurs. On peut chercher des mots (mêmes règles que la barre 🔍 : majuscules, accents, synonymes et familles de mots), choisir un dossier, corriger une description, et télécharger l'image avec son titre. Une information incertaine porte la mention « à préciser » ou « à vérifier ». Une personne n'est nommée que si son nom est écrit sur l'image ou dans le nom du fichier.
+
+`npm run images-decrites` copie les images listées dans `data/images-decrites.json` (hors de Git). Une description corrigée à la main n'est jamais remplacée.
 
 ## Règles de saisie
 

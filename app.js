@@ -16,7 +16,8 @@
 // - ejs : remplit les pages HTML du dossier views/ avec les données ;
 // - config/database : la base de données et les dossiers de fichiers ;
 // - middleware/auth : reconnaît la personne connectée et protège les actions ;
-// - middleware/visites : compte les pages ouvertes.
+// - middleware/visites : compte les pages ouvertes ;
+// - controllers/adminController : la liste des rubriques de ⚙️ Gestion, affichée dans le menu.
 
 const path = require('path');
 const express = require('express');
@@ -24,6 +25,7 @@ const ejs = require('ejs');
 const { premierDemarrage, DOSSIER_IMAGES, DOSSIER_MEDIAS, DOSSIER_APERCUS } = require('./config/database');
 const { chargerUtilisateur, memeOrigine, erreur } = require('./middleware/auth');
 const compterVisites = require('./middleware/visites');
+const { RUBRIQUES } = require('./controllers/adminController');
 
 // Tout premier lancement : la base est vide, on y met quelques thèmes et œuvres d'exemple.
 if (premierDemarrage) require('./config/seed')();
@@ -41,6 +43,7 @@ app.set('view engine', 'html');
 app.set('views', path.join(__dirname, 'views'));
 // Texte sans danger pour la page, où chaque mot tout en majuscules est repéré : certaines ambiances le réduisent.
 app.locals.capitales = (t) => ejs.escapeXML(t).replace(/\p{Lu}[\p{Lu}’-]*\p{Lu}/gu, '<span class="capitales">$&</span>');
+app.locals.rubriques = RUBRIQUES;
 
 // Consignes de sécurité envoyées au navigateur avec chaque réponse : quels contenus il a le droit de charger.
 app.use((req, res, next) => {
@@ -79,7 +82,6 @@ app.use('/medias', express.static(DOSSIER_MEDIAS, {
 }));
 app.use('/vendor/pixi', express.static(path.join(modules, 'pixi.js', 'dist')));
 app.use('/vendor/police', express.static(path.join(modules, '@fontsource-variable', 'bricolage-grotesque', 'files')));
-
 app.use('/vendor/polices', express.static(path.join(modules, '@fontsource')));
 
 // Étapes communes à toutes les pages : refuser les autres sites, lire les formulaires, reconnaître la personne, compter la visite,
@@ -97,6 +99,7 @@ app.use((req, res, next) => next(erreur(404, 'Cette page n’existe pas.')));
 // Toutes les erreurs arrivent ici. Une erreur prévue montre son message ; une panne est notée dans le journal
 // et la personne ne voit qu'un message général. La carte (/api/) reçoit du JSON, les pages du HTML.
 app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err); // la réponse est déjà partie : Express ferme la connexion
   const status = err.status || 500;
   if (status >= 500) console.error(err);
   const message = err.expose ? err.message : 'Une erreur est survenue. Réessayez dans un instant.';

@@ -20,6 +20,8 @@ const medias = require('../controllers/mediaController');
 const recherche = require('../controllers/rechercheController');
 const mentions = require('../controllers/mentionsController');
 const administration = require('../controllers/adminController');
+const imagesDecrites = require('../controllers/imageDecriteController');
+const { DOSSIER_DECRITES } = require('../config/database');
 const { connecte, admin } = require('../middleware/auth');
 const { essais, publications, envoi } = require('../middleware/limites');
 const { formulaire, formulaireMedia, formulaireOeuvre } = require('../middleware/fichiers');
@@ -90,6 +92,12 @@ router.post('/comments/:id/delete', connecte, comments.destroy);
 // Administration
 router.get('/admin', admin, administration.index);
 router.get('/admin/visites', admin, administration.visites);
+router.get('/admin/images', admin, imagesDecrites.index);
+// Les fichiers passent par le gardien `admin` : personne d'autre ne peut les ouvrir, même avec l'adresse.
+router.use('/admin/images/fichiers', admin, express.static(DOSSIER_DECRITES, { index: false, cacheControl: false }),
+  (req, res) => res.sendStatus(404));
+router.get('/admin/images/:id/update', admin, imagesDecrites.edit);
+router.post('/admin/images/:id/update', admin, imagesDecrites.update);
 router.post('/admin/themes', admin, administration.creerTheme);
 router.get('/admin/themes/:id/update', admin, administration.modifierTheme);
 router.post('/admin/themes/:id/update', admin, administration.enregistrerTheme);

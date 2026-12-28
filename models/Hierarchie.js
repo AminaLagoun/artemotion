@@ -137,4 +137,9 @@ function decrire({ masquees = false } = {}) {
 // Noms de tous les thèmes de la base, pour repérer ceux qui manquent.
 const trouverNoms = () => new Set(db.prepare('SELECT nom, nom_origine FROM themes').all().map(cleDe));
 
-module.exports = { decrire, reglages, trouverNoms, normaliser, cleDe };
+/** Une relation automatique serait recalculée à chaque fois : on ne la supprime pas, on la note comme « masquée ». */
+const masquerRelation = (a, b) => db.prepare('INSERT OR IGNORE INTO relations_masquees (a, b) VALUES (?, ?)').run(a, b);
+// Retire cette note : la relation revient sur la carte.
+const retablirRelation = (a, b) => db.prepare('DELETE FROM relations_masquees WHERE a = ? AND b = ?').run(a, b);
+
+module.exports = { masquerRelation, retablirRelation, decrire, reglages, trouverNoms, normaliser, cleDe };

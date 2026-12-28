@@ -1,0 +1,2 @@
+<%# Mots cherchés en plus de ceux de la demande, 25 au plus. Reçoit `synonymes` ; n'affiche rien si la liste est vide. -%>
+<% if (synonymes.length) { %><p class="discret">Mots proches cherchés aussi : <%= synonymes.slice(0, 25).join(', ') %><%= synonymes.length > 25 ? ` et ${synonymes.length - 25} autres` : '' %>.</p><% } %>

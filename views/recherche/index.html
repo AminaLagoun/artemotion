@@ -11,7 +11,7 @@
   <% sections.forEach((s) => { %><a href="<%= adresse({ type: s.type }) %>" <%- type === s.type ? 'aria-current="page"' : '' %>><%= s.nom %> (<%= s.total %>)</a><% }) %>
 </nav>
 <% } %>
-<% if (synonymes.length) { %><p class="discret">Mots proches cherchés aussi : <%= synonymes.join(', ') %>.</p><% } %>
+<%- include('../partials/mots-proches.html', { synonymes }) %>
 <% sections.filter((s) => s.resultats).forEach((s) => { %>
 <section>
   <h2><%= s.nom %></h2>
@@ -32,11 +32,5 @@
   <% if (!type && s.total > s.resultats.length) { %><p><a href="<%= adresse({ type: s.type }) %>">Voir les <%= s.total %> résultats : <%= s.nom.toLowerCase() %></a></p><% } %>
 </section>
 <% }) %>
-<% if (type && pages > 1) { %>
-<nav class="actions" aria-label="Pages de résultats">
-  <% if (page > 1) { %><a href="<%= adresse({ type, page: page - 1 }) %>">Page précédente</a><% } %>
-  <span>Page <%= page %> sur <%= pages %></span>
-  <% if (page < pages) { %><a href="<%= adresse({ type, page: page + 1 }) %>">Page suivante</a><% } %>
-</nav>
-<% } %>
+<%- include('../partials/pagination.html', { page, pages, nom: 'Pages de résultats', adresse: (n) => adresse({ type, page: n }) }) %>
 <%- include('../partials/footer.html') %>
