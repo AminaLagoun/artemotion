@@ -1,5 +1,5 @@
 <%# Page « Images décrites », réservée aux administrateurs. Appelée par imageDecriteController.js.
-    Reçoit `images`, `mots` et `dossier` (la recherche), `dossiers`, `champs`, et `page` sur `pages`. -%>
+    Reçoit `images`, `mots` et `dossier` (la recherche), `synonymes`, `dossiers`, `champs`, et `page` sur `pages`. -%>
 <%- include('../partials/header.html', { titre: 'Gestion : Images décrites', classe: 'page large' }) %>
 <h1>Images décrites</h1>
 <p>Ces images ne sont visibles que par les administrateurs. L’émotion et le mouvement sont des propositions : corrigez-les librement.</p>
@@ -9,6 +9,7 @@
   <button>Chercher</button>
 </form>
 <p role="status"><%= total %> image<%= total > 1 ? 's' : '' %></p>
+<% if (synonymes.length) { %><p class="discret">Mots proches cherchés aussi : <%= synonymes.slice(0, 25).join(', ') %><%= synonymes.length > 25 ? ` et ${synonymes.length - 25} autres` : '' %>.</p><% } %>
 <ul class="images-decrites">
   <% images.forEach((i) => { %>
   <li>

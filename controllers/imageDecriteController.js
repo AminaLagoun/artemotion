@@ -23,11 +23,11 @@ module.exports = {
   index(req, res) {
     const q = texte(req.query.mots, 100);
     const dossier = texte(req.query.dossier, 200);
-    const toutes = ImageDecrite.chercher(q, dossier);
+    const { images: toutes, synonymes } = ImageDecrite.chercher(q, dossier);
     const pages = Math.max(1, Math.ceil(toutes.length / PAR_PAGE));
     const page = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
     res.render('admin/images', {
-      mots: q, dossier, dossiers: ImageDecrite.dossiers(), total: toutes.length, page, pages, champs: ImageDecrite.CHAMPS.slice(1),
+      mots: q, synonymes, dossier, dossiers: ImageDecrite.dossiers(), total: toutes.length, page, pages, champs: ImageDecrite.CHAMPS.slice(1),
       images: toutes.slice((page - 1) * PAR_PAGE, page * PAR_PAGE).map((i) => ({ ...i, titre: ImageDecrite.titre(i) })),
       adresse: (n) => `/admin/images?${new URLSearchParams({ mots: q, dossier, page: n })}`,
     });

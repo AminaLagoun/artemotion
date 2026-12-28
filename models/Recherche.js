@@ -3,12 +3,13 @@
 //
 // Ce fichier utilise :
 // - db : la base ; Link : les traits que cette personne a le droit de voir ;
-// - config/synonymes.json : les groupes de mots de sens proche, que l'on peut compléter sans programmer.
+// - config/synonymes.json : les groupes de mots de sens proche et les familles (un chat est un mammifère),
+//   que l'on peut compléter sans programmer.
 // Les textes entre deux « / » sont des expressions régulières : des modèles qui décrivent une forme de texte.
 
 const { db } = require('../config/database');
 const Link = require('./Link');
-const { groupes } = require('../config/synonymes.json');
+const { groupes, familles } = require('../config/synonymes.json');
 
 // Petits mots ignorés, et nombre maximal de mots pris en compte.
 const VIDES = new Set('a au aux avec ce ces d dans de des du en et l la le les ou par pour qu que qui s sur un une'.split(' '));
@@ -26,11 +27,50 @@ const cle = (s) => mots(s).map(racine).join(' ');
 
 // Synonymes prêts à comparer, puis ceux qui comptent plusieurs mots, les plus longs d'abord.
 const GROUPES = groupes.map((g) => new Map(g.map((mot) => [cle(mot), mot])));
-const EXPRESSIONS = [...new Set(GROUPES.flatMap((g) => [...g.keys()]))].filter((k) => k.includes(' '))
+// Familles : pour chaque mot, les mots plus précis (MEMBRES) et les mots plus généraux (PARENTS). NOMS garde l'écriture d'origine.
+const NOMS = new Map(GROUPES.flatMap((g) => [...g]));
+const MEMBRES = new Map();
+const PARENTS = new Map();
+const ranger = (table, k, valeur) => table.set(k, [...(table.get(k) || []), valeur]);
+for (const [general, precis] of Object.entries(familles)) {
+  for (const mot of [general, ...precis]) if (!NOMS.has(cle(mot))) NOMS.set(cle(mot), mot);
+  for (const mot of precis) { ranger(MEMBRES, cle(general), cle(mot)); ranger(PARENTS, cle(mot), cle(general)); }
+}
+const EXPRESSIONS = [...NOMS.keys()].filter((k) => k.includes(' '))
   .sort((a, b) => b.length - a.length);
 
+/** Vrai si deux mots ne diffèrent que par leur fin : « effrayante » et « effrayant ». Cinq lettres communes au moins. */
+function memeFamille(a, b) {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return i >= 5 && a.length - i <= 2 && b.length - i <= 2;
+}
+/** Mots connus qui correspondent à un mot tapé : lui-même, sinon ceux qu'il commence ou de la même famille. */
+function reconnaitre(c) {
+  if (NOMS.has(c)) return [c];
+  if (c.length < 5) return [];
+  return [...NOMS.keys()].filter((k) => !k.includes(' ') && (k.startsWith(c) || memeFamille(c, k)));
+}
+/** Suit une table (MEMBRES ou PARENTS) de proche en proche : animal, puis mammifère, puis chat. */
+function suivre(table, departs) {
+  const vus = new Set(departs);
+  for (const k of vus) for (const suivant of table.get(k) || []) vus.add(suivant);
+  return vus;
+}
+/** Mots à chercher en plus : d'abord les synonymes et les mots plus précis, puis les mots plus généraux. */
+function motsProches(c) {
+  const connus = reconnaitre(c);
+  const synonymes = new Set(connus);
+  for (const g of GROUPES) if (connus.some((k) => g.has(k))) for (const k of g.keys()) synonymes.add(k);
+  const proches = suivre(MEMBRES, synonymes);
+  const generaux = [...suivre(PARENTS, connus)].filter((k) => !proches.has(k));
+  proches.delete(c);
+  return { proches: [...proches], generaux };
+}
+
 // Un mot trouvé commence toujours après une espace ou au début du texte.
-const pluriel = (c) => c.split(' ').map((m) => `${m}[sx]?`).join(' +');
+// « cheval » trouve aussi « chevaux ».
+const pluriel = (c) => c.split(' ').map((m) => (m.endsWith('al') ? `${m.slice(0, -2)}(?:als?|aux)` : `${m}[sx]?`)).join(' +');
 const motif = (sources) => new RegExp(`(?<![^ ])(?:${sources.join('|')})`, 'gu');
 
 /** Découpe la demande en termes. Chaque terme a ses règles de comparaison et ses synonymes. */
@@ -44,17 +84,17 @@ function analyser(demande) {
   const utiles = simples.filter((m) => !VIDES.has(m));
   cles.push(...(utiles.length || cles.length ? utiles : simples));
   return [...new Set(cles)].slice(0, MOTS_MAX).map((c) => {
-    const proches = new Map();
-    for (const g of GROUPES) if (g.has(c)) for (const [k, mot] of g) if (k !== c) proches.set(k, mot);
+    const { proches, generaux } = motsProches(c);
     const entier = (k) => `${pluriel(k)}(?![^ ])`;
     return {
-      // Chaque règle a son poids : mot entier, début de mot (dès quatre lettres), puis synonyme.
+      // Chaque règle a son poids : mot entier, début de mot (dès quatre lettres), puis synonyme ou mot plus précis, puis mot plus général.
       regles: [
         [motif([entier(c)]), 1],
         c.length > 3 && [motif([pluriel(c).replace(/\[sx\]\?$/, '')]), 0.7],
-        proches.size && [motif([...proches.keys()].map(entier)), 0.5],
+        proches.length && [motif(proches.map(entier)), 0.5],
+        generaux.length && [motif(generaux.map(entier)), 0.2],
       ].filter(Boolean),
-      synonymes: [...proches.values()],
+      synonymes: [...generaux, ...proches].map((k) => NOMS.get(k)),
     };
   });
 }
@@ -164,6 +204,8 @@ function contenus(user) {
 
 module.exports = {
   plier,
+  analyser,
+  noter,
 
   /** Résultats par type, les plus proches de la demande en premier. */
   chercher(demande, user) {

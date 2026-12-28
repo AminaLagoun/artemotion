@@ -11,7 +11,7 @@
   <% sections.forEach((s) => { %><a href="<%= adresse({ type: s.type }) %>" <%- type === s.type ? 'aria-current="page"' : '' %>><%= s.nom %> (<%= s.total %>)</a><% }) %>
 </nav>
 <% } %>
-<% if (synonymes.length) { %><p class="discret">Mots proches cherchés aussi : <%= synonymes.join(', ') %>.</p><% } %>
+<% if (synonymes.length) { %><p class="discret">Mots proches cherchés aussi : <%= synonymes.slice(0, 25).join(', ') %><%= synonymes.length > 25 ? ` et ${synonymes.length - 25} autres` : '' %>.</p><% } %>
 <% sections.filter((s) => s.resultats).forEach((s) => { %>
 <section>
   <h2><%= s.nom %></h2>
