@@ -1,12 +1,15 @@
-// Fabrique les aperçus des PDF (première page) et des liens (image proposée par le site, miniatures d'un dossier Drive).
+// Fabrique les vignettes des images, et les aperçus des PDF (première page) et des liens (image proposée par le site,
+// miniatures d'un dossier Drive).
 //   pixi run -e apercus apercus            seulement ce qui manque
 //   pixi run -e apercus apercus --tout     tout refaire
+//   pixi run -e apercus apercus --images   seulement les vignettes des images : aucun site n'est contacté
 // Les pages sont lues sans connexion : seul ce qui est public peut avoir un aperçu.
 // Ce fichier utilise :
 // - crypto : donne un nom unique à chaque image ;
 // - dns et net : contrôlent l'adresse des sites avant de les lire ;
 // - fs et path : écrivent les images ;
-// - execFile et promisify : lancent le programme pdftoppm, qui transforme une page de PDF en image ;
+// - execFile et promisify : lancent deux programmes : pdftoppm (transforme une page de PDF en image)
+//   et vipsthumbnail (réduit une image) ;
 // - db, Apercu et extensionImage : les médias, la liste des aperçus, et le contrôle des images.
 const crypto = require('crypto');
 const dns = require('dns');
@@ -142,6 +145,14 @@ async function apercuPdf(fichier) {
   return `${nom}.jpg`;
 }
 
+// Vignette d'une image : 360 pixels au plus grand côté, en WebP, sans date ni lieu de prise de vue.
+async function vignette(fichier) {
+  const nom = `image-${path.basename(fichier, path.extname(fichier))}.webp`;
+  await promisify(execFile)('vipsthumbnail', [path.join(DOSSIER_MEDIAS, path.basename(fichier)), '-s', '360x360',
+    '-o', `${path.join(DOSSIER_APERCUS, nom)}[Q=72,strip]`], { timeout: 40000 });
+  return nom;
+}
+
 /** Traite les tâches par petits groupes. Un échec est noté (null), pour ne pas être retenté à chaque fois. */
 async function traiter(nom, cles, ensemble, groupe, faire) {
   const file = cles.filter((c) => !(c in ensemble));
@@ -160,14 +171,16 @@ async function traiter(nom, cles, ensemble, groupe, faire) {
   console.log(`${nom} : ${total} traités, ${cles.filter((c) => ensemble[c]).length} aperçus sur ${cles.length}`, echecs);
 }
 
-// Déroulement : liste les PDF et les liens, traite ceux qui manquent, puis enregistre la liste.
+// Déroulement : liste les images, les PDF et les liens, traite ceux qui manquent, puis enregistre la liste.
 // Écrire d'abord dans un fichier .tmp évite une liste abîmée si le programme s'arrête au milieu.
 async function principal() {
-  const resultat = process.argv.includes('--tout') ? { pdf: {}, liens: {} } : structuredClone(index());
-  const medias = db.prepare("SELECT type, url, fichier FROM medias WHERE type IN ('document', 'lien')").all();
+  const resultat = process.argv.includes('--tout') ? { pdf: {}, liens: {}, images: {} } : { images: {}, ...structuredClone(index()) };
+  const medias = db.prepare("SELECT type, url, fichier FROM medias WHERE type IN ('image', 'document', 'lien')").all();
   const pdfs = [...new Set(medias.filter(estPdf).map((m) => m.fichier))];
   const liens = [...new Set(medias.filter((m) => m.type === 'lien' && !m.fichier).map((m) => cleLien(m.url)))];
-  await Promise.all([
+  const images = [...new Set(medias.filter((m) => m.type === 'image' && m.fichier).map((m) => m.fichier))];
+  await traiter('Images', images, resultat.images, 4, vignette);
+  if (!process.argv.includes('--images')) await Promise.all([
     traiter('PDF', pdfs, resultat.pdf, 4, apercuPdf),
     traiter('Liens', liens, resultat.liens, 6, (cle) => (cle.startsWith('drive:') ? apercuDossier(cle.slice(6)) : apercuPage(cle))),
   ]);

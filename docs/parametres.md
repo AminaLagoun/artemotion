@@ -13,7 +13,7 @@ Après une modification, redémarrer le site.
 | `config/synonymes.json` | Les synonymes de la recherche |
 | `config/mentions.json` | Le responsable du site, le contact et l'hébergeur, affichés sur la page « Mentions légales » |
 | `data/dossiers-drive.json` | Les dossiers Google Drive liés aux thèmes (hors de Git) |
-| `data/apercus/` | Les images d'aperçu des PDF et des liens (hors de Git). Pour les mettre à jour : `pixi run -e apercus apercus` |
+| `data/apercus/` | Les images réduites du carrousel et les aperçus des PDF et des liens (hors de Git). Pour les mettre à jour : `pixi run -e apercus apercus` |
 
 ## Réglages au démarrage
 
@@ -46,6 +46,9 @@ Après une modification, redémarrer le site.
 | Thème important | 80 contenus et plus | `seuils` dans `config/hierarchie.json` |
 | Thème moyen | 20 contenus et plus | `seuils` dans `config/hierarchie.json` |
 | Petit thème, montré au survol | moins de 20 contenus | déduit des seuils |
+| Thèmes discrets, qui grandissent au survol | 23 thèmes | `discrets` dans `config/hierarchie.json` |
+| Taille d'un thème discret au repos | un tiers environ, 8 pixels au moins | `DISCRET` dans `public/js/carte.js` |
+| Images dans le carrousel d'une fiche | 12 | `IMAGES_FICHE` dans `controllers/themeController.js` |
 | Zoom qui montre les œuvres et les petits thèmes | 0,42 | `SEUIL_DETAIL` dans `public/js/carte.js` |
 | Hauteur maximale d'un nom à l'écran | 84 pixels | `NOM_MAX` dans `public/js/noeuds.js` |
 | Images par seconde sur téléphone | 30 au plus | `public/js/carte.js` |

@@ -489,6 +489,7 @@ describe('Artemotion', () => {
     for (const id of [mouvement, action, aventure]) for (let i = 0; i < 30; i++) ajout.run(id);
     const u = new Map(decrire().themes.map((x) => [x.id, x]));
     assert.deepStrictEqual([mouvement, action, aventure].map((id) => u.get(id).niveau), [2, 3, 3]);
+    assert.deepStrictEqual([mouvement, action].map((id) => u.get(id).discret), [true, false], 'seuls les thèmes de la liste « discrets »');
     assert.deepStrictEqual([action, aventure].map((id) => u.get(id).parent), [mouvement, mouvement]);
     // Le corps : le visage garde sa place dans le dessin, les autres thèmes restent dehors.
     assert.strictEqual((await carte(visiteur)).silhouette, false);
@@ -535,6 +536,9 @@ describe('Artemotion', () => {
     Media.importer(id, lignes);
     Media.importer(id, lignes);
     assert.strictEqual(Media.compter(id), 6);
+    const { images, nombreImages } = Media.images(id, 12);
+    const fiche = await visiteur.get(`/themes/${id}/panneau`).expect(200);
+    assert.ok(nombreImages > 0 && images.every((m) => fiche.text.includes(`/themes/${id}#media-${m.id}`)), 'le carrousel mène au thème');
 
     const page = await visiteur.get(`/themes/${id}`).expect(200, /youtube-nocookie\.com\/embed\/txbA58f6YQs/);
     assert.ok(page.text.includes('Un &lt;script&gt;') && page.text.includes('/medias/i.png'));
@@ -630,6 +634,8 @@ describe('Artemotion', () => {
     const media = (m) => Media.create({ theme_id: id, user_id: null, titre: '', texte: '', url: '', fichier: '', ...m });
     media({ type: 'document', titre: 'Mon PDF', fichier: 'abc.pdf' });
     media({ type: 'document', titre: 'Un tableau', fichier: 'abc.xlsx' });
+    media({ type: 'image', fichier: 'petite.png' });
+    media({ type: 'image', fichier: 'grande.png' });
     // Le même dossier Drive, sous deux adresses.
     media({ type: 'lien', url: 'https://drive.google.com/drive/folders/DOSSIER?usp=sharing' });
     media({ type: 'lien', url: 'https://drive.google.com/drive/u/0/folders/DOSSIER' });
@@ -640,6 +646,7 @@ describe('Artemotion', () => {
     fs.writeFileSync(path.join(apercus, 'pdf-abc.jpg'), PNG);
     fs.writeFileSync(path.join(apercus, 'index.json'), JSON.stringify({
       pdf: { 'abc.pdf': 'pdf-abc.jpg' },
+      images: { 'petite.png': 'image-petite.webp' },
       liens: {
         'drive:DOSSIER': { titre: '<b>Photos</b>', source: 'Google Drive', images: ['a.jpg', 'b.jpg'] },
         'https://exemple.fr/sans-image': null,
@@ -651,8 +658,13 @@ describe('Artemotion', () => {
     assert.ok(text.indexOf('id="apercus"') > text.indexOf('id="lien"'));
     await visiteur.get('/apercus/pdf-abc.jpg').expect(200);
 
-    effacerMedias(['abc.pdf']);
-    assert.ok(!fs.existsSync(path.join(apercus, 'pdf-abc.jpg')));
+    // Le carrousel montre la vignette, ou l’image entière tant que la vignette n’existe pas.
+    const fiche = (await visiteur.get(`/themes/${id}/panneau`).expect(200)).text;
+    assert.ok(fiche.includes('src="/apercus/image-petite.webp"') && fiche.includes('src="/medias/grande.png"'));
+
+    fs.writeFileSync(path.join(apercus, 'image-petite.webp'), PNG);
+    effacerMedias(['abc.pdf', 'petite.png']);
+    assert.ok(!['pdf-abc.jpg', 'image-petite.webp'].some((f) => fs.existsSync(path.join(apercus, f))));
     Theme.delete(id);
   });
 

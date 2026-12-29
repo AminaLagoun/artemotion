@@ -1,4 +1,4 @@
-// Aperçus des PDF et des liens, fabriqués à l'avance par scripts/apercus.js dans data/apercus/.
+// Vignettes des images, et aperçus des PDF et des liens, fabriqués à l'avance par scripts/apercus.js dans data/apercus/.
 // Ce fichier utilise fs et path pour lire la liste des aperçus, rangée dans index.json.
 const fs = require('fs');
 const path = require('path');
@@ -21,6 +21,12 @@ function cleLien(url) {
   return dossier ? `drive:${dossier}` : url;
 }
 
+/** Adresse d'une image en petit ; l'image entière si sa vignette n'est pas encore fabriquée. */
+function adresseVignette(fichier) {
+  const nom = (index().images || {})[fichier];
+  return nom ? `/apercus/${nom}` : `/medias/${fichier}`;
+}
+
 // Vrai si ce média est un document PDF.
 const estPdf = (m) => m.type === 'document' && /\.pdf$/i.test(m.fichier);
 
@@ -40,4 +46,4 @@ function desMedias(medias) {
   return [...vus.values()];
 }
 
-module.exports = { INDEX, index, cleLien, estPdf, desMedias };
+module.exports = { INDEX, index, cleLien, estPdf, desMedias, adresseVignette };

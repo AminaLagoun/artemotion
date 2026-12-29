@@ -87,9 +87,10 @@ Une ligne qui commence par `//` est une explication : l'ordinateur ne la lit pas
 ```
 pixi run -e apercus apercus           # seulement ce qui manque
 pixi run -e apercus apercus --tout    # tout refaire
+pixi run -e apercus apercus --images  # seulement les images réduites du carrousel, sans contacter aucun site
 ```
 
-Les images vont dans `data/apercus/`, hors de Git. Les pages sont lues sans connexion : un dossier Drive privé ou un site qui refuse n'aura pas d'aperçu.
+Les images vont dans `data/apercus/`, hors de Git. Une image ajoutée depuis s’affiche en entier dans le carrousel, jusqu’au prochain lancement. Les pages sont lues sans connexion : un dossier Drive privé ou un site qui refuse n'aura pas d'aperçu.
 
 ## Sauvegarder et restaurer
 

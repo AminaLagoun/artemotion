@@ -1,4 +1,4 @@
-/* global PIXI, NOM_MAX, dessinerNoeud, dessinerSilhouette, SILHOUETTE */
+/* global PIXI, NOM_MAX, dessinerNoeud, dessinerSilhouette, SILHOUETTE, regrouper */
 // Carte interactive. Ce fichier s'exécute dans le navigateur de la personne, pas sur le serveur.
 // Tout est dans une fonction lancée aussitôt, pour ne pas mélanger ses noms avec ceux des autres scripts.
 //
@@ -6,6 +6,7 @@
 // - PIXI : la bibliothèque qui dessine vite, avec la carte graphique ;
 // - dessinerNoeud et NOM_MAX (noeuds.js) : le dessin de chaque élément ;
 // - dessinerSilhouette et SILHOUETTE (silhouette.js) : le contour du corps ;
+// - regrouper (groupe.js) : les places des œuvres autour d'un thème ouvert ;
 // - les adresses /api/… du serveur : les données, les déplacements et les traits.
 // La page qui l'accueille est views/home/index.html.
 (async () => {
@@ -21,6 +22,8 @@
   const PAIRES = ['theme>theme', 'post>theme', 'comment>theme', 'comment>oeuvre'];
 
   const SEUIL_DETAIL = 0.42; // zoom à partir duquel tout s'affiche : œuvres et petits thèmes
+  // Thèmes « discrets » : part de leur taille normale au repos, puis hauteurs minimales du nom à l'écran, en pixels.
+  const DISCRET = { part: 0.35, repos: 8, survol: 24 };
 
   // ---------- Démarrage de Pixi ----------
   await document.fonts.load('700 16px Bricolage').catch(() => {});
@@ -61,6 +64,7 @@
   let zoomAffiche = 0;
   let survole = null; // élément sous le pointeur
   let ouvert = null; // clé de l'élément affiché dans le panneau
+  let groupe = null; // œuvres rangées autour du thème ouvert, et éléments écartés : voir groupe.js
   let traits = []; // tous les fils à dessiner : { a, b, couleur, largeur, donnees? }
 
   // Demande quelque chose au serveur. En cas de refus, le message du serveur devient une erreur à afficher.
@@ -113,6 +117,8 @@
       traits.push(trait);
     }
     traits.forEach((t, i) => { t.graine = i * 1.7; t.sens = i % 2 ? 1 : -1; });
+    groupe = null;
+    regrouperOuvert();
     filtrer();
   }
 
@@ -157,6 +163,8 @@
     for (const n of noeuds.values()) {
       const ecart = n.alpha - n.vue.alpha;
       n.vue.alpha = immobile.matches || Math.abs(ecart) < 0.02 ? n.alpha : n.vue.alpha + ecart * 0.2;
+      if (n.discret) agrandir(n);
+      if (n.vers) glisser(n);
     }
     dessinerFils(performance.now());
   });
@@ -188,8 +196,9 @@
 
   /** Un élément est-il montré, selon le zoom, le filtre et l'élément regardé ? */
   function estMontre(n, coches, proches) {
+    if (groupe && n.type === 'oeuvre') return groupe.oeuvres.has(n.cle);
     if (detail || (proches && proches.has(n.cle) && n.type !== 'oeuvre')) return true;
-    if (n.type === 'theme') return n.niveau < 3 || coches.has(n.cle);
+    if (n.type === 'theme') return n.niveau < 3 || coches.has(n.cle) || cliques.has(n.cle);
     if (n.type === 'oeuvre') return coches.size > 0;
     return !n.parent || estMontre(noeuds.get(n.parent), coches, proches);
   }
@@ -241,19 +250,36 @@
 
     const centre = noeuds.get(ouvert) || survole;
     const retenus = choisirRetenus(coches);
-    afficherNoeuds(coches, retenus, centre ? voisinage(centre) : null);
-    ajusterNoms();
-    if (!detail && centre && centre.type === 'theme') disposerNuage(noeuds.get(centre.dans || centre.cle));
+    if (groupe) groupe.oeuvres.forEach((cle) => retenus.add(cle));
+    const famille = familleDe(centre);
+    const proches = centre ? voisinage(centre, famille) : null;
+    afficherNoeuds(coches, retenus, proches);
+    ajusterNoms(coches, proches || new Set());
+    if (!detail && !groupe) {
+      if (famille) disposerNuage(famille);
+      placerCliques();
+    }
     afficherTraits(coches, retenus, centre);
   }
 
   // ---------- Mise en valeur au survol, ou à l'ouverture d'un élément ----------
-  /** Éléments à garder nets autour d'un élément : ses relations, ses œuvres, ses petits thèmes. */
-  function voisinage(centre) {
+  /**
+   * Thème dont les petits thèmes se déploient quand on regarde `centre`, ou null.
+   * Un petit thème montré seul (déjà cliqué, ou relié au thème survolé) se regarde sur place :
+   * déployer sa famille le ferait bouger sous la souris.
+   */
+  function familleDe(centre) {
+    if (!centre || centre.type !== 'theme') return null;
+    if (!detail && centre.dans && !centre.nuage) return null;
+    return noeuds.get(centre.dans || centre.cle);
+  }
+
+  /** Éléments à garder nets autour d'un élément : ses relations, ses œuvres, sa famille de petits thèmes. */
+  function voisinage(centre, famille) {
     const cles = new Set([centre.cle]);
-    const famille = centre.dans || centre.cle;
+    if (centre.dans) cles.add(centre.dans);
     for (const n of noeuds.values()) {
-      if (n.cle === famille || n.dans === famille) cles.add(n.cle);
+      if (famille && (n === famille || n.dans === famille.cle)) cles.add(n.cle);
       if ((n.themes || []).includes(centre.cle)) cles.add(n.cle);
     }
     for (const t of traits) {
@@ -263,15 +289,57 @@
     return cles;
   }
 
-  /** Remet chaque thème à sa place et adapte la taille des noms au zoom. */
-  function ajusterNoms() {
+  // Thèmes déjà cliqués, retenus tant que l'onglet est ouvert, même si la page est rechargée :
+  // les discrets restent en grand, les petits thèmes cachés restent visibles.
+  const cliques = new Set(JSON.parse(sessionStorage.getItem('cliques') || '[]'));
+  function retenirClic(n) {
+    if (!n.discret && n.niveau !== 3) return;
+    cliques.add(n.cle);
+    sessionStorage.setItem('cliques', JSON.stringify([...cliques]));
+    filtrer();
+  }
+
+  /**
+   * Tailles d'un thème discret : petite au repos, la plus grande s'il est regardé ou relié à l'élément regardé (`proche`),
+   * normale s'il est coché ou déjà cliqué (`garde`) : à cette taille, les noms voisins ne se recouvrent pas.
+   */
+  function reglerDiscret(n, proche, garde) {
+    const enGrand = proche || garde;
+    const { normale } = n;
+    const pourHauteur = (pixels) => pixels / (n.police * zoomAffiche);
+    n.repos = Math.min(normale, Math.max(normale * DISCRET.part, pourHauteur(DISCRET.repos)));
+    n.grand = proche && !groupe ? Math.max(normale, Math.min(normale * 1.6, pourHauteur(DISCRET.survol))) : normale;
+    n.but = enGrand ? 1 : 0;
+    n.echelle = enGrand ? n.grand : n.repos;
+    if (enGrand && !detail) coucheNoeuds.addChild(n.vue); // au premier plan
+    agrandir(n, 0);
+  }
+
+  /** Avance d'un pas entre la petite et la grande taille. La zone à toucher garde au moins la taille normale. */
+  function agrandir(n, pas = 0.2) {
+    const ecart = n.but - (n.etape || 0);
+    n.etape = immobile.matches || Math.abs(ecart) < 0.02 ? n.but : (n.etape || 0) + ecart * pas;
+    const echelle = n.repos + (n.grand - n.repos) * n.etape;
+    if (echelle === n.vue.scale.x) return;
+    n.vue.scale.set(echelle);
+    const { l, h } = n.vue.taille;
+    const zone = Math.max(1, n.normale / echelle);
+    n.vue.hitArea = new PIXI.Rectangle((l * (1 - zone)) / 2, (h * (1 - zone)) / 2, l * zone, h * zone);
+  }
+
+  /** Remet chaque thème à sa place et adapte la taille des noms au zoom. `proches` : les éléments à montrer en grand. */
+  function ajusterNoms(coches, proches) {
     for (const n of noeuds.values()) {
-      if (n.nuage) n.vue.position.set(n.x, n.y);
+      if (n.nuage || n.range) n.vue.position.set(n.x, n.y);
       n.nuage = false;
+      n.range = false;
       if (n.type !== 'theme') continue;
       const tailleEcran = n.police * zoomAffiche;
-      const minimum = n.niveau === 3 ? 15 / tailleEcran : 0;
-      n.vue.scale.set(Math.max(minimum, Math.min(1, NOM_MAX / tailleEcran)));
+      const minimum = n.niveau === 3 && !groupe ? 15 / tailleEcran : 0;
+      n.normale = Math.max(minimum, Math.min(1, NOM_MAX / tailleEcran));
+      n.echelle = n.normale;
+      if (n.discret) reglerDiscret(n, proches.has(n.cle), coches.has(n.cle) || cliques.has(n.cle));
+      else n.vue.scale.set(n.echelle);
     }
   }
 
@@ -279,12 +347,12 @@
   function rangerEnLignes(themes, largeurMax) {
     const lignes = [];
     for (const n of themes) {
-      const l = n.vue.taille.l * n.vue.scale.x;
+      const l = n.vue.taille.l * n.echelle;
       let ligne = lignes[lignes.length - 1];
       if (!ligne || ligne.l + l > largeurMax) lignes.push(ligne = { l: 0, h: 0, noms: [] });
       ligne.noms.push([n, ligne.l + l / 2]);
       ligne.l += l;
-      ligne.h = Math.max(ligne.h, n.vue.taille.h * n.vue.scale.x);
+      ligne.h = Math.max(ligne.h, n.vue.taille.h * n.echelle);
     }
     return lignes;
   }
@@ -294,16 +362,43 @@
     const petits = [...noeuds.values()].filter((n) => n.dans === parent.cle && n.vue.visible);
     const lignes = rangerEnLignes(petits, 420 / zoomAffiche);
     const hauteur = lignes.reduce((s, l) => s + l.h, 0);
-    const demi = (parent.vue.taille.h / 2) * parent.vue.scale.x;
+    const demi = (parent.vue.taille.h / 2) * parent.echelle;
     const placeDessous = monde.y + (parent.y + demi + hauteur) * zoomAffiche < app.screen.height - 70;
     let y = placeDessous ? parent.y + demi : parent.y - demi - hauteur;
     for (const ligne of lignes) {
       for (const [n, x] of ligne.noms) {
         n.nuage = true;
+        n.vers = null;
         n.vue.position.set(parent.x - ligne.l / 2 + x, y + ligne.h / 2);
         coucheNoeuds.addChild(n.vue); // au premier plan
       }
       y += ligne.h;
+    }
+  }
+
+  /**
+   * En vue d'ensemble, les petits thèmes déjà cliqués se posent près de leur place, sans recouvrir un autre nom.
+   * On compte les thèmes discrets à leur taille normale : ainsi rien ne bouge quand ils grandissent.
+   */
+  function placerCliques() {
+    const boite = (n) => ({ x: n.x, y: n.y, l: n.vue.taille.l * n.normale, h: n.vue.taille.h * n.normale });
+    const occupes = [...noeuds.values()].filter((n) => n.type === 'theme' && n.niveau < 3).map(boite);
+    for (const cle of cliques) {
+      const n = noeuds.get(cle);
+      if (!n || n.niveau !== 3 || n.nuage) continue;
+      const b = boite(n);
+      const libre = () => occupes.every((o) => Math.abs(o.x - b.x) >= (o.l + b.l) / 2 || Math.abs(o.y - b.y) >= (o.h + b.h) / 2);
+      // Essaie des points de plus en plus éloignés, en spirale.
+      for (let i = 1; i < 600 && !libre(); i++) {
+        const rayon = (6 * Math.sqrt(i)) / zoomAffiche;
+        b.x = n.x + Math.cos(i * 2.4) * rayon * 1.25;
+        b.y = n.y + Math.sin(i * 2.4) * rayon;
+      }
+      n.range = true;
+      n.vers = null;
+      n.vue.position.set(b.x, b.y);
+      coucheNoeuds.addChild(n.vue);
+      occupes.push(b);
     }
   }
 
@@ -317,9 +412,35 @@
     if (n) changer(); else sortie = setTimeout(changer, 700);
   }
 
+  // Nombre d'œuvres par ligne autour d'un thème : un téléphone est étroit.
+  const parLigne = () => (window.innerWidth <= 640 ? 2 : 4);
+
+  /** Range les œuvres du thème ouvert autour de lui et écarte le reste ; tout reprend sa place quand on ferme. */
+  function regrouperOuvert() {
+    const n = noeuds.get(ouvert);
+    if (n && groupe && groupe.oeuvres.has(n.cle)) return; // on lit une des œuvres du groupe : rien ne bouge
+    groupe = n && n.type === 'theme' ? regrouper(n, noeuds, parLigne()) : null;
+    const { places, oeuvres } = groupe || { places: new Map(), oeuvres: new Set() };
+    for (const e of noeuds.values()) {
+      const place = places.get(e.cle);
+      if (place || e.decale) e.vers = place || { x: e.x, y: e.y };
+      e.decale = Boolean(place);
+    }
+    for (const cle of oeuvres) coucheNoeuds.addChild(noeuds.get(cle).vue); // au premier plan
+  }
+
+  // Rapproche un élément de la place où il doit aller, un peu à chaque image.
+  function glisser(n) {
+    const [dx, dy] = [n.vers.x - n.vue.x, n.vers.y - n.vue.y];
+    const arrive = immobile.matches || Math.hypot(dx, dy) * zoomAffiche < 0.5;
+    n.vue.position.set(arrive ? n.vers.x : n.vue.x + dx * 0.2, arrive ? n.vers.y : n.vue.y + dy * 0.2);
+    if (arrive) n.vers = null;
+  }
+
   // Garde un élément en valeur tant que sa fiche est ouverte (null : plus aucun).
   function epingler(cle) {
     ouvert = cle;
+    regrouperOuvert();
     filtrer();
   }
 
@@ -345,7 +466,7 @@
     filtrer();
     const v = [...noeuds.values()].filter((n) => n.vue.visible);
     if (!v.length) return;
-    const cadres = v.map(({ vue }) => ({ x: vue.x, y: vue.y, l: vue.taille.l / 2, h: vue.taille.h / 2 }));
+    const cadres = v.map(({ vue, vers }) => ({ ...(vers || { x: vue.x, y: vue.y }), l: vue.taille.l / 2, h: vue.taille.h / 2 }));
     if (silhouette.visible) cadres.push({ x: 0, y: 0, ...SILHOUETTE });
     const g = Math.min(...cadres.map((c) => c.x - c.l));
     const d = Math.max(...cadres.map((c) => c.x + c.l));
@@ -358,13 +479,25 @@
     monde.position.set(L / 2 - ((g + d) / 2) * echelle, haut + (H - haut - bas) / 2 - ((h + b) / 2) * echelle);
   }
 
-  // Amène un élément dans la partie de l'écran que la fiche ne cache pas.
+  // Zoom qui fait tenir un cadre dans la partie de l'écran que la fiche ne cache pas, sans devenir illisible.
+  function zoomPour(cadre, mobile) {
+    const largeur = app.screen.width - (mobile ? 0 : 380);
+    const hauteur = app.screen.height * (mobile ? 0.45 : 1) - 150;
+    return Math.min(0.85, Math.max(0.5, Math.min(largeur / cadre.l, hauteur / cadre.h)));
+  }
+
+  // Amène un élément dans la partie de l'écran que la fiche ne cache pas. Un thème vient avec ses œuvres.
   function centrer(n) {
-    if (monde.scale.x < 0.5) monde.scale.set(0.5);
     const mobile = window.innerWidth <= 640;
+    const duGroupe = groupe && groupe.oeuvres.has(n.cle);
+    const { cadre } = (n.type === 'theme' && regrouper(n, noeuds, parLigne())) || {};
+    const but = cadre || (duGroupe ? groupe.places.get(n.cle) : n);
+    const actuel = monde.scale.x;
+    const zoom = cadre ? zoomPour(cadre, mobile) : 0.5;
+    if (actuel < 0.5 || (cadre && actuel > zoom)) monde.scale.set(zoom);
     const x = mobile ? app.screen.width / 2 : (app.screen.width - 380) / 2;
     const y = app.screen.height * (mobile ? 0.24 : 0.5);
-    monde.position.set(x - n.x * monde.scale.x, y - n.y * monde.scale.x);
+    monde.position.set(x - but.x * monde.scale.x, y - but.y * monde.scale.x);
   }
 
   // Molette de la souris, puis boutons +, − et « Tout voir ».
@@ -396,7 +529,7 @@
       geste = null;
       return;
     }
-    const deplace = Boolean(n && n.deplacable && !trace && !n.nuage);
+    const deplace = Boolean(n && n.deplacable && !trace && !n.nuage && !n.decale);
     const cible = deplace ? n.vue : monde;
     geste = { n, deplace, cible, depart: { x: e.global.x, y: e.global.y }, origine: { x: cible.x, y: cible.y }, bouge: false };
   }
@@ -429,6 +562,7 @@
     const ancienne = { x: n.x, y: n.y };
     n.x = Math.round(n.vue.x);
     n.y = Math.round(n.vue.y);
+    regrouperOuvert();
     filtrer(); // ses petits thèmes le suivent
     try {
       await api('/api/positions', {
@@ -457,7 +591,8 @@
     } else if (g.n && e.type !== 'pointercancel') {
       if (trace) choisir(g.n);
       else {
-        if (!detail) centrer(g.n);
+        retenirClic(g.n);
+        if (!detail || g.n.type === 'theme') centrer(g.n);
         ouvrir(g.n.cle);
       }
     }
@@ -485,6 +620,14 @@
     $('panneau').scrollTop = 0;
     $('fermer').focus({ preventScroll: true });
   }
+
+  // Flèches du carrousel d'images d'un thème : font défiler la bande d'une largeur.
+  $('panneau-contenu').addEventListener('click', (e) => {
+    const fleche = e.target.closest('[data-defiler]');
+    if (!fleche) return;
+    const bande = fleche.parentElement.querySelector('[data-bande]');
+    bande.scrollBy({ left: fleche.dataset.defiler * bande.clientWidth * 0.9, behavior: immobile.matches ? 'auto' : 'smooth' });
+  });
 
   // Demande au serveur la fiche d'un élément et l'affiche.
   async function ouvrir(cle) {

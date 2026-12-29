@@ -120,7 +120,10 @@ module.exports = {
   effacerImages: (noms) => effacer(DOSSIER_IMAGES, noms),
   effacerMedias(noms) {
     effacer(DOSSIER_MEDIAS, noms);
-    // L'aperçu d'un PDF disparaît avec lui.
-    effacer(DOSSIER_APERCUS, noms.filter((n) => /\.pdf$/i.test(n)).map((n) => `pdf-${path.basename(n, path.extname(n))}.jpg`));
+    // L'aperçu d'un PDF ou la vignette d'une image disparaît avec le fichier.
+    effacer(DOSSIER_APERCUS, noms.filter(Boolean).map((n) => {
+      const nom = path.basename(n, path.extname(n));
+      return /\.pdf$/i.test(n) ? `pdf-${nom}.jpg` : `image-${nom}.webp`;
+    }));
   },
 };

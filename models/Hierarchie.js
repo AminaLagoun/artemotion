@@ -21,6 +21,7 @@ const EMOTIONS = parNom(reglages.emotions);
 const NIVEAUX = parNom(reglages.niveaux);
 const PARENTS = parNom(reglages.parents);
 const SILHOUETTE = parNom(reglages.silhouette);
+const DISCRETS = new Set(reglages.discrets.map(normaliser)); // écrits en petit, ils grandissent au survol
 
 /** Coupe un nom de thème en lignes d'une longueur raisonnable. */
 function couperEnLignes(nom) {
@@ -123,6 +124,7 @@ function decrire({ masquees = false } = {}) {
     t.emotion = EMOTIONS.has(cleDe(t));
     t.couleur = couleurDe(t);
     t.niveau = niveauDe(t, petiteBase);
+    t.discret = DISCRETS.has(cleDe(t));
   }
   const petits = themes.filter((t) => t.niveau === 3);
   for (const t of petits) {
