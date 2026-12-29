@@ -21,6 +21,7 @@ const EMOTIONS = parNom(reglages.emotions);
 const NIVEAUX = parNom(reglages.niveaux);
 const PARENTS = parNom(reglages.parents);
 const SILHOUETTE = parNom(reglages.silhouette);
+const FRISES = parNom(reglages.frises);
 const DISCRETS = new Set(reglages.discrets.map(normaliser)); // écrits en petit, ils grandissent au survol
 
 /** Coupe un nom de thème en lignes d'une longueur raisonnable. */
@@ -108,6 +109,14 @@ function mettreEnForme(t, petiteBase) {
   Object.assign(t, encombrement(t.lignes, t.police));
 }
 
+/** Époques de la frise d'un thème, avec les numéros des thèmes qui existent encore ; undefined s'il n'a pas de frise. */
+function friseDe(t, trouver) {
+  const epoques = (FRISES.get(cleDe(t)) || [])
+    .map(([periode, noms]) => ({ periode, themes: noms.map(trouver).filter(Boolean).map((x) => x.id) }))
+    .filter((e) => e.themes.length);
+  return epoques.length ? epoques : undefined;
+}
+
 /**
  * Tous les thèmes avec leur place dans la hiérarchie, et leurs relations.
  * `masquees` ajoute les relations supprimées par un administrateur, pour pouvoir les rétablir.
@@ -125,6 +134,7 @@ function decrire({ masquees = false } = {}) {
     t.couleur = couleurDe(t);
     t.niveau = niveauDe(t, petiteBase);
     t.discret = DISCRETS.has(cleDe(t));
+    t.frise = friseDe(t, trouver);
   }
   const petits = themes.filter((t) => t.niveau === 3);
   for (const t of petits) {

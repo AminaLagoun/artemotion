@@ -25,6 +25,7 @@ const cites = [
   ...Object.entries(reglages.parents).flat(),
   ...Object.keys(reglages.niveaux),
   ...reglages.discrets,
+  ...Object.entries(reglages.frises).flatMap(([nom, epoques]) => [nom, ...epoques.flatMap(([, noms]) => noms)]),
 ];
 const inconnus = [...new Set(cites)].filter((n) => !noms.has(normaliser(n)));
 if (inconnus.length) console.log(`Noms inconnus dans hierarchie.json, ignorés : ${inconnus.join(' ; ')}`);

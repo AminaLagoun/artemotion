@@ -504,6 +504,12 @@ describe('Artemotion', () => {
     const p = decrire().themes;
     assert.strictEqual(p.find((x) => x.id === visage).y, -2650);
     assert.ok(p.every((a, i) => p.slice(i + 1).every((b) => Math.abs(a.x - b.x) >= (a.l + b.l) / 2 - 2 || Math.abs(a.y - b.y) >= (a.h + b.h) / 2 - 2)));
+    // Une frise suit l'ordre des époques, et ignore les thèmes qui n'existent pas.
+    const [baroque, antique, histoire] = ['16 baroque', 'antique', 'fictions historique'].map((nom) => creer(nom, 'histoire'));
+    const { frise } = (await carte(visiteur)).noeuds.find((n) => n.cle === `theme-${histoire}`);
+    assert.deepStrictEqual(frise, [
+      { periode: 'Antiquité', themes: [`theme-${antique}`] }, { periode: '16e siècle', themes: [`theme-${baroque}`] },
+    ]);
     ids.forEach((id) => Theme.delete(id));
   });
 

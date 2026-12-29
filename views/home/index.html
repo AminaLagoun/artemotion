@@ -10,7 +10,7 @@
   <button type="button" class="lien" id="tout" hidden>Tout afficher</button>
 </form>
 
-<div class="scene" id="scene" data-connecte="<%= user ? '1' : '' %>" data-admin="<%= estAdmin(user) ? '1' : '' %>"></div>
+<div class="scene" id="scene" data-connecte="<%= user ? '1' : '' %>" data-admin="<%= estAdmin(user) ? '1' : '' %>" data-membre="<%= user ? user.id : '' %>"></div>
 <p class="message" id="message" role="status" hidden></p>
 
 <div class="outils">
@@ -54,6 +54,7 @@
 <script src="/vendor/pixi/packages/unsafe-eval.min.js" defer></script>
 <script src="/js/noeuds.js" defer></script>
 <script src="/js/silhouette.js" defer></script>
+<script src="/js/frise.js" defer></script>
 <script src="/js/groupe.js" defer></script>
 <script src="/js/carte.js" defer></script>
 <%- include('../partials/footer.html', { accueil: true }) %>

@@ -1,4 +1,4 @@
-/* global PIXI, NOM_MAX, dessinerNoeud, dessinerSilhouette, SILHOUETTE, regrouper */
+/* global PIXI, NOM_MAX, dessinerNoeud, dessinerSilhouette, SILHOUETTE, regrouper, dessinerFrise */
 // Carte interactive. Ce fichier s'exécute dans le navigateur de la personne, pas sur le serveur.
 // Tout est dans une fonction lancée aussitôt, pour ne pas mélanger ses noms avec ceux des autres scripts.
 //
@@ -6,7 +6,8 @@
 // - PIXI : la bibliothèque qui dessine vite, avec la carte graphique ;
 // - dessinerNoeud et NOM_MAX (noeuds.js) : le dessin de chaque élément ;
 // - dessinerSilhouette et SILHOUETTE (silhouette.js) : le contour du corps ;
-// - regrouper (groupe.js) : les places des œuvres autour d'un thème ouvert ;
+// - regrouper (groupe.js) : les places des œuvres et de la frise autour d'un thème ouvert ;
+// - dessinerFrise (frise.js) : la ligne du temps d'un thème ;
 // - les adresses /api/… du serveur : les données, les déplacements et les traits.
 // La page qui l'accueille est views/home/index.html.
 (async () => {
@@ -15,6 +16,11 @@
   const scene = $('scene');
   const connecte = Boolean(scene.dataset.connecte);
   const personnel = connecte && !scene.dataset.admin; // les thèmes et leurs traits ne changent que pour ce membre
+  // Le membre s'est déconnecté, ou un autre a pris sa place : la carte oublie ses thèmes cliqués et ses filtres.
+  const { membre } = scene.dataset;
+  const precedent = sessionStorage.getItem('membre');
+  if (precedent && precedent !== membre) ['cliques', 'themes'].forEach((cle) => sessionStorage.removeItem(cle));
+  sessionStorage.setItem('membre', membre);
   // Vrai si la personne a demandé moins d'animations dans les réglages de son appareil.
   const immobile = window.matchMedia('(prefers-reduced-motion: reduce)');
   // Noms utilisés dans les messages, puis paires que l'on peut relier par un trait.
@@ -46,14 +52,16 @@
     annoncer('La carte a manqué de mémoire. Rechargez la page, ou passez par le menu « Thèmes ».');
   });
 
-  // `monde` contient tout ce qui bouge et zoome. Ses couches vont de l'arrière vers l'avant : corps, fils, éléments, pastilles.
+  // `monde` contient tout ce qui bouge et zoome. Ses couches vont de l'arrière vers l'avant :
+  // corps, fils, frise, éléments, pastilles.
   const monde = new PIXI.Container();
   const silhouette = new PIXI.Graphics(); // contour du corps, sous tout le reste
   silhouette.visible = false;
   const fils = new PIXI.Graphics();
+  const coucheFrise = new PIXI.Container(); // ligne du temps d'un thème ouvert
   const coucheNoeuds = new PIXI.Container();
   const couchePastilles = new PIXI.Container();
-  monde.addChild(silhouette, fils, coucheNoeuds, couchePastilles);
+  monde.addChild(silhouette, fils, coucheFrise, coucheNoeuds, couchePastilles);
   app.stage.addChild(monde);
   app.stage.eventMode = 'static';
   app.stage.hitArea = { contains: () => true };
@@ -64,7 +72,7 @@
   let zoomAffiche = 0;
   let survole = null; // élément sous le pointeur
   let ouvert = null; // clé de l'élément affiché dans le panneau
-  let groupe = null; // œuvres rangées autour du thème ouvert, et éléments écartés : voir groupe.js
+  let groupe = null; // œuvres et frise rangées autour du thème ouvert, et éléments écartés : voir groupe.js
   let traits = []; // tous les fils à dessiner : { a, b, couleur, largeur, donnees? }
 
   // Demande quelque chose au serveur. En cas de refus, le message du serveur devient une erreur à afficher.
@@ -196,7 +204,7 @@
 
   /** Un élément est-il montré, selon le zoom, le filtre et l'élément regardé ? */
   function estMontre(n, coches, proches) {
-    if (groupe && n.type === 'oeuvre') return groupe.oeuvres.has(n.cle);
+    if (groupe && n.type === 'oeuvre') return groupe.membres.has(n.cle);
     if (detail || (proches && proches.has(n.cle) && n.type !== 'oeuvre')) return true;
     if (n.type === 'theme') return n.niveau < 3 || coches.has(n.cle) || cliques.has(n.cle);
     if (n.type === 'oeuvre') return coches.size > 0;
@@ -250,7 +258,7 @@
 
     const centre = noeuds.get(ouvert) || survole;
     const retenus = choisirRetenus(coches);
-    if (groupe) groupe.oeuvres.forEach((cle) => retenus.add(cle));
+    if (groupe) groupe.membres.forEach((cle) => retenus.add(cle));
     const famille = familleDe(centre);
     const proches = centre ? voisinage(centre, famille) : null;
     afficherNoeuds(coches, retenus, proches);
@@ -327,6 +335,9 @@
     n.vue.hitArea = new PIXI.Rectangle((l * (1 - zone)) / 2, (h * (1 - zone)) / 2, l * zone, h * zone);
   }
 
+  // Vrai pour le thème dont la frise est ouverte, et pour chacune de ses époques.
+  const dansFrise = (n) => Boolean(groupe && groupe.frise) && (n.cle === groupe.theme.cle || groupe.frise.cles.includes(n.cle));
+
   /** Remet chaque thème à sa place et adapte la taille des noms au zoom. `proches` : les éléments à montrer en grand. */
   function ajusterNoms(coches, proches) {
     for (const n of noeuds.values()) {
@@ -337,6 +348,7 @@
       const tailleEcran = n.police * zoomAffiche;
       const minimum = n.niveau === 3 && !groupe ? 15 / tailleEcran : 0;
       n.normale = Math.max(minimum, Math.min(1, NOM_MAX / tailleEcran));
+      if (dansFrise(n)) n.normale *= groupe.frise.echelleDe(n);
       n.echelle = n.normale;
       if (n.discret) reglerDiscret(n, proches.has(n.cle), coches.has(n.cle) || cliques.has(n.cle));
       else n.vue.scale.set(n.echelle);
@@ -418,15 +430,17 @@
   /** Range les œuvres du thème ouvert autour de lui et écarte le reste ; tout reprend sa place quand on ferme. */
   function regrouperOuvert() {
     const n = noeuds.get(ouvert);
-    if (n && groupe && groupe.oeuvres.has(n.cle)) return; // on lit une des œuvres du groupe : rien ne bouge
+    if (n && groupe && groupe.membres.has(n.cle)) return; // on lit un élément du groupe : rien ne bouge
     groupe = n && n.type === 'theme' ? regrouper(n, noeuds, parLigne()) : null;
-    const { places, oeuvres } = groupe || { places: new Map(), oeuvres: new Set() };
+    const { places, membres, frise } = groupe || { places: new Map(), membres: new Set() };
     for (const e of noeuds.values()) {
       const place = places.get(e.cle);
       if (place || e.decale) e.vers = place || { x: e.x, y: e.y };
       e.decale = Boolean(place);
     }
-    for (const cle of oeuvres) coucheNoeuds.addChild(noeuds.get(cle).vue); // au premier plan
+    coucheFrise.removeChildren().forEach((v) => v.destroy({ children: true }));
+    if (frise) coucheFrise.addChild(dessinerFrise(frise));
+    for (const cle of membres) coucheNoeuds.addChild(noeuds.get(cle).vue); // au premier plan
   }
 
   // Rapproche un élément de la place où il doit aller, un peu à chaque image.
@@ -483,21 +497,23 @@
   function zoomPour(cadre, mobile) {
     const largeur = app.screen.width - (mobile ? 0 : 380);
     const hauteur = app.screen.height * (mobile ? 0.45 : 1) - 150;
-    return Math.min(0.85, Math.max(0.5, Math.min(largeur / cadre.l, hauteur / cadre.h)));
+    return Math.min(0.85, Math.max(cadre.l > 1500 ? 0.4 : 0.5, Math.min(largeur / cadre.l, hauteur / cadre.h)));
   }
 
   // Amène un élément dans la partie de l'écran que la fiche ne cache pas. Un thème vient avec ses œuvres.
   function centrer(n) {
     const mobile = window.innerWidth <= 640;
-    const duGroupe = groupe && groupe.oeuvres.has(n.cle);
-    const { cadre } = (n.type === 'theme' && regrouper(n, noeuds, parLigne())) || {};
+    const duGroupe = groupe && groupe.membres.has(n.cle);
+    const { cadre, frise } = (n.type === 'theme' && regrouper(n, noeuds, parLigne())) || {};
     const but = cadre || (duGroupe ? groupe.places.get(n.cle) : n);
     const actuel = monde.scale.x;
     const zoom = cadre ? zoomPour(cadre, mobile) : 0.5;
     if (actuel < 0.5 || (cadre && actuel > zoom)) monde.scale.set(zoom);
     const x = mobile ? app.screen.width / 2 : (app.screen.width - 380) / 2;
     const y = app.screen.height * (mobile ? 0.24 : 0.5);
-    monde.position.set(x - but.x * monde.scale.x, y - but.y * monde.scale.x);
+    // Sur téléphone, la place manque : on montre la ligne du temps plutôt que le milieu de l'ensemble.
+    const hauteur = mobile && frise ? frise.y : but.y;
+    monde.position.set(x - but.x * monde.scale.x, y - hauteur * monde.scale.x);
   }
 
   // Molette de la souris, puis boutons +, − et « Tout voir ».
@@ -592,7 +608,8 @@
       if (trace) choisir(g.n);
       else {
         retenirClic(g.n);
-        if (!detail || g.n.type === 'theme') centrer(g.n);
+        const dejaRange = groupe && groupe.membres.has(g.n.cle);
+        if (!dejaRange && (!detail || g.n.type === 'theme')) centrer(g.n);
         ouvrir(g.n.cle);
       }
     }

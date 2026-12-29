@@ -1,5 +1,5 @@
 {
-  "aide": "Ce fichier règle la hiérarchie de la carte. Les noms doivent être ceux des thèmes du site. 'fleche' : relation tracée dans le PDF d'exemple ; 'proximite' : mots voisins dans le PDF, à confirmer ; 'demande' : relation demandée. 'niveaux' : niveau imposé (1 grand, 2 moyen, 3 petit, montré au survol de son parent). 'discrets' : thèmes toujours visibles, écrits en petit, qui grandissent quand on les survole ou qu'on survole un thème relié. 'silhouette' : place (x, y), taille et lignes des noms écrits dans le corps ; le centre du corps est 0, 0.",
+  "aide": "Ce fichier règle la hiérarchie de la carte. Les noms doivent être ceux des thèmes du site. 'fleche' : relation tracée dans le PDF d'exemple ; 'proximite' : mots voisins dans le PDF, à confirmer ; 'demande' : relation demandée. 'niveaux' : niveau imposé (1 grand, 2 moyen, 3 petit, montré au survol de son parent). 'discrets' : thèmes toujours visibles, écrits en petit, qui grandissent quand on les survole ou qu'on survole un thème relié. 'frises' : époques, dans l'ordre, et thèmes montrés sur une ligne du temps quand on ouvre un thème. 'silhouette' : place (x, y), taille et lignes des noms écrits dans le corps ; le centre du corps est 0, 0.",
   "seuils": { "important": 80, "moyen": 20 },
   "emotions": {
     "joie plaisir": "#a86b00",
@@ -55,6 +55,21 @@
     "pouvoir", "politique", "social", "feminité", "alimentation", "style elegance", "gore", "monstres", "guerre",
     "science fiction", "peinture", "cinéma", "poesie"
   ],
+  "frises": {
+    "fictions historique": [
+      ["Antiquité", ["antique"]],
+      ["Moyen Âge", ["medievale"]],
+      ["12e siècle", ["12 fin moyen age"]],
+      ["13e siècle", ["13 renaissance"]],
+      ["14e siècle", ["14 gothique"]],
+      ["15e siècle", ["15 flamands guerre de 100 an"]],
+      ["16e siècle", ["16 baroque"]],
+      ["17e siècle", ["17 classique", "17"]],
+      ["18e siècle", ["18 pastorale et rococo"]],
+      ["19e siècle", ["19 e"]],
+      ["sans date", ["evolutions"]]
+    ]
+  },
   "parents": {
     "19 e": "fictions historique",
     "18 pastorale et rococo": "fictions historique",
