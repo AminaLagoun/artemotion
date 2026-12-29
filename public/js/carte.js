@@ -1,4 +1,4 @@
-/* global PIXI, NOM_MAX, dessinerNoeud, dessinerSilhouette, SILHOUETTE, regrouper, dessinerFrise */
+/* global PIXI, NOM_MAX, dessinerNoeud, dessinerSilhouette, SILHOUETTE, regrouper, dessinerFrise, ecarterNoms */
 // Carte interactive. Ce fichier s'exécute dans le navigateur de la personne, pas sur le serveur.
 // Tout est dans une fonction lancée aussitôt, pour ne pas mélanger ses noms avec ceux des autres scripts.
 //
@@ -8,6 +8,7 @@
 // - dessinerSilhouette et SILHOUETTE (silhouette.js) : le contour du corps ;
 // - regrouper (groupe.js) : les places des œuvres et de la frise autour d'un thème ouvert ;
 // - dessinerFrise (frise.js) : la ligne du temps d'un thème ;
+// - ecarterNoms (ecarts.js) : pousse les noms qui se chevauchent ;
 // - les adresses /api/… du serveur : les données, les déplacements et les traits.
 // La page qui l'accueille est views/home/index.html.
 (async () => {
@@ -267,6 +268,7 @@
       if (famille) disposerNuage(famille);
       placerCliques();
     }
+    ecarterVoisins(centre, famille);
     afficherTraits(coches, retenus, centre);
   }
 
@@ -338,6 +340,32 @@
   // Vrai pour le thème dont la frise est ouverte, et pour chacune de ses époques.
   const dansFrise = (n) => Boolean(groupe && groupe.frise) && (n.cle === groupe.theme.cle || groupe.frise.cles.includes(n.cle));
 
+  // Endroit où un nom est montré : sa place, ou celle où un voisin l'a poussé.
+  const lieu = (n) => (n.pousse ? n.vers || n.vue.position : n);
+
+  /**
+   * En vue d'ensemble, les noms nets qui se chevauchent s'écartent ; ils reprennent leur place dès qu'ils le peuvent.
+   * Le thème regardé et sa famille ne bougent pas : ils fuiraient sous la souris.
+   */
+  function ecarterVoisins(centre, famille) {
+    const nets = detail || groupe ? [] : [...noeuds.values()].filter((n) => n.type === 'theme' && n.vue.visible && n.alpha > 0.5);
+    const boites = new Map(nets.map((n) => {
+      const fixe = n.fixe || n.nuage || n.range || n === centre || n === famille;
+      const { x, y } = n.nuage || n.range ? n.vue.position : (fixe && lieu(n)) || n;
+      return [n, { x, y, l: n.vue.taille.l * n.echelle, h: n.vue.taille.h * n.echelle, fixe }];
+    }));
+    ecarterNoms([...boites.values()]);
+    for (const n of noeuds.values()) {
+      if (n.type !== 'theme' || n.nuage || n.range || n.decale) { n.pousse = false; continue; }
+      // Un nom pâli ne gêne personne : s'il a été poussé, il attend là où il est.
+      if (n.pousse && nets.length && !boites.has(n)) continue;
+      const { x, y } = boites.get(n) || n;
+      const pousse = x !== n.x || y !== n.y;
+      if (pousse || n.pousse) n.vers = { x, y };
+      n.pousse = pousse;
+    }
+  }
+
   /** Remet chaque thème à sa place et adapte la taille des noms au zoom. `proches` : les éléments à montrer en grand. */
   function ajusterNoms(coches, proches) {
     for (const n of noeuds.values()) {
@@ -369,19 +397,43 @@
     return lignes;
   }
 
+  /**
+   * Distance dont il faut éloigner un bloc de lignes, posé sous `parent` (sens 1) ou au-dessus (sens -1),
+   * pour ne recouvrir aucun des noms reliés à ce parent.
+   */
+  function reculerNuage(parent, bloc, sens) {
+    const liens = voisinage(parent, null);
+    const ici = lieu(parent);
+    const voisins = [...noeuds.values()].filter((n) => n.type === 'theme' && n !== parent
+      && n.dans !== parent.cle && n.vue.visible && liens.has(n.cle));
+    const gene = (y) => voisins.find((n) => Math.abs(n.x - ici.x) < (bloc.l + n.vue.taille.l * n.echelle) / 2
+      && Math.abs(n.y - y) < (bloc.h + n.vue.taille.h * n.echelle) / 2 - 1);
+    const depart = ici.y + sens * ((parent.vue.taille.h * parent.echelle + bloc.h) / 2);
+    let y = depart;
+    // Chaque nom gênant est dépassé une fois au plus : la boucle s'arrête toujours.
+    for (let n = gene(y); n; n = gene(y)) y = n.y + sens * ((bloc.h + n.vue.taille.h * n.echelle) / 2);
+    return Math.abs(y - depart);
+  }
+
   /** En vue d'ensemble, les petits thèmes du parent regardé se rangent en lignes sous lui (ou au-dessus). */
   function disposerNuage(parent) {
     const petits = [...noeuds.values()].filter((n) => n.dans === parent.cle && n.vue.visible);
     const lignes = rangerEnLignes(petits, 420 / zoomAffiche);
     const hauteur = lignes.reduce((s, l) => s + l.h, 0);
     const demi = (parent.vue.taille.h / 2) * parent.echelle;
-    const placeDessous = monde.y + (parent.y + demi + hauteur) * zoomAffiche < app.screen.height - 70;
-    let y = placeDessous ? parent.y + demi : parent.y - demi - hauteur;
+    const ici = lieu(parent);
+    const bloc = { l: Math.max(0, ...lignes.map((l) => l.l)), h: hauteur };
+    const [dessous, dessus] = [reculerNuage(parent, bloc, 1), reculerNuage(parent, bloc, -1)];
+    const placeDessous = monde.y + (ici.y + demi + dessous + hauteur) * zoomAffiche < app.screen.height - 70;
+    const placeDessus = monde.y + (ici.y - demi - dessus - hauteur) * zoomAffiche > 0;
+    // Dessous de préférence ; au-dessus si la place manque, ou si c'est nettement plus près.
+    const enBas = placeDessous && !(placeDessus && dessus + demi < dessous);
+    let y = enBas ? ici.y + demi + dessous : ici.y - demi - dessus - hauteur;
     for (const ligne of lignes) {
       for (const [n, x] of ligne.noms) {
         n.nuage = true;
         n.vers = null;
-        n.vue.position.set(parent.x - ligne.l / 2 + x, y + ligne.h / 2);
+        n.vue.position.set(ici.x - ligne.l / 2 + x, y + ligne.h / 2);
         coucheNoeuds.addChild(n.vue); // au premier plan
       }
       y += ligne.h;
@@ -546,6 +598,7 @@
       return;
     }
     const deplace = Boolean(n && n.deplacable && !trace && !n.nuage && !n.decale);
+    if (deplace) n.vers = null; // il suit la souris, plus un voisin
     const cible = deplace ? n.vue : monde;
     geste = { n, deplace, cible, depart: { x: e.global.x, y: e.global.y }, origine: { x: cible.x, y: cible.y }, bouge: false };
   }
@@ -578,6 +631,7 @@
     const ancienne = { x: n.x, y: n.y };
     n.x = Math.round(n.vue.x);
     n.y = Math.round(n.vue.y);
+    n.pousse = false;
     regrouperOuvert();
     filtrer(); // ses petits thèmes le suivent
     try {
@@ -590,7 +644,7 @@
         annoncer('Thème déplacé pour vous seulement : les autres ne voient pas ce changement.');
       }
     } catch (err) {
-      Object.assign(n, ancienne);
+      Object.assign(n, ancienne, { pousse: false, vers: null });
       n.vue.position.set(n.x, n.y);
       annoncer(err.message);
     }
