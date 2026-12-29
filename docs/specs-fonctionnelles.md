@@ -59,7 +59,7 @@ Les œuvres importées de Notion n'appartiennent à aucun membre : seul un admin
 
 - Vingt-trois thèmes sont **discrets** (mode, cinéma, politique…) : toujours visibles, mais écrits en petit. Ils grandissent quand on les survole, quand on survole un thème relié, ou quand on les coche dans les filtres. Un thème discret sur lequel on a cliqué reste grand, et un petit thème caché reste visible, jusqu'à la fermeture de l'onglet et pour cette personne seulement. Leur liste est `discrets`, dans `config/hierarchie.json`.
 - Un **corps dessiné au trait** occupe le centre. Les thèmes du corps et des sens y sont écrits à leur place (visage dans la tête, sein sur la poitrine…). Les autres thèmes sont autour.
-- Le panneau d'un thème montre un **carrousel** de ses 12 premières images. Cliquer sur une image ouvre la page du thème, à cette image ; la dernière case mène à toutes les images.
+- Le panneau d'un thème montre un **carrousel** de ses 12 premières images, en version réduite et légère. Cliquer sur une image ouvre la page du thème, à cette image ; la dernière case mène à toutes les images.
 - Le panneau d'un thème propose d'**ouvrir son dossier Google Drive**, s'il en a un. Le contenu du dossier n'est pas copié sur le site.
 - Des traits fins montrent les relations entre thèmes. Survoler un thème met en valeur ses relations et ses petits thèmes, et estompe le reste.
 - **Ouvrir un thème** range ses œuvres autour de lui, en lignes, et écarte les autres éléments pour leur faire de la place. Tout revient en place quand on ferme la fiche : rien n'est enregistré. Un élément écarté ne peut pas être déplacé.

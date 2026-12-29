@@ -15,9 +15,10 @@ test = "npm test"
 admin = "node scripts/admin.js"
 sauvegarde = "node scripts/sauvegarde.js"
 
-# Outil qui dessine la première page des PDF. À part : le site n'en a pas besoin pour fonctionner.
+# Outils qui dessinent la première page des PDF et réduisent les images. À part : le site n'en a pas besoin pour fonctionner.
 [feature.apercus.dependencies]
 poppler = "*"
+libvips = ">=8.19.0,<9"
 
 [feature.apercus.tasks]
 apercus = "node scripts/apercus.js"

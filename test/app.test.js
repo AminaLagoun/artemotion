@@ -634,6 +634,8 @@ describe('Artemotion', () => {
     const media = (m) => Media.create({ theme_id: id, user_id: null, titre: '', texte: '', url: '', fichier: '', ...m });
     media({ type: 'document', titre: 'Mon PDF', fichier: 'abc.pdf' });
     media({ type: 'document', titre: 'Un tableau', fichier: 'abc.xlsx' });
+    media({ type: 'image', fichier: 'petite.png' });
+    media({ type: 'image', fichier: 'grande.png' });
     // Le même dossier Drive, sous deux adresses.
     media({ type: 'lien', url: 'https://drive.google.com/drive/folders/DOSSIER?usp=sharing' });
     media({ type: 'lien', url: 'https://drive.google.com/drive/u/0/folders/DOSSIER' });
@@ -644,6 +646,7 @@ describe('Artemotion', () => {
     fs.writeFileSync(path.join(apercus, 'pdf-abc.jpg'), PNG);
     fs.writeFileSync(path.join(apercus, 'index.json'), JSON.stringify({
       pdf: { 'abc.pdf': 'pdf-abc.jpg' },
+      images: { 'petite.png': 'image-petite.webp' },
       liens: {
         'drive:DOSSIER': { titre: '<b>Photos</b>', source: 'Google Drive', images: ['a.jpg', 'b.jpg'] },
         'https://exemple.fr/sans-image': null,
@@ -655,8 +658,13 @@ describe('Artemotion', () => {
     assert.ok(text.indexOf('id="apercus"') > text.indexOf('id="lien"'));
     await visiteur.get('/apercus/pdf-abc.jpg').expect(200);
 
-    effacerMedias(['abc.pdf']);
-    assert.ok(!fs.existsSync(path.join(apercus, 'pdf-abc.jpg')));
+    // Le carrousel montre la vignette, ou l’image entière tant que la vignette n’existe pas.
+    const fiche = (await visiteur.get(`/themes/${id}/panneau`).expect(200)).text;
+    assert.ok(fiche.includes('src="/apercus/image-petite.webp"') && fiche.includes('src="/medias/grande.png"'));
+
+    fs.writeFileSync(path.join(apercus, 'image-petite.webp'), PNG);
+    effacerMedias(['abc.pdf', 'petite.png']);
+    assert.ok(!['pdf-abc.jpg', 'image-petite.webp'].some((f) => fs.existsSync(path.join(apercus, f))));
     Theme.delete(id);
   });
 

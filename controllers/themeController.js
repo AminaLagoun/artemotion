@@ -1,7 +1,7 @@
 // Thèmes : la liste, la page complète d'un thème, et sa fiche à côté de la carte.
 // Ce fichier utilise :
 // - Theme, Media, Comment : le thème, ses médias et ses commentaires ;
-// - Apercu : les petites images des PDF et des liens ;
+// - Apercu : les vignettes des images, les aperçus des PDF et des liens ;
 // - ambianceDe : le style de la fiche (fond et police) ;
 // - erreur : répond « introuvable ».
 
@@ -18,7 +18,7 @@ const SECTIONS = [
   ['texte', 'Textes'], ['document', 'Documents'], ['lien', 'Liens'],
 ];
 
-// Images montrées dans le carrousel de la fiche. Elles sont lourdes : les autres sont sur la page du thème.
+// Images montrées dans le carrousel de la fiche. Les autres sont sur la page du thème.
 const IMAGES_FICHE = 12;
 
 // Trouve le thème demandé, ou répond « introuvable ».
@@ -58,9 +58,10 @@ module.exports = {
   // Fiche courte d'un thème, à côté de la carte.
   panneau(req, res) {
     const theme = charger(req);
+    const { images, nombreImages } = Media.images(theme.id, IMAGES_FICHE);
     res.render('themes/_detail', {
       theme, oeuvres: Theme.oeuvres(theme.id), medias: Media.compter(theme.id), dossiers: Media.dossiersDrive(theme.id),
-      ...Media.images(theme.id, IMAGES_FICHE),
+      images: images.map((m) => ({ ...m, vignette: Apercu.adresseVignette(m.fichier) })), nombreImages,
       comments: Comment.duTheme(theme.id), carte: true, ambiance: ambianceDe(theme),
     });
   },
