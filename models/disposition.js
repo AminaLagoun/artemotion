@@ -22,6 +22,10 @@ const ECART_MIN = 260; // deux noms côte à côte ne doivent pas se lire comme 
 const TOURS_FORCES = 700; // tours pendant lesquels les thèmes s'attirent, de moins en moins
 const TOURS_ECARTS = 500; // tours suivants, où l'on supprime seulement les recouvrements
 const PAS_RESSERRAGE = 25;
+// À chaque tour, part du chemin faite vers les thèmes liés, et vers la zone de la catégorie.
+// Les liens tirent plus fort : les thèmes liés sont voisins et leurs traits se croisent peu.
+const ATTRAIT_LIENS = 0.08;
+const ATTRAIT_ZONE = 0.02;
 
 // Additionne une valeur prise dans chaque élément d'une liste.
 const somme = (liste, valeur) => liste.reduce((s, e) => s + valeur(e), 0);
@@ -105,11 +109,11 @@ function ecarter(groupes, obstacles) {
 function equilibrer(groupes, paires, obstacles) {
   for (let tour = 0; tour < TOURS_FORCES + TOURS_ECARTS; tour++) {
     const force = Math.max(0, 1 - tour / TOURS_FORCES);
-    for (const g of groupes) pousser(g, { x: g.but.x - g.x, y: g.but.y - g.y }, 0.03 * force);
+    for (const g of groupes) pousser(g, { x: g.but.x - g.x, y: g.but.y - g.y }, ATTRAIT_ZONE * force);
     for (const [a, b] of paires) {
       const d = { x: b.x - a.x, y: b.y - a.y };
-      if (!a.silhouette) pousser(a, d, 0.012 * force);
-      if (!b.silhouette) pousser(b, d, -0.012 * force);
+      if (!a.silhouette) pousser(a, d, ATTRAIT_LIENS * force);
+      if (!b.silhouette) pousser(b, d, -ATTRAIT_LIENS * force);
     }
     ecarter(groupes, obstacles);
   }
