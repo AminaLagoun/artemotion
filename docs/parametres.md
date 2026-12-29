@@ -47,6 +47,7 @@ Après une modification, redémarrer le site.
 | Thème moyen | 20 contenus et plus | `seuils` dans `config/hierarchie.json` |
 | Petit thème, montré au survol | moins de 20 contenus | déduit des seuils |
 | Thèmes discrets, qui grandissent au survol | 23 thèmes | `discrets` dans `config/hierarchie.json` |
+| Époques d'une frise chronologique | 11 pour « fictions historique » | `frises` dans `config/hierarchie.json` |
 | Taille d'un thème discret au repos | un tiers environ, 8 pixels au moins | `DISCRET` dans `public/js/carte.js` |
 | Images dans le carrousel d'une fiche | 12 | `IMAGES_FICHE` dans `controllers/themeController.js` |
 | Zoom qui montre les œuvres et les petits thèmes | 0,42 | `SEUIL_DETAIL` dans `public/js/carte.js` |

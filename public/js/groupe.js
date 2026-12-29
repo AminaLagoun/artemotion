@@ -1,6 +1,8 @@
-// Fait de la place autour d'un thème ouvert : ses œuvres se rangent près de lui, les autres éléments s'écartent.
+// Fait de la place autour d'un thème ouvert : ses œuvres, et sa frise s'il en a une, se rangent près de lui ;
+// les autres éléments s'écartent.
 // Rien n'est dessiné ni enregistré ici : ce fichier calcule des places, et carte.js les affiche.
-// Il prête une fonction à carte.js : regrouper.
+// Il utilise poserFrise (frise.js), et prête une fonction à carte.js : regrouper.
+/* global poserFrise */
 (() => {
   const ECART = 26; // espace entre deux cartons
   const PAS = 15; // distance parcourue à chaque essai pour écarter un élément
@@ -12,16 +14,19 @@
     return lignes;
   }
 
-  /** Pose les lignes d'œuvres une fois sous le thème, une fois au-dessus. Renvoie le cadre qui contient le tout. */
-  function poserOeuvres(theme, oeuvres, parLigne, places) {
+  /**
+   * Pose les lignes d'œuvres une fois sous le thème, une fois au-dessus. Avec une frise, toutes vont au-dessus :
+   * leurs traits ne croisent pas les époques. Renvoie le cadre du tout.
+   */
+  function poserOeuvres(theme, frise, oeuvres, parLigne, places) {
     const { l, h } = theme.vue.taille;
-    let haut = theme.y - h / 2 - ECART;
-    let bas = theme.y + h / 2 + ECART;
-    let largeur = l;
+    let haut = (frise ? frise.haut : theme.y - h / 2) - ECART;
+    let bas = (frise ? frise.bas : theme.y + h / 2) + ECART;
+    let largeur = frise ? Math.max(l, frise.largeur) : l;
     enLignes(oeuvres, parLigne).forEach((ligne, rang) => {
       const hauteur = Math.max(...ligne.map((o) => o.vue.taille.h));
       const longueur = ligne.reduce((s, o) => s + o.vue.taille.l + ECART, -ECART);
-      const dessous = rang % 2 === 0;
+      const dessous = !frise && rang % 2 === 0;
       const y = dessous ? bas + hauteur / 2 : haut - hauteur / 2;
       if (dessous) bas += hauteur + ECART; else haut -= hauteur + ECART;
       let x = theme.x - longueur / 2;
@@ -52,16 +57,19 @@
   }
 
   /**
-   * Disposition autour d'un thème : `oeuvres` (les clés de ses œuvres), `places` (clé -> place à l'écran) et `cadre`.
-   * Renvoie null si le thème n'a pas d'œuvre : rien ne bouge.
+   * Disposition autour d'un thème : `membres` (les clés de ses œuvres et des thèmes de sa frise),
+   * `places` (clé -> place à l'écran), `frise` et `cadre`.
+   * Renvoie null si le thème n'a ni œuvre ni frise : rien ne bouge.
    */
   window.regrouper = (theme, noeuds, parLigne) => {
     const tous = [...noeuds.values()];
     const oeuvres = tous.filter((n) => n.type === 'oeuvre' && n.themes.includes(theme.cle));
-    if (!oeuvres.length) return null;
+    if (!oeuvres.length && !theme.frise) return null;
     const places = new Map();
-    const cadre = poserOeuvres(theme, oeuvres, parLigne, places);
-    ecarter(tous.filter((n) => n !== theme && n.type !== 'oeuvre'), cadre, places);
-    return { oeuvres: new Set(oeuvres.map((o) => o.cle)), places, cadre };
+    const frise = theme.frise && poserFrise(theme, noeuds, places);
+    const membres = new Set([...oeuvres.map((o) => o.cle), ...(frise ? frise.cles : [])]);
+    const cadre = poserOeuvres(theme, frise, oeuvres, parLigne, places);
+    ecarter(tous.filter((n) => n !== theme && n.type !== 'oeuvre' && !membres.has(n.cle)), cadre, places);
+    return { theme, membres, places, frise, cadre };
   };
 })();

@@ -67,6 +67,7 @@ module.exports = {
         ...themes.map((t) => noeud('theme', { ...t, ...places.get(t.id) }, {
           titre: t.nom, couleur: t.couleur, niveau: t.niveau, discret: t.discret, police: t.police, lignes: t.lignes,
           dans: t.parent ? `theme-${t.parent}` : null,
+          frise: t.frise && t.frise.map((e) => ({ ...e, themes: e.themes.map((id) => `theme-${id}`) })),
         })),
         ...Oeuvre.all().map((o) => noeud('oeuvre', o, {
           titre: o.titre, auteur: o.auteur, date: o.date, support: o.support,
