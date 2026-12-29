@@ -489,6 +489,7 @@ describe('Artemotion', () => {
     for (const id of [mouvement, action, aventure]) for (let i = 0; i < 30; i++) ajout.run(id);
     const u = new Map(decrire().themes.map((x) => [x.id, x]));
     assert.deepStrictEqual([mouvement, action, aventure].map((id) => u.get(id).niveau), [2, 3, 3]);
+    assert.deepStrictEqual([mouvement, action].map((id) => u.get(id).discret), [true, false], 'seuls les thèmes de la liste « discrets »');
     assert.deepStrictEqual([action, aventure].map((id) => u.get(id).parent), [mouvement, mouvement]);
     // Le corps : le visage garde sa place dans le dessin, les autres thèmes restent dehors.
     assert.strictEqual((await carte(visiteur)).silhouette, false);
@@ -535,6 +536,9 @@ describe('Artemotion', () => {
     Media.importer(id, lignes);
     Media.importer(id, lignes);
     assert.strictEqual(Media.compter(id), 6);
+    const { images, nombreImages } = Media.images(id, 12);
+    const fiche = await visiteur.get(`/themes/${id}/panneau`).expect(200);
+    assert.ok(nombreImages > 0 && images.every((m) => fiche.text.includes(`/themes/${id}#media-${m.id}`)), 'le carrousel mène au thème');
 
     const page = await visiteur.get(`/themes/${id}`).expect(200, /youtube-nocookie\.com\/embed\/txbA58f6YQs/);
     assert.ok(page.text.includes('Un &lt;script&gt;') && page.text.includes('/medias/i.png'));

@@ -1,0 +1,16 @@
+<%# Petit carrousel d'images dans la fiche d'un thème. Reçoit `theme`, `images` (les premières) et `total` (leur nombre).
+    Cliquer sur une image ouvre la page du thème, à cette image. Les flèches sont actionnées par public/js/carte.js. -%>
+<% if (images.length) { %>
+<section class="carrousel" aria-label="Images du thème">
+  <ul data-bande>
+    <% images.forEach((m, i) => { %>
+    <li><a href="/themes/<%= theme.id %>#media-<%= m.id %>"><img src="/medias/<%= m.fichier %>" alt="<%= m.titre || `${theme.nom}, image ${i + 1}` %>" loading="lazy" decoding="async"></a></li>
+    <% }) %>
+    <% if (total > images.length) { %><li><a class="toutes" href="/themes/<%= theme.id %>#image">Voir les <%= total %> images</a></li><% } %>
+  </ul>
+  <% if (images.length > 2) { %>
+  <button type="button" data-defiler="-1" aria-label="Images précédentes">‹</button>
+  <button type="button" data-defiler="1" aria-label="Images suivantes">›</button>
+  <% } %>
+</section>
+<% } %>

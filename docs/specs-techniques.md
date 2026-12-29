@@ -22,7 +22,7 @@ Il n'y a ni framework côté navigateur, ni étape de compilation.
 | `models/` | Accès à la base ; `position.js` et `disposition.js` placent les éléments sur la carte |
 | `middleware/` | Session et droits (`auth.js`), lecture des formulaires (`contenu.js`), fichiers envoyés (`fichiers.js`), freins contre les abus (`limites.js`), compteur (`visites.js`) |
 | `views/` | Pages et panneaux ; morceaux communs dans `views/partials/` |
-| `public/` | Styles, carte (`carte.js`), dessin des éléments (`noeuds.js`) |
+| `public/` | Styles, carte (`carte.js`), dessin des éléments (`noeuds.js`), œuvres autour d'un thème ouvert (`groupe.js`) |
 | `config/` | Schéma, migration, données de départ |
 | `scripts/` | Compte administrateur, import Notion |
 | `deploiement/` | Installation sur un serveur |

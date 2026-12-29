@@ -57,9 +57,12 @@ Les œuvres importées de Notion n'appartiennent à aucun membre : seul un admin
 | Moyen | de 20 à 79 contenus | plus petit |
 | Petit | moins de 20 contenus | caché ; visible au survol du thème dont il dépend, ou en zoomant |
 
+- Vingt-trois thèmes sont **discrets** (mode, cinéma, politique…) : toujours visibles, mais écrits en petit. Ils grandissent quand on les survole, quand on survole un thème relié, ou quand on les coche dans les filtres. Un thème discret sur lequel on a cliqué reste grand, et un petit thème caché reste visible, jusqu'à la fermeture de l'onglet et pour cette personne seulement. Leur liste est `discrets`, dans `config/hierarchie.json`.
 - Un **corps dessiné au trait** occupe le centre. Les thèmes du corps et des sens y sont écrits à leur place (visage dans la tête, sein sur la poitrine…). Les autres thèmes sont autour.
+- Le panneau d'un thème montre un **carrousel** de ses 12 premières images. Cliquer sur une image ouvre la page du thème, à cette image ; la dernière case mène à toutes les images.
 - Le panneau d'un thème propose d'**ouvrir son dossier Google Drive**, s'il en a un. Le contenu du dossier n'est pas copié sur le site.
 - Des traits fins montrent les relations entre thèmes. Survoler un thème met en valeur ses relations et ses petits thèmes, et estompe le reste.
+- **Ouvrir un thème** range ses œuvres autour de lui, en lignes, et écarte les autres éléments pour leur faire de la place. Tout revient en place quand on ferme la fiche : rien n'est enregistré. Un élément écarté ne peut pas être déplacé.
 - Les œuvres apparaissent en zoomant, en ouvrant un thème ou en utilisant les filtres.
 - Le niveau et le parent d'un thème peuvent être imposés dans `config/hierarchie.json`. Par exemple, les siècles et styles historiques dépendent de « fictions historique ».
 - Sous 30 thèmes, aucun n'est caché. Un petit thème sans parent reste visible.

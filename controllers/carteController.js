@@ -65,7 +65,7 @@ module.exports = {
       personnelle: places.size > 0,
       noeuds: [
         ...themes.map((t) => noeud('theme', { ...t, ...places.get(t.id) }, {
-          titre: t.nom, couleur: t.couleur, niveau: t.niveau, police: t.police, lignes: t.lignes,
+          titre: t.nom, couleur: t.couleur, niveau: t.niveau, discret: t.discret, police: t.police, lignes: t.lignes,
           dans: t.parent ? `theme-${t.parent}` : null,
         })),
         ...Oeuvre.all().map((o) => noeud('oeuvre', o, {

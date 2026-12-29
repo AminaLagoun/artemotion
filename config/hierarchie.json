@@ -1,5 +1,5 @@
 {
-  "aide": "Ce fichier règle la hiérarchie de la carte. Les noms doivent être ceux des thèmes du site. 'fleche' : relation tracée dans le PDF d'exemple ; 'proximite' : mots voisins dans le PDF, à confirmer ; 'demande' : relation demandée. 'niveaux' : niveau imposé (1 grand, 2 moyen, 3 petit, montré au survol de son parent). 'silhouette' : place (x, y), taille et lignes des noms écrits dans le corps ; le centre du corps est 0, 0.",
+  "aide": "Ce fichier règle la hiérarchie de la carte. Les noms doivent être ceux des thèmes du site. 'fleche' : relation tracée dans le PDF d'exemple ; 'proximite' : mots voisins dans le PDF, à confirmer ; 'demande' : relation demandée. 'niveaux' : niveau imposé (1 grand, 2 moyen, 3 petit, montré au survol de son parent). 'discrets' : thèmes toujours visibles, écrits en petit, qui grandissent quand on les survole ou qu'on survole un thème relié. 'silhouette' : place (x, y), taille et lignes des noms écrits dans le corps ; le centre du corps est 0, 0.",
   "seuils": { "important": 80, "moyen": 20 },
   "emotions": {
     "joie plaisir": "#a86b00",
@@ -50,6 +50,11 @@
     "étonnement": 3,
     "ennui": 3
   },
+  "discrets": [
+    "mode", "design", "sculpture", "spectaculaire", "mouvement", "policier", "fantasy", "contes", "humour", "fete",
+    "pouvoir", "politique", "social", "feminité", "alimentation", "style elegance", "gore", "monstres", "guerre",
+    "science fiction", "peinture", "cinéma", "poesie"
+  ],
   "parents": {
     "19 e": "fictions historique",
     "18 pastorale et rococo": "fictions historique",
@@ -114,7 +119,8 @@
     "jalousie": "amour",
     "gene malaise embarras": "honte",
     "étonnement": "surprise",
-    "ennui": "melancolie"
+    "ennui": "melancolie",
+    "roman": "poesie"
   },
   "silhouette": {
     "cheveux": { "x": 0, "y": -3060, "police": 150 },
@@ -216,6 +222,19 @@
     ["photo", "peinture", "demande"],
     ["photo", "vue", "demande"],
     ["archi", "design", "demande"],
-    ["contrarié", "tristesse souffrance", "demande"]
+    ["contrarié", "tristesse souffrance", "demande"],
+    ["cinéma", "musique", "demande"],
+    ["cinéma", "vue", "demande"],
+    ["poesie", "reve", "demande"],
+    ["dessin bd manga", "proportions", "demande"],
+    ["animation", "mouvement", "demande"],
+    ["fantasy", "etrangeté mystique croyance", "demande"],
+    ["science fiction", "roman", "demande"],
+    ["science fiction", "cinéma", "demande"],
+    ["séductions", "amour", "demande"],
+    ["séductions", "danse", "demande"],
+    ["gore", "mepris outrage degout", "demande"],
+    ["points de vue", "cinéma", "demande"],
+    ["couleur", "dessin bd manga", "demande"]
   ]
 }

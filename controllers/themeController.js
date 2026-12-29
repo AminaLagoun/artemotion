@@ -18,6 +18,9 @@ const SECTIONS = [
   ['texte', 'Textes'], ['document', 'Documents'], ['lien', 'Liens'],
 ];
 
+// Images montrées dans le carrousel de la fiche. Elles sont lourdes : les autres sont sur la page du thème.
+const IMAGES_FICHE = 12;
+
 // Trouve le thème demandé, ou répond « introuvable ».
 function charger(req) {
   const theme = Theme.find(req.params.id);
@@ -46,7 +49,8 @@ module.exports = {
       .map(([type, nom]) => ({ type, nom, medias: medias.filter((m) => m.type === type) }))
       .filter((s) => s.medias.length);
     res.render('themes/show', {
-      theme, sections, apercus: Apercu.desMedias(medias), oeuvres: Theme.oeuvres(theme.id), comments: Comment.duTheme(theme.id), carte: false,
+      theme, sections, apercus: Apercu.desMedias(medias), oeuvres: Theme.oeuvres(theme.id),
+      comments: Comment.duTheme(theme.id), carte: false,
       classe: 'page large', ambiance: ambianceDe(theme),
     });
   },
@@ -56,6 +60,7 @@ module.exports = {
     const theme = charger(req);
     res.render('themes/_detail', {
       theme, oeuvres: Theme.oeuvres(theme.id), medias: Media.compter(theme.id), dossiers: Media.dossiersDrive(theme.id),
+      ...Media.images(theme.id, IMAGES_FICHE),
       comments: Comment.duTheme(theme.id), carte: true, ambiance: ambianceDe(theme),
     });
   },

@@ -52,6 +52,13 @@ module.exports = {
   // Nombre de médias d'un thème.
   compter: (id) => db.prepare('SELECT COUNT(*) n FROM medias WHERE theme_id = ?').get(id).n,
 
+  /** Premières images d'un thème, dans l'ordre de sa page, et leur nombre total. */
+  images(id, max) {
+    const toutes = db.prepare(`SELECT id, titre, fichier FROM medias WHERE theme_id = ? AND type = 'image' AND fichier <> ''
+      ORDER BY user_id IS NOT NULL, ordre, id`).all(id);
+    return { images: toutes.slice(0, max), nombreImages: toutes.length };
+  },
+
   /** Dossiers Google Drive liés à un thème, chacun une seule fois. */
   dossiersDrive(id) {
     const vus = new Map();
