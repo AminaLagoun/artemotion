@@ -605,6 +605,19 @@ describe('Artemotion', () => {
     for (let i = 0; i < 61; i++) await publier(admin).expect(422);
   });
 
+  it('affiche un dessin à la fin de certains thèmes seulement', async () => {
+    const Theme = require('../models/Theme');
+    const { fins } = require('../config/ambiances.json');
+    const creer = (nom) => Theme.find(Theme.create({ nom, categorie: '' }));
+    const [fete, banal] = ['fete', 'sans dessin'].map(creer);
+    for (const page of ['', '/panneau']) {
+      await visiteur.get(`/themes/${fete.id}${page}`).expect(200, /class="fin-theme" src="\/img\/fins\/fete\.svg"/);
+      assert.ok(!(await visiteur.get(`/themes/${banal.id}${page}`).expect(200)).text.includes('fin-theme'));
+    }
+    [fete, banal].forEach((t) => Theme.delete(t.id));
+    for (const fichier of Object.values(fins)) await visiteur.get(`/img/fins/${fichier}`).expect(200);
+  });
+
   it('donne une ambiance à certains thèmes et à ceux qui leur sont liés', async () => {
     const { ambianceDe } = require('../models/Ambiance');
     const Theme = require('../models/Theme');

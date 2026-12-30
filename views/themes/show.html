@@ -1,4 +1,5 @@
-<%# Page complète d'un thème. Reçoit `theme`, `sections` (ses médias par type), `oeuvres`, `apercus` et `comments`.
+<%# Page complète d'un thème. Reçoit `theme`, `sections` (ses médias par type), `oeuvres`, `apercus`, `comments`
+    et `fin` (dessin du bas de la page).
     Chaque type de média a son affichage : image, vidéo, son, texte, document ou lien. Appelée par themeController.js.
     `capitales` (voir app.js) écrit un texte en repérant les mots tout en majuscules. -%>
 <%- include('../partials/header.html', { titre: theme.nom }) %>
@@ -62,4 +63,5 @@
 </section>
 <% } %>
 <%- include('../partials/commentaires.html', { champ: 'theme_id', id: theme.id }) %>
+<% if (fin) { %><img class="fin-theme" src="<%= fin %>" alt="" width="1200" height="160"><% } %>
 <%- include('../partials/footer.html') %>

@@ -1,5 +1,5 @@
 <%# Fiche courte d'un thème, à côté de la carte. Reçoit `theme`, `oeuvres`, `medias` (leur nombre), `dossiers` (Google Drive),
-    `images` (les premières) et `nombreImages`, `comments` et `ambiance` (le style de la fiche). -%>
+    `images` (les premières) et `nombreImages`, `comments`, `ambiance` (le style de la fiche) et `fin` (dessin du bas). -%>
 <article data-nom-ambiance="<%= ambiance %>">
   <h2><%= theme.nom %></h2>
   <% if (medias) { %><p><a class="bouton" href="/themes/<%= theme.id %>">Voir les <%= medias %> médias</a></p><% } %>
@@ -15,3 +15,4 @@
   <% } %>
 </article>
 <%- include('../partials/commentaires.html', { champ: 'theme_id', id: theme.id }) %>
+<% if (fin) { %><img class="fin-theme" src="<%= fin %>" alt="" width="1200" height="160"><% } %>

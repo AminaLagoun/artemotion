@@ -148,3 +148,9 @@ body:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens], [d
   body:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens], [data-ambiance=beaute], [data-ambiance=tragedie]) > main,
   .panneau:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens], [data-ambiance=beaute], [data-ambiance=tragedie]) { --largeur: 16px; }
 }
+
+/* Dessin de fin : tout en bas, d'un bord à l'autre. Sur un écran étroit, on n'en voit que le milieu. */
+.fin-theme { display: block; max-width: none; height: 160px; object-fit: cover; }
+.page main > .fin-theme { width: calc(100% + 40px); margin: 56px -20px -80px; }
+.panneau .fin-theme { width: calc(100% + 48px); height: 150px; margin: 32px -24px -32px; }
+.page main:has(> .fin-theme) + .pied { padding-top: 16px; }

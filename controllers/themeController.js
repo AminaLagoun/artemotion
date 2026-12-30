@@ -2,14 +2,14 @@
 // Ce fichier utilise :
 // - Theme, Media, Comment : le thème, ses médias et ses commentaires ;
 // - Apercu : les vignettes des images, les aperçus des PDF et des liens ;
-// - ambianceDe : le style de la fiche (fond et police) ;
+// - ambianceDe, finDe : le style de la fiche (fond et police) et le dessin du bas ;
 // - erreur : répond « introuvable ».
 
 const Theme = require('../models/Theme');
 const Media = require('../models/Media');
 const Comment = require('../models/Comment');
 const Apercu = require('../models/Apercu');
-const { ambianceDe } = require('../models/Ambiance');
+const { ambianceDe, finDe } = require('../models/Ambiance');
 const { erreur } = require('../middleware/auth');
 
 // Rubriques de la page d'un thème, dans l'ordre d'affichage.
@@ -51,7 +51,7 @@ module.exports = {
     res.render('themes/show', {
       theme, sections, apercus: Apercu.desMedias(medias), oeuvres: Theme.oeuvres(theme.id),
       comments: Comment.duTheme(theme.id), carte: false,
-      classe: 'page large', ambiance: ambianceDe(theme),
+      classe: 'page large', ambiance: ambianceDe(theme), fin: finDe(theme),
     });
   },
 
@@ -62,7 +62,7 @@ module.exports = {
     res.render('themes/_detail', {
       theme, oeuvres: Theme.oeuvres(theme.id), medias: Media.compter(theme.id), dossiers: Media.dossiersDrive(theme.id),
       images: images.map((m) => ({ ...m, vignette: Apercu.adresseVignette(m.fichier) })), nombreImages,
-      comments: Comment.duTheme(theme.id), carte: true, ambiance: ambianceDe(theme),
+      comments: Comment.duTheme(theme.id), carte: true, ambiance: ambianceDe(theme), fin: finDe(theme),
     });
   },
 };

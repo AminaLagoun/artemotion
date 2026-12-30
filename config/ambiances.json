@@ -1,5 +1,5 @@
 {
-  "aide": "Ambiance (fond et police) de la fiche de certains thèmes. « themes » : noms d'origine des thèmes. « lies » : true pour l'étendre à leurs petits thèmes et aux thèmes reliés sur la carte. Un thème cité garde toujours sa propre ambiance ; sinon, la première de la liste l'emporte. « honte-lies » ne sert qu'aux thèmes liés à la honte, sans la bordure. Les couleurs et les polices sont dans public/css/ambiances.css. Redémarrer le site après une modification.",
+  "aide": "Ambiance (fond et police) de la fiche de certains thèmes. « themes » : noms d'origine des thèmes. « lies » : true pour l'étendre à leurs petits thèmes et aux thèmes reliés sur la carte. Un thème cité garde toujours sa propre ambiance ; sinon, la première de la liste l'emporte. « honte-lies » ne sert qu'aux thèmes liés à la honte, sans la bordure. Les couleurs et les polices sont dans public/css/ambiances.css. « fins » : dessin affiché tout en bas de la page et de la fiche d'un thème ; à gauche le nom du thème, à droite le fichier du dossier public/img/fins. Redémarrer le site après une modification.",
   "ambiances": {
     "guerre": { "themes": ["guerre"] },
     "incertitude": { "themes": ["doute incertitude"] },
@@ -27,5 +27,18 @@
     "colere": { "themes": ["colere"] },
     "reve": { "themes": ["reve"] },
     "melancolie": { "themes": ["melancolie"] }
+  },
+  "fins": {
+    "fete": "fete.svg",
+    "lgbt": "lgbt.svg",
+    "angoisse panique": "angoisse.svg",
+    "rage fureur": "rage.svg",
+    "révolte": "revolte.svg",
+    "rancune amertume": "rancune.svg",
+    "danse": "danse.svg",
+    "mariage": "mariage.svg",
+    "justice": "justice.svg",
+    "confort": "confort.svg",
+    "social": "social.svg"
   }
 }
