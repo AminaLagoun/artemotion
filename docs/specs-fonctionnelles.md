@@ -63,6 +63,7 @@ Les œuvres importées de Notion n'appartiennent à aucun membre : seul un admin
 - Le panneau d'un thème propose d'**ouvrir son dossier Google Drive**, s'il en a un. Le contenu du dossier n'est pas copié sur le site.
 - Des traits fins montrent les relations entre thèmes. Survoler un thème met en valeur ses relations et ses petits thèmes, et estompe le reste.
 - **Ouvrir un thème** range ses œuvres autour de lui, en lignes, et écarte les autres éléments pour leur faire de la place. Tout revient en place quand on ferme la fiche : rien n'est enregistré. Un élément écarté ne peut pas être déplacé.
+- **Survoler « fictions historique »**, en vue d'ensemble, montre sa frise chronologique en petit, près de son nom.
 - **Ouvrir « fictions historique »** montre une **frise chronologique** au centre de l'écran : ses petits thèmes, de l'Antiquité au 19e siècle, le long d'une ligne du temps. Cliquer sur une époque ouvre sa fiche sans défaire la frise. Les époques et leur ordre sont dans `frises`, dans `config/hierarchie.json` ; un thème sans époque se place au bout, sous « sans date ».
 - Les œuvres apparaissent en zoomant, en ouvrant un thème ou en utilisant les filtres.
 - Le niveau et le parent d'un thème peuvent être imposés dans `config/hierarchie.json`. Par exemple, les siècles et styles historiques dépendent de « fictions historique ».
