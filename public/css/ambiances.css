@@ -47,7 +47,7 @@
 [data-ambiance=rateaux] { --fond: #ead9dc; --discret: #55404a; --police: 'Gloria Hallelujah', cursive; --interligne: 1.85; --motif: url(/img/coeur-brise.svg); --bande: #d9bfc5; --hauteur: 48px; }
 [data-ambiance=maladie] { --fond: #dcebe6; --texte: #12312e; --discret: #3b5753; --police: Quicksand, system-ui, sans-serif; --taille: 1.03; --interligne: 1.75; --motif: url(/img/fil.svg); --bande: #c6ded7; }
 [data-ambiance=espoir] { --fond: #fdf1d3; --texte: #2d2413; --discret: #5f4f30; --police: Philosopher, Georgia, serif; --taille: 1.08; --interligne: 1.7; --motif: url(/img/aube.svg); --bande: transparent; --hauteur: 130px; }
-[data-ambiance=tragedie] { --fond: #2b0c13; --texte: #f8ead2; --discret: #dcc3a3; --trait: #74404a; --police: 'Old Standard TT', Georgia, serif; --titres: Cinzel, Georgia, serif; --taille: 1.1; --interligne: 1.7; --motif: url(/img/theatre.svg); --bande: #3a0f17; --hauteur: 120px; }
+[data-ambiance=tragedie] { --fond: #2b0c13; --texte: #f8ead2; --discret: #dcc3a3; --trait: #74404a; --police: 'Old Standard TT', Georgia, serif; --titres: Cinzel, Georgia, serif; --taille: 1.1; --interligne: 1.7; }
 
 body[data-ambiance] { background-color: var(--fond, var(--mur)); }
 .panneau[data-ambiance] { background-color: var(--fond, var(--carton)); }
@@ -89,24 +89,23 @@ body[data-ambiance] > main, body[data-ambiance] > .pied, .panneau[data-ambiance]
 body[data-ambiance] > main :focus-visible, .panneau[data-ambiance] :focus-visible { outline-color: var(--texte, #2f58c4); }
 
 /* Bandes illustrées, en haut et en bas : --motif (image), --bande (couleur derrière), --hauteur.
-   Espoir et tragédie n'en ont qu'une, en bas. */
+   Espoir n'en a qu'une, en bas. */
 [data-ambiance=tristesse] { --motif: url(/img/pluie.svg); --bande: #93a6b8; }
-body:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie]) { display: flex; flex-direction: column; min-height: 100vh; }
-body:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie]) > .entete { order: -1; }
-body:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie]) > main { width: 100%; }
-body:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie]) > .pied { width: 100%; max-width: none; margin: auto 0 0; padding: 20px 24px calc(var(--hauteur, 56px) + 20px); text-align: center; background: var(--motif) center bottom / auto var(--hauteur, 56px) repeat-x; }
+body:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir]) { display: flex; flex-direction: column; min-height: 100vh; }
+body:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir]) > .entete { order: -1; }
+body:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir]) > main { width: 100%; }
+body:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir]) > .pied { width: 100%; max-width: none; margin: auto 0 0; padding: 20px 24px calc(var(--hauteur, 56px) + 20px); text-align: center; background: var(--motif) center bottom / auto var(--hauteur, 56px) repeat-x; }
 body:is([data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie])::before { content: ''; height: var(--hauteur, 56px); background: var(--bande) var(--motif) center; }
 
 /* Dans la fiche de la carte, les bandes restent visibles quand on fait défiler le texte. */
-.panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie]):not([hidden]) { display: flex; flex-direction: column; }
-.panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie])::before, .panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie])::after { content: ''; flex: none; position: sticky; z-index: 1; height: var(--hauteur, 56px); background: var(--bande) var(--motif) center bottom repeat-x; }
+.panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir]):not([hidden]) { display: flex; flex-direction: column; }
+.panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie])::before, .panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir])::after { content: ''; flex: none; position: sticky; z-index: 1; height: var(--hauteur, 56px); background: var(--bande) var(--motif) center bottom repeat-x; }
 .panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie])::before { top: -18px; margin: -18px -24px 14px; }
-.panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir], [data-ambiance=tragedie])::after { bottom: -32px; margin: auto -24px -32px; }
+.panneau:is([data-ambiance=tristesse], [data-ambiance=guerre], [data-ambiance=tromperie], [data-ambiance=rateaux], [data-ambiance=maladie], [data-ambiance=espoir])::after { bottom: -32px; margin: auto -24px -32px; }
 
 /* Une seule image au milieu pour l'aube. */
 body[data-ambiance=espoir] > .pied, .panneau[data-ambiance=espoir]::after { background-repeat: no-repeat; background-size: max(100%, 600px) 130px; }
 body[data-ambiance=espoir], .panneau[data-ambiance=espoir] { background-image: linear-gradient(#d8eaf5, #fdf1d3 340px); background-repeat: no-repeat; }
-.panneau[data-ambiance=tragedie]::after { height: 100px; background-size: auto 100px; }
 
 /* Tristesse : la pluie tombe aussi dans la barre du menu. Elle reste immobile sur téléphone,
    ou si la personne a demandé moins d'animations. */
@@ -129,20 +128,23 @@ body[data-ambiance=incertitude], .panneau[data-ambiance=incertitude] { backgroun
 /* Tromperie : titre tamponné comme sur un dossier secret. */
 [data-ambiance=tromperie] :is(h1, article > h2) { width: fit-content; padding: 8px 14px 4px; border: 3px solid #9b1c1c; border-radius: 4px; color: #9b1c1c; transform: rotate(-1.2deg); }
 
-/* Bordures : losanges pour honte, griffes pour peur et la plupart de ses thèmes liés. Même largeur pour toutes. */
+/* Bordures : losanges pour honte, griffes pour peur et la plupart de ses thèmes liés, miroir pour beauté, velours pour tragédie.
+   --bordure : image et découpe ; --pose : motif répété (round) ou étiré (stretch) ; --dessous : couleur sous le motif. */
+[data-ambiance=beaute] { --bordure: url(/img/bordure-miroir.svg) 40; --pose: stretch; --dessous: #c3d0d9; }
+[data-ambiance=tragedie] { --bordure: url(/img/bordure-velours.svg) 40; --dessous: #6b0918; }
 [data-ambiance=honte] { --bordure: url(/img/bordure-honte.svg) 20; }
 :is([data-ambiance=peur], [data-ambiance=suspens]) { --bordure: url(/img/bordure-peur.svg) 32; }
 body[data-ambiance] > main { --interieur: var(--fond, var(--mur)); }
 .panneau[data-ambiance] { --interieur: var(--fond, var(--carton)); }
-body:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens]) > main,
-.panneau:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens]) {
+body:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens], [data-ambiance=beaute], [data-ambiance=tragedie]) > main,
+.panneau:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens], [data-ambiance=beaute], [data-ambiance=tragedie]) {
   --largeur: 26px;
-  border: var(--largeur) solid #111;
-  border-image: var(--bordure) / var(--largeur) round;
-  /* Du noir sous le motif : sinon, le fond apparaît en fines lignes entre les cases. */
-  background: linear-gradient(var(--interieur), var(--interieur)) padding-box, #111;
+  border: var(--largeur) solid var(--dessous, #111);
+  border-image: var(--bordure) / var(--largeur) var(--pose, round);
+  /* Une couleur sous le motif : sinon, le fond apparaît en fines lignes entre les cases. */
+  background: linear-gradient(var(--interieur), var(--interieur)) padding-box, var(--dessous, #111);
 }
 @media (max-width: 640px) {
-  body:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens]) > main,
-  .panneau:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens]) { --largeur: 16px; }
+  body:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens], [data-ambiance=beaute], [data-ambiance=tragedie]) > main,
+  .panneau:is([data-ambiance=honte], [data-ambiance=peur], [data-ambiance=suspens], [data-ambiance=beaute], [data-ambiance=tragedie]) { --largeur: 16px; }
 }

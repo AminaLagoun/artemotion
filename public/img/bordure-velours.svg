@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+<!-- Cadre en velours rouge : des plis le long de chaque côté, un grain de tissu et un liseré doré. -->
+<defs>
+<linearGradient id="p" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="80" y2="0" spreadMethod="repeat"><stop offset="0" stop-color="#4d0511"/><stop offset=".1" stop-color="#6d0918"/><stop offset=".32" stop-color="#b0152c"/><stop offset=".44" stop-color="#d43049"/><stop offset=".54" stop-color="#b3172e"/><stop offset=".7" stop-color="#830e20"/><stop offset=".82" stop-color="#960f25"/><stop offset=".92" stop-color="#6a0917"/><stop offset="1" stop-color="#4d0511"/></linearGradient>
+<linearGradient id="o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c0004" stop-opacity=".55"/><stop offset=".35" stop-color="#ff8c9a" stop-opacity=".16"/><stop offset="1" stop-color="#1c0004" stop-opacity=".5"/></linearGradient>
+<filter id="g" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 0  0 0 0 0 .02  0 0 0 1.500 -.5"/></filter>
+<g id="c"><path d="M0 0H160L120 40H40Z" fill="url(#p)"/><path d="M0 0H160L120 40H40Z" fill="url(#o)"/></g>
+</defs>
+<use href="#c"/>
+<use href="#c" transform="rotate(90 80 80)"/>
+<use href="#c" transform="rotate(180 80 80)"/>
+<use href="#c" transform="rotate(270 80 80)"/>
+<path d="M0 0L40 40M160 0L120 40M160 160L120 120M0 160L40 120" stroke="#33030a" stroke-width="1.5" opacity=".7"/>
+<path fill-rule="evenodd" d="M0 0H160V160H0ZM40 40V120H120V40Z" filter="url(#g)"/>
+<path d="M37.500 37.500H122.500V122.500H37.500Z" fill="none" stroke="#6d4a12" stroke-width="5"/><path d="M37 37H123V123H37Z" fill="none" stroke="#e3bd6a" stroke-width="2.500"/>
+</svg>

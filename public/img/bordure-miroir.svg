@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+<!-- Cadre en miroir biseauté : le même côté tourné quatre fois, plus ou moins éclairé, avec des reflets en biais. -->
+<defs>
+<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d9aa6"/><stop offset=".12" stop-color="#f7fbfd"/><stop offset=".3" stop-color="#c3d0d9"/><stop offset=".55" stop-color="#eef5f9"/><stop offset=".8" stop-color="#a9b8c4"/><stop offset="1" stop-color="#dfe8ee"/></linearGradient>
+<linearGradient id="r" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="120" y2="24"><stop offset=".1" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff" stop-opacity=".95"/><stop offset=".36" stop-color="#6f8291" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#5f7383" stop-opacity=".4"/><stop offset=".68" stop-color="#fff" stop-opacity=".9"/><stop offset=".85" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<g id="c"><path d="M0 0H160L120 40H40Z" fill="url(#t)"/><path d="M0 0H160L120 40H40Z" fill="url(#r)"/><path d="M9 9H151M34 34H126" stroke="#fff" stroke-width="1.6"/><path d="M11 11H149M36.500 36.500H123.500" stroke="#71818e" stroke-width="1"/><path d="M0 .8H160M39.200 39.200H120.800" stroke="#5d6b77" stroke-width="1.6"/></g>
+</defs>
+<g><use href="#c"/><path d="M0 0H160L120 40H40Z" fill="#fff" opacity="0.12"/></g>
+<g transform="rotate(90 80 80)"><use href="#c"/><path d="M0 0H160L120 40H40Z" fill="#38495a" opacity="0.14"/></g>
+<g transform="rotate(180 80 80)"><use href="#c"/><path d="M0 0H160L120 40H40Z" fill="#38495a" opacity="0.24"/></g>
+<g transform="rotate(270 80 80)"><use href="#c"/><path d="M0 0H160L120 40H40Z" fill="#fff" opacity="0.02"/></g>
+<path d="M0 0L40 40M160 0L120 40M160 160L120 120M0 160L40 120" stroke="#fff" stroke-width="1.4"/>
+</svg>
