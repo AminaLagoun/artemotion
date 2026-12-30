@@ -1,4 +1,4 @@
-/* global PIXI, NOM_MAX, dessinerNoeud, dessinerSilhouette, SILHOUETTE, regrouper, dessinerFrise, ecarterNoms */
+/* global PIXI, NOM_MAX, dessinerNoeud, dessinerSilhouette, SILHOUETTE, regrouper, poserFrise, dessinerFrise, ecarterNoms */
 // Carte interactive. Ce fichier s'exécute dans le navigateur de la personne, pas sur le serveur.
 // Tout est dans une fonction lancée aussitôt, pour ne pas mélanger ses noms avec ceux des autres scripts.
 //
@@ -7,7 +7,7 @@
 // - dessinerNoeud et NOM_MAX (noeuds.js) : le dessin de chaque élément ;
 // - dessinerSilhouette et SILHOUETTE (silhouette.js) : le contour du corps ;
 // - regrouper (groupe.js) : les places des œuvres et de la frise autour d'un thème ouvert ;
-// - dessinerFrise (frise.js) : la ligne du temps d'un thème ;
+// - poserFrise et dessinerFrise (frise.js) : la ligne du temps d'un thème ;
 // - ecarterNoms (ecarts.js) : pousse les noms qui se chevauchent ;
 // - les adresses /api/… du serveur : les données, les déplacements et les traits.
 // La page qui l'accueille est views/home/index.html.
@@ -30,6 +30,7 @@
 
   const SEUIL_DETAIL = 0.42; // zoom à partir duquel tout s'affiche : œuvres et petits thèmes
   // Thèmes « discrets » : part de leur taille normale au repos, puis hauteurs minimales du nom à l'écran, en pixels.
+  const FRISE_SURVOL = 860; // largeur de la petite frise montrée au survol, en pixels
   const DISCRET = { part: 0.35, repos: 8, survol: 24 };
 
   // ---------- Démarrage de Pixi ----------
@@ -59,7 +60,7 @@
   const silhouette = new PIXI.Graphics(); // contour du corps, sous tout le reste
   silhouette.visible = false;
   const fils = new PIXI.Graphics();
-  const coucheFrise = new PIXI.Container(); // ligne du temps d'un thème ouvert
+  const coucheFrise = new PIXI.Container(); // ligne du temps d'un thème ouvert ou survolé
   const coucheNoeuds = new PIXI.Container();
   const couchePastilles = new PIXI.Container();
   monde.addChild(silhouette, fils, coucheFrise, coucheNoeuds, couchePastilles);
@@ -87,6 +88,7 @@
   // Charge ou recharge toute la carte : vide le dessin, crée chaque élément, puis la liste des fils.
   async function charger() {
     const donnees = await api('/api/carte');
+    viderFrise(); // sinon sa couche serait détruite avec les éléments
     coucheNoeuds.removeChildren().forEach((v) => v.destroy({ children: true }));
     couchePastilles.removeChildren().forEach((v) => v.destroy({ children: true }));
     noeuds = new Map(donnees.noeuds.map((n) => [n.cle, n]));
@@ -264,8 +266,10 @@
     const proches = centre ? voisinage(centre, famille) : null;
     afficherNoeuds(coches, retenus, proches);
     ajusterNoms(coches, proches || new Set());
+    if (!groupe) viderFrise();
     if (!detail && !groupe) {
-      if (famille) disposerNuage(famille);
+      if (famille && famille.frise) disposerFrise(famille);
+      else if (famille) disposerNuage(famille);
       placerCliques();
     }
     ecarterVoisins(centre, famille);
@@ -398,7 +402,7 @@
   }
 
   /**
-   * Distance dont il faut éloigner un bloc de lignes, posé sous `parent` (sens 1) ou au-dessus (sens -1),
+   * Distance dont il faut éloigner un bloc { x, l, h }, posé sous `parent` (sens 1) ou au-dessus (sens -1),
    * pour ne recouvrir aucun des noms reliés à ce parent.
    */
   function reculerNuage(parent, bloc, sens) {
@@ -406,7 +410,7 @@
     const ici = lieu(parent);
     const voisins = [...noeuds.values()].filter((n) => n.type === 'theme' && n !== parent
       && n.dans !== parent.cle && n.vue.visible && liens.has(n.cle));
-    const gene = (y) => voisins.find((n) => Math.abs(n.x - ici.x) < (bloc.l + n.vue.taille.l * n.echelle) / 2
+    const gene = (y) => voisins.find((n) => Math.abs(n.x - bloc.x) < (bloc.l + n.vue.taille.l * n.echelle) / 2
       && Math.abs(n.y - y) < (bloc.h + n.vue.taille.h * n.echelle) / 2 - 1);
     const depart = ici.y + sens * ((parent.vue.taille.h * parent.echelle + bloc.h) / 2);
     let y = depart;
@@ -415,27 +419,67 @@
     return Math.abs(y - depart);
   }
 
+  /** Haut d'un bloc { x, l, h } posé près de `parent` : dessous de préférence, sinon au-dessus. */
+  function hautDuBloc(parent, bloc) {
+    const demi = (parent.vue.taille.h / 2) * parent.echelle;
+    const { y } = lieu(parent);
+    const [dessous, dessus] = [reculerNuage(parent, bloc, 1), reculerNuage(parent, bloc, -1)];
+    const placeDessous = monde.y + (y + demi + dessous + bloc.h) * zoomAffiche < app.screen.height - 70;
+    const placeDessus = monde.y + (y - demi - dessus - bloc.h) * zoomAffiche > 0;
+    const enBas = placeDessous && !(placeDessus && dessus + demi < dessous);
+    return enBas ? y + demi + dessous : y - demi - dessus - bloc.h;
+  }
+
+  // Pose un petit thème près de son parent regardé, au premier plan.
+  function poserPetit(n, x, y) {
+    n.nuage = true;
+    n.vers = null;
+    n.vue.position.set(x, y);
+    coucheNoeuds.addChild(n.vue);
+  }
+
+  // Efface la ligne du temps, au survol comme à l'ouverture, et remet sa couche derrière les éléments.
+  function viderFrise() {
+    if (coucheFrise.parent !== monde) monde.addChildAt(coucheFrise, monde.getChildIndex(coucheNoeuds));
+    coucheFrise.removeChildren().forEach((v) => v.destroy({ children: true }));
+  }
+
+  /** En vue d'ensemble, la frise du thème survolé, en petit, près de lui et sans sortir de l'écran. */
+  function disposerFrise(parent) {
+    const places = new Map();
+    const frise = poserFrise(parent, noeuds, places);
+    const largeur = Math.min(FRISE_SURVOL, app.screen.width - 40) / zoomAffiche;
+    const k = largeur / frise.largeur; // réduction par rapport à la grande frise
+    const bord = 20 / zoomAffiche + largeur / 2;
+    const [gauche, droite] = [-monde.x / zoomAffiche + bord, (app.screen.width - monde.x) / zoomAffiche - bord];
+    const x = Math.min(Math.max(lieu(parent).x, gauche), droite);
+    const y = hautDuBloc(parent, { x, l: largeur, h: (frise.bas - frise.sommet) * k });
+    // Même calcul pour le dessin et pour les noms : la grande frise, réduite puis déplacée.
+    const [decalX, decalY] = [x - parent.x * k, y - frise.sommet * k];
+    const dessin = dessinerFrise(frise);
+    dessin.scale.set(k);
+    dessin.position.set(decalX, decalY);
+    // Un fond clair, devant les noms pâlis, garde les époques lisibles.
+    const fond = new PIXI.Graphics().roundRect(x - largeur / 2, y, largeur, (frise.bas - frise.sommet) * k, 12 / zoomAffiche);
+    coucheFrise.addChild(fond.fill({ color: '#ecedf1', alpha: 0.88 }), dessin);
+    coucheNoeuds.addChild(coucheFrise);
+    for (const [cle, place] of places) {
+      const n = noeuds.get(cle);
+      n.echelle = frise.echelleDe(n) * k;
+      n.vue.scale.set(n.echelle);
+      poserPetit(n, decalX + place.x * k, decalY + place.y * k);
+    }
+  }
+
   /** En vue d'ensemble, les petits thèmes du parent regardé se rangent en lignes sous lui (ou au-dessus). */
   function disposerNuage(parent) {
     const petits = [...noeuds.values()].filter((n) => n.dans === parent.cle && n.vue.visible);
     const lignes = rangerEnLignes(petits, 420 / zoomAffiche);
-    const hauteur = lignes.reduce((s, l) => s + l.h, 0);
-    const demi = (parent.vue.taille.h / 2) * parent.echelle;
-    const ici = lieu(parent);
-    const bloc = { l: Math.max(0, ...lignes.map((l) => l.l)), h: hauteur };
-    const [dessous, dessus] = [reculerNuage(parent, bloc, 1), reculerNuage(parent, bloc, -1)];
-    const placeDessous = monde.y + (ici.y + demi + dessous + hauteur) * zoomAffiche < app.screen.height - 70;
-    const placeDessus = monde.y + (ici.y - demi - dessus - hauteur) * zoomAffiche > 0;
-    // Dessous de préférence ; au-dessus si la place manque, ou si c'est nettement plus près.
-    const enBas = placeDessous && !(placeDessus && dessus + demi < dessous);
-    let y = enBas ? ici.y + demi + dessous : ici.y - demi - dessus - hauteur;
+    const { x: centre } = lieu(parent);
+    const bloc = { x: centre, l: Math.max(0, ...lignes.map((l) => l.l)), h: lignes.reduce((s, l) => s + l.h, 0) };
+    let y = hautDuBloc(parent, bloc);
     for (const ligne of lignes) {
-      for (const [n, x] of ligne.noms) {
-        n.nuage = true;
-        n.vers = null;
-        n.vue.position.set(ici.x - ligne.l / 2 + x, y + ligne.h / 2);
-        coucheNoeuds.addChild(n.vue); // au premier plan
-      }
+      for (const [n, x] of ligne.noms) poserPetit(n, centre - ligne.l / 2 + x, y + ligne.h / 2);
       y += ligne.h;
     }
   }
@@ -490,7 +534,7 @@
       if (place || e.decale) e.vers = place || { x: e.x, y: e.y };
       e.decale = Boolean(place);
     }
-    coucheFrise.removeChildren().forEach((v) => v.destroy({ children: true }));
+    viderFrise();
     if (frise) coucheFrise.addChild(dessinerFrise(frise));
     for (const cle of membres) coucheNoeuds.addChild(noeuds.get(cle).vue); // au premier plan
   }

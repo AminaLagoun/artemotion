@@ -1,7 +1,8 @@
 /* global PIXI */
 // Frise chronologique : range les petits thèmes d'un thème ouvert le long d'une ligne du temps.
+// Au survol, carte.js montre la même frise en plus petit.
 // Les époques et leur ordre viennent de config/hierarchie.json (« frises »).
-// Il utilise PIXI, et prête deux fonctions : poserFrise à groupe.js, dessinerFrise à carte.js.
+// Il utilise PIXI, et prête deux fonctions : poserFrise (à groupe.js et carte.js) et dessinerFrise (à carte.js).
 (() => {
   const PAS = 182; // distance entre deux époques
   const ECHELLE = 0.5; // les noms sont réduits, pour que la frise tienne à l'écran
@@ -11,6 +12,7 @@
 
   /**
    * Calcule la frise sous le nom du thème et ajoute la place de chaque thème à `places`.
+   * `sommet` est le haut de la frise sans le nom du thème ; `haut` le compte.
    * Les noms sont tantôt au-dessus, tantôt au-dessous de la ligne ; deux thèmes d'une même époque se font face.
    */
   window.poserFrise = (theme, noeuds, places) => {
@@ -32,7 +34,7 @@
     return {
       y, reperes, cles: epoques.flatMap((e) => e.themes.map((n) => n.cle)),
       echelleDe: (n) => (n === theme ? TITRE : ECHELLE),
-      largeur: epoques.length * PAS, haut, bas: y + ETIQUETTE + hauteur,
+      largeur: epoques.length * PAS, haut, sommet: depart, bas: y + ETIQUETTE + hauteur,
     };
   };
 
