@@ -70,6 +70,7 @@ Les œuvres importées de Notion n'appartiennent à aucun membre : seul un admin
 - Sous 30 thèmes, aucun n'est caché. Un petit thème sans parent reste visible.
 - On déplace la carte à la souris ou au doigt, on zoome à la molette, en pinçant ou avec les boutons. « Tout voir » recadre l'ensemble.
 - Des filtres par thème masquent les œuvres des autres thèmes ; les thèmes non choisis restent visibles, estompés. Le choix est gardé pendant la session du navigateur.
+- Un clic sur un thème rapproche de lui ses œuvres, les thèmes reliés et ses sous-thèmes ; les autres thèmes s'écartent. Tout reprend sa place quand on ferme la fiche. Rien n'est enregistré.
 - Un clic sur un élément ouvre son détail dans un panneau. Celui d'un thème mène à sa page de médias.
 - Les médias n'apparaissent pas sur la carte : leur nombre la rendrait illisible.
 

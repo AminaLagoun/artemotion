@@ -6,7 +6,7 @@
 // - PIXI : la bibliothèque qui dessine vite, avec la carte graphique ;
 // - dessinerNoeud et NOM_MAX (noeuds.js) : le dessin de chaque élément ;
 // - dessinerSilhouette et SILHOUETTE (silhouette.js) : le contour du corps ;
-// - regrouper (groupe.js) : les places des œuvres et de la frise autour d'un thème ouvert ;
+// - regrouper (groupe.js) : les places des œuvres, de la frise et des thèmes liés autour d'un thème ouvert ;
 // - poserFrise et dessinerFrise (frise.js) : la ligne du temps d'un thème ;
 // - ecarterNoms (ecarts.js) : pousse les noms qui se chevauchent ;
 // - les adresses /api/… du serveur : les données, les déplacements et les traits.
@@ -74,7 +74,7 @@
   let zoomAffiche = 0;
   let survole = null; // élément sous le pointeur
   let ouvert = null; // clé de l'élément affiché dans le panneau
-  let groupe = null; // œuvres et frise rangées autour du thème ouvert, et éléments écartés : voir groupe.js
+  let groupe = null; // œuvres, frise et thèmes liés rangés autour du thème ouvert, et éléments écartés : voir groupe.js
   let traits = []; // tous les fils à dessiner : { a, b, couleur, largeur, donnees? }
 
   // Demande quelque chose au serveur. En cas de refus, le message du serveur devient une erreur à afficher.
@@ -261,7 +261,7 @@
 
     const centre = noeuds.get(ouvert) || survole;
     const retenus = choisirRetenus(coches);
-    if (groupe) groupe.membres.forEach((cle) => retenus.add(cle));
+    if (groupe) [...groupe.membres, ...groupe.lies].forEach((cle) => retenus.add(cle));
     const famille = familleDe(centre);
     const proches = centre ? voisinage(centre, famille) : null;
     afficherNoeuds(coches, retenus, proches);
@@ -381,6 +381,7 @@
       const minimum = n.niveau === 3 && !groupe ? 15 / tailleEcran : 0;
       n.normale = Math.max(minimum, Math.min(1, NOM_MAX / tailleEcran));
       if (dansFrise(n)) n.normale *= groupe.frise.echelleDe(n);
+      else if (groupe && groupe.echelles.has(n.cle)) n.normale = groupe.echelles.get(n.cle);
       n.echelle = n.normale;
       if (n.discret) reglerDiscret(n, proches.has(n.cle), coches.has(n.cle) || cliques.has(n.cle));
       else n.vue.scale.set(n.echelle);
@@ -523,12 +524,19 @@
   // Nombre d'œuvres par ligne autour d'un thème : un téléphone est étroit.
   const parLigne = () => (window.innerWidth <= 640 ? 2 : 4);
 
-  /** Range les œuvres du thème ouvert autour de lui et écarte le reste ; tout reprend sa place quand on ferme. */
+  // Thèmes liés à un thème : reliés par un trait, son grand thème et ses petits thèmes.
+  function themesLies(n) {
+    const cles = voisinage(n, n);
+    return [...noeuds.values()].filter((v) => v.type === 'theme' && v !== n && cles.has(v.cle));
+  }
+  const regrouperAutour = (n) => (n.type === 'theme' ? regrouper(n, noeuds, parLigne(), themesLies(n)) : null);
+
+  /** Range les œuvres et les thèmes liés autour du thème ouvert, et écarte le reste ; tout reprend sa place quand on ferme. */
   function regrouperOuvert() {
     const n = noeuds.get(ouvert);
     if (n && groupe && groupe.membres.has(n.cle)) return; // on lit un élément du groupe : rien ne bouge
-    groupe = n && n.type === 'theme' ? regrouper(n, noeuds, parLigne()) : null;
-    const { places, membres, frise } = groupe || { places: new Map(), membres: new Set() };
+    groupe = n ? regrouperAutour(n) : null;
+    const { places, membres, lies, frise } = groupe || { places: new Map(), membres: [], lies: [] };
     for (const e of noeuds.values()) {
       const place = places.get(e.cle);
       if (place || e.decale) e.vers = place || { x: e.x, y: e.y };
@@ -536,7 +544,7 @@
     }
     viderFrise();
     if (frise) coucheFrise.addChild(dessinerFrise(frise));
-    for (const cle of membres) coucheNoeuds.addChild(noeuds.get(cle).vue); // au premier plan
+    for (const cle of [...lies, ...membres]) coucheNoeuds.addChild(noeuds.get(cle).vue); // au premier plan
   }
 
   // Rapproche un élément de la place où il doit aller, un peu à chaque image.
@@ -600,7 +608,7 @@
   function centrer(n) {
     const mobile = window.innerWidth <= 640;
     const duGroupe = groupe && groupe.membres.has(n.cle);
-    const { cadre, frise } = (n.type === 'theme' && regrouper(n, noeuds, parLigne())) || {};
+    const { cadre, frise } = regrouperAutour(n) || {};
     const but = cadre || (duGroupe ? groupe.places.get(n.cle) : n);
     const actuel = monde.scale.x;
     const zoom = cadre ? zoomPour(cadre, mobile) : 0.5;
